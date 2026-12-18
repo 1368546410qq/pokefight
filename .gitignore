@@ -1,0 +1,18 @@
+# Local asset packs and the machine-specific manifest
+/external_assets/*
+!/external_assets/asset_manifest.example.json
+
+# Godot and .NET
+.godot/
+.mono/
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+
+# Editors and local dependencies
+.vs/
+.vscode/
+.idea/
+node_modules/

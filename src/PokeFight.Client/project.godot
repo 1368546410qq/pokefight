@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+
+config/name="PokeFight"
+run/main_scene="res://Scenes/Main.tscn"
+config/features=PackedStringArray("4.6", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="PokeFight.Client"
+project/solution_directory="res://../.."
