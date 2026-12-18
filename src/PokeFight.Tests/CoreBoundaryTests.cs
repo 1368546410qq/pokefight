@@ -9,10 +9,10 @@ public class CoreBoundaryTests
     private static readonly Assembly Core = Assembly.Load("PokeFight.Core");
 
     [Fact]
-    public void CoreTargetsNet8()
+    public void CoreTargetsNet10()
     {
         var target = Core.GetCustomAttribute<TargetFrameworkAttribute>();
-        Assert.Equal(".NETCoreApp,Version=v8.0", target?.FrameworkName);
+        Assert.Equal(".NETCoreApp,Version=v10.0", target?.FrameworkName);
     }
 
     [Fact]
