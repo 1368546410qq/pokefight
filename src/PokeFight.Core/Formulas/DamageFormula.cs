@@ -1,0 +1,92 @@
+using PokeFight.Core.Data;
+
+namespace PokeFight.Core.Formulas;
+
+public enum Weather { Clear, Sun, Rain, Sandstorm, Snow, HarshSun, HeavyRain }
+public enum Terrain { None, Electric, Grassy, Misty, Psychic }
+
+// Standalone calculations default to the maximum non-critical roll. The world samples unset values.
+public sealed record DamageContext(int? Roll = null, bool? Critical = null, int TargetsHit = 1,
+    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, bool SourceAirborne = false,
+    bool TargetAirborne = false, int? PowerOverride = null, int FinalModifier4096 = 4096);
+
+public sealed class DamageFormula(DataRegistry data)
+{
+    private static readonly DamageContext Default = new();
+
+    public double Effectiveness(string type, string first, string? second = null)
+    {
+        var row = data.TypeChart[type];
+        return row[first] * (second == null || first == second ? 1 : row[second]);
+    }
+
+    public static double Stab(Combatant source, string type)
+    {
+        bool original = source.Species.Types.Contains(type);
+        bool current = source.HasType(type);
+        if (!original && !current) return 1;
+        bool sameTera = original && source.TeraType == type;
+        if (source.Ability == "adaptability" && current) return sameTera ? 2.25 : 2;
+        return sameTera ? 2 : 1.5;
+    }
+
+    // Showdown's 12-bit fixed-point modifier rounds exact halves down.
+    private static int Modify(int value, int modifier) => (int)(((long)value * modifier + 2047) / 4096);
+
+    public int Calculate(Combatant source, Combatant target, CompiledMoveDef move, DamageContext? context = null)
+    {
+        var c = context ?? Default;
+        if (c.Roll is < 85 or > 100 || c.TargetsHit < 1 || c.PowerOverride is < 0 or > 65535 ||
+            c.FinalModifier4096 is < 0 or > 65535) throw new ArgumentOutOfRangeException(nameof(context));
+        var m = move.Base;
+        int power = c.PowerOverride ?? m.BasePower;
+        if (m.Category == "Status" || power == 0 || c.FinalModifier4096 == 0) return 0;
+        bool grounded = !target.Floats && !c.TargetAirborne;
+        bool sourceGrounded = !source.Floats && !c.SourceAirborne;
+        if (m.Type == "Ground" && target.Ability == "levitate" ||
+            c.Terrain == Terrain.Psychic && grounded && move.Priority > 0 ||
+            c.Weather == Weather.HarshSun && m.Type == "Water" ||
+            c.Weather == Weather.HeavyRain && m.Type == "Fire") return 0;
+        var types = target.Species.Types;
+        var effectiveness = target.TeraType is string tera ? Effectiveness(m.Type, tera)
+            : Effectiveness(m.Type, types[0], types.Length == 2 ? types[1] : null);
+        if (effectiveness == 0) return 0;
+
+        if (sourceGrounded && (c.Terrain, m.Type) is (Terrain.Electric, "Electric") or
+            (Terrain.Grassy, "Grass") or (Terrain.Psychic, "Psychic")) power = Modify(power, 5325);
+        if (grounded && (c.Terrain == Terrain.Misty && m.Type == "Dragon" ||
+            c.Terrain == Terrain.Grassy && m.Id is "earthquake" or "bulldoze" or "magnitude"))
+            power = Math.Max(1, Modify(power, 2048));
+
+        bool physical = m.Category == "Physical";
+        int offense = physical ? source.Stages.Atk : source.Stages.Spa;
+        int defense = physical ? target.Stages.Def : target.Stages.Spd;
+        bool critical = c.Critical == true;
+        int atk = StatStages.Apply(physical ? source.Stats.Atk : source.Stats.Spa, critical ? Math.Max(0, offense) : offense);
+        int def = StatStages.Apply(physical ? target.Stats.Def : target.Stats.Spd, critical ? Math.Min(0, defense) : defense);
+        bool guts = physical && source.Ability == "guts" && (source.Burned || source.Paralyzed);
+        bool choice = source.Item == (physical ? "choiceband" : "choicespecs");
+        if (guts || choice) atk = Modify(atk, guts && choice ? 9216 : 6144);
+        if (physical && c.Weather == Weather.Snow && target.HasType("Ice") ||
+            !physical && c.Weather == Weather.Sandstorm && target.HasType("Rock")) def = Modify(def, 6144);
+
+        // Gen 9 ordering matters. Never combine the modifiers into one floating-point product.
+        int damage = (int)((2 * source.Level / 5 + 2) * (long)power * atk / def / 50) + 2;
+        if (c.TargetsHit >= 2) damage = Modify(damage, (int)(4096 * move.Realtime.Doubles.SpreadMultiplier));
+        if (m.Type is "Water" or "Fire")
+        {
+            bool sun = c.Weather is Weather.Sun or Weather.HarshSun;
+            bool rain = c.Weather is Weather.Rain or Weather.HeavyRain;
+            if (sun || rain) damage = Modify(damage, sun == (m.Type == "Fire") ? 6144 : 2048);
+        }
+        if (critical) damage = damage * 3 / 2;
+        damage = (int)((long)damage * (c.Roll ?? 100) / 100);
+        damage = Modify(damage, (int)(4096 * Stab(source, m.Type)));
+        damage = (int)(damage * effectiveness);
+        if (physical && source.Burned && !guts && m.Id != "facade") damage = Modify(damage, 2048);
+        int final = c.FinalModifier4096;
+        if (source.Item == "lifeorb") final = (final * 5324 + 2048) / 4096;
+        damage = Modify(damage, final);
+        return unchecked((ushort)Math.Max(1, damage));
+    }
+}
