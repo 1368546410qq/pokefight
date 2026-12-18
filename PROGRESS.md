@@ -1,8 +1,18 @@
 # PokeFight 开发进度
 
+## 2026-12-18 · Task 1.2 蓄力优先级、施法轮盘与 8 个标杆技能
+
+**已完成。** 下一张卡为 Task 1.3「Godot 4.8 (.NET) HD-2D 测试竞技场与像素精灵接入」，尚未开始。
+
+- [战斗技能](src/PokeFight.Core/Combat/Skills/) 在 60 Hz 主循环内处理四槽输入、点按和长按、蓄力移动限制、前半段闪避取消、同帧先制排序、六种轮盘、时间轴和逐帧事件。主动暂停期间技能、投射物和冷却均冻结。优先级相同按出生顺序结算。
+- [八个精修配置与接入说明](data/custom_moves/README.md) 覆盖突袭、波导弹、十万伏特、打雷、地震、守住、急速折返和飞翔。原始 951 条兜底数据未改。场地、天气由世界提供，其他招式的专属行为和完整异常系统尚未实现。
+- [防反验收](src/PokeFight.Tests/SuckerPunchCounterTests.cs) 覆盖 9 帧起势、120 帧警戒、敌方物理或特殊命中时免伤、21 帧无敌和瞬移背刺。变化技、队友攻击和空等不触发。反击或超时后开始 450 帧冷却。守住先于防反，防反先于特性吸收，精神场地保护地面目标。
+- 暂定常规招式速度加速上限 10%，慢走为正常速度 40%，压迫感使指向该目标的常规冷却延长 40%。地震按首次命中时圈内可受击人数确定整波分摊。急速折返支持预选一名替补，命中后也可在 1 秒内选择，入场保护 12 帧。完整编队与常规换人交给 Task 2.1。客户端轮盘、预警、飘字及特效交给 Task 1.3。
+- `dotnet build PokeFight.sln` 通过，0 警告、0 错误。`dotnet test` 与 `dotnet test -c Release --no-restore` 各 83 项通过，含 600 帧施法回放一致性。`npm --prefix tools/showdown-extractor run check` 通过。Core 无项目或 NuGet 包依赖。
+
 ## 2026-12-18 · Task 1.1 战斗核心基础循环、立体移动与伤害公式
 
-**已完成。** 下一张卡为 Task 1.2「蓄力优先级、施法轮盘与 8 个标杆技能」，尚未开始。
+**已完成。**
 
 - [BattleWorld](src/PokeFight.Core/Combat/BattleWorld.cs) 每次调用 `Step` 推进 1/60 秒。输入按出生顺序排列，缺省槽位使用中立输入。玩家输入与权威命中请求分开传入。先更新所有单位移动，再按顺序处理高度、无敌帧、伤害和扣血。队伍预览和换人暂停期间只推进帧号与暂停计时。
 - [立体移动](src/PokeFight.Core/Combat/PokemonEntity.cs) 使用毫米坐标，X/Z 输入各为 −1000 到 1000。冲刺为 1.5 倍速，耗尽后自动恢复到 20% 才能再次冲刺。默认闪避消耗 30% 耐力，位移 3 米，无敌 15 帧，冷却 72 帧。跳跃与闪避按下时触发。普通跳跃 36 帧，体重 300 kg 及以上缩短为 28 帧，飞行系与漂浮特性单位悬浮并可二段跳。离地期间避开 `ground_only`，落地当帧恢复受击。
@@ -16,7 +26,7 @@
 
 - [TypeScript 抽取工具](tools/showdown-extractor/README.md) 锁定 `pokemon-showdown@0.11.11`。七张 JSON 表和 Schema 已入库，另一台机器可直接运行 `dotnet test`。
 - 全国图鉴 1–1025 号，含形态共 1,416 条，25 种性格、18×18 属性表、317 条特性、581 条道具。基础招式与兜底表各 951 条，包含觉醒力量的 16 个属性变体。
-- `PokeFight.Core.Data.DataRegistry.Load(dataDirectory)` 合并生成数据和 [手工精修](data/custom_moves/README.md)，提供只读字典。默认未启用手工精修。基础 PP 为 1 时暂用 30 秒独立冷却，特殊技能行为留给后续任务。
+- `PokeFight.Core.Data.DataRegistry.Load(dataDirectory)` 合并生成数据和 [手工精修](data/custom_moves/README.md)，提供只读字典。Task 0.2 验收时仅有兜底表，Task 1.2 已启用八份精修。基础 PP 为 1 时暂用 30 秒独立冷却，特殊技能行为留给后续任务。
 - 已验证独立目录按锁文件安装后 `npm run check` 全量一致。`dotnet build PokeFight.sln` 通过，`dotnet test` 覆盖全图鉴、兜底、精修合并和异常输入。「突袭」冷却 7.5 秒，「波导弹」冷却 1.875 秒并自动锁定。
 
 ## 2026-12-18 · Task 0.1 解决方案与仓库初始化

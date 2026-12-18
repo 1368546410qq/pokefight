@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "thunder",
+  "overrides": {"chargeTimeSec":0.65},
+  "archetype": "aoe_ground",
+  "targeting": {"mode":"ground_circle","autoLock":false,"range":12,"radius":1.1,"scatterRadius":0.35},
+  "chargeRule": {"moveMode":"locked"},
+  "timeline": [
+    {"atSec":0,"action":"play_telegraph","shape":"ground_circle"},
+    {"atSec":0.65,"action":"warn","sunExtraSec":0.3,"sunRadiusScale":0.5},
+    {"atSec":1.25,"action":"apply_damage"},
+    {"atSec":1.5,"action":"end_recovery"}
+  ],
+  "vfx": {"preset":"thunder"},
+  "verticality": {"hitLayer":"anti_air","bonusAgainstStates":[{"state":"high_air","damageMultiplier":2}]}
+}

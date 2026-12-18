@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "fly",
+  "overrides": {"chargeTimeSec":0.25},
+  "archetype": "invuln_phase",
+  "targeting": {"mode":"ground_circle","autoLock":false,"range":12,"radius":1.7,"scatterRadius":0},
+  "chargeRule": {"moveMode":"locked"},
+  "timeline": [
+    {"atSec":0,"action":"play_telegraph","shape":"ground_circle"},
+    {"atSec":0.25,"action":"takeoff","height":6},
+    {"atSec":1.45,"action":"dive"},
+    {"atSec":1.75,"action":"land"},
+    {"atSec":2,"action":"end_recovery"}
+  ],
+  "vfx": {"preset":"fly"}
+}

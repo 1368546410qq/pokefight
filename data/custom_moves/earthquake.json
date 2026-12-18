@@ -1,0 +1,15 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "earthquake",
+  "overrides": {"chargeTimeSec":0.6},
+  "archetype": "aoe_ground",
+  "targeting": {"mode":"self_ring","autoLock":false,"range":9,"radius":9,"scatterRadius":0},
+  "chargeRule": {"moveMode":"locked"},
+  "timeline": [
+    {"atSec":0,"action":"play_telegraph","shape":"self_ring"},
+    {"atSec":0.6,"action":"spawn_hitbox","shape":"ring_wave","expandSpeed":28},
+    {"atSec":0.95,"action":"end_recovery"}
+  ],
+  "vfx": {"preset":"ground_fissure_ring","cameraShake":0.45,"dynamicLightColor":"#C88A3B"},
+  "verticality": {"hitLayer":"ground_only","bonusAgainstStates":[{"state":"burrowed","damageMultiplier":2}]}
+}

@@ -6,7 +6,7 @@ namespace PokeFight.Tests;
 public sealed class DataRegistryTests
 {
     private static readonly string Data = Path.Combine(AppContext.BaseDirectory, "data");
-    private static readonly Lazy<DataRegistry> Snapshot = new(() => DataRegistry.Load(Data));
+    private static readonly Lazy<DataRegistry> Snapshot = new(() => DataRegistry.Load(Path.Combine(Data, "generated"), null));
     private static DataRegistry Registry => Snapshot.Value;
 
     [Fact]

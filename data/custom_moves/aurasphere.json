@@ -1,0 +1,14 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "aurasphere",
+  "overrides": {"chargeTimeSec":0.45},
+  "archetype": "projectile",
+  "targeting": {"mode":"auto_lock_range","autoLock":true,"range":12,"radius":1,"scatterRadius":0},
+  "chargeRule": {"moveMode":"slow_move"},
+  "timeline": [
+    {"atSec":0,"action":"play_telegraph","shape":"auto_lock_range"},
+    {"atSec":0.45,"action":"launch","speed":24},
+    {"atSec":0.7,"action":"end_recovery"}
+  ],
+  "vfx": {"preset":"aurasphere"}
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "suckerpunch",
+  "overrides": {"chargeTimeSec":0.15},
+  "archetype": "counter_stance",
+  "targeting": {"mode":"self_instant","autoLock":false,"range":0,"radius":0,"scatterRadius":0},
+  "chargeRule": {"moveMode":"slow_move"},
+  "timeline": [
+    {"atSec":0,"action":"play_telegraph","shape":"self_instant"},
+    {"atSec":0.15,"action":"counter","durationSec":2,"invulnerableSec":0.35,"behind":1},
+    {"atSec":2.15,"action":"end_recovery"}
+  ],
+  "vfx": {"preset":"suckerpunch"}
+}

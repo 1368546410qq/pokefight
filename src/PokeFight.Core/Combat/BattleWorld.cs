@@ -1,3 +1,4 @@
+using PokeFight.Core.Combat.Skills;
 using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Data;
 using PokeFight.Core.Formulas;
@@ -9,11 +10,21 @@ public enum BattlePhase { Active, TeamPreview, FaintSwitchPause }
 // Candidates come from the authoritative simulation, never directly from player input.
 public readonly record struct HitRequest(int Source, int Target, string MoveId, DamageContext? Context = null);
 
-public sealed class BattleWorld
+public sealed partial class BattleWorld
 {
     public const int TickRate = 60;
     public const double DeltaSeconds = 1d / TickRate;
-    private static readonly DamageContext DefaultDamage = new();
+    private readonly List<SkillEvent> _events = [];
+    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbsorbHook(), new PivotHook()];
+    public IReadOnlyList<SkillEvent> Events => _events;
+    public Weather Weather { get; set; }
+    public Terrain Terrain { get; set; }
+
+    public void RegisterHook(IBattleEventHook hook)
+    {
+        int index = _hooks.FindIndex(h => h.Priority < hook.Priority);
+        _hooks.Insert(index < 0 ? _hooks.Count : index, hook);
+    }
     private readonly List<PokemonEntity> _units = [];
     private readonly DataRegistry _data;
     private readonly DamageFormula _formula;
@@ -36,10 +47,12 @@ public sealed class BattleWorld
         Units = _units.AsReadOnly();
     }
 
-    public PokemonEntity Spawn(Combatant build, int x = 0, int z = 0)
+    public PokemonEntity Spawn(Combatant build, int x = 0, int z = 0, int? team = null, params string[] moves)
     {
-        var unit = new PokemonEntity(build, _arena, x, z, _durabilityPercent);
+        var unit = new PokemonEntity(build, _arena, x, z, _durabilityPercent,
+            team ?? _units.Count, moves.Select(id => _data.Moves[id]).ToArray());
         _units.Add(unit);
+        foreach (var hook in _hooks) hook.OnSwitchIn(this, unit);
         return unit;
     }
 
@@ -58,28 +71,22 @@ public sealed class BattleWorld
     public void Step(ReadOnlySpan<FrameInput> inputs = default, ReadOnlySpan<HitRequest> hits = default)
     {
         if (inputs.Length > _units.Count) throw new ArgumentException("Unknown input slot", nameof(inputs));
+        _events.Clear();
         Tick++;
         if (Phase != BattlePhase.Active)
         {
             if (--PauseTicks == 0) Phase = BattlePhase.Active;
             return;
         }
-        for (int i = 0; i < _units.Count; i++) _units[i].Advance(i < inputs.Length ? inputs[i] : default, _arena);
-        foreach (var hit in hits)
+        foreach (var hook in _hooks) hook.OnTick(this);
+        for (int i = 0; i < _units.Count; i++)
         {
-            var source = _units[hit.Source];
-            var target = _units[hit.Target];
-            var move = _data.Moves[hit.MoveId];
-            if (source.Hp == 0 || !target.CanBeHit(move.Realtime.Verticality)) continue;
-            var context = hit.Context ?? DefaultDamage;
-            target.TakeDamage(_formula.Calculate(source.Build, target.Build, move, context with
-            {
-                Critical = context.Critical ?? (NextRandom(24) == 0),
-                Roll = context.Roll ?? (85 + NextRandom(16)),
-                SourceAirborne = source.IsAirborne,
-                TargetAirborne = target.IsAirborne
-            }));
+            var input = i < inputs.Length ? inputs[i] : default;
+            _units[i].Skills.Prepare(_units[i], input);
+            _units[i].Advance(input, _arena);
         }
+        AdvanceSkills(inputs);
+        foreach (var hit in hits) Resolve(hit);
     }
 
     private int NextRandom(uint exclusiveMax)

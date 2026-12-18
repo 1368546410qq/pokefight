@@ -30,6 +30,8 @@ public sealed class Arena
         return height;
     }
 
+    internal int Clamp(int value) => Math.Clamp(value, -_limit, _limit);
+
     internal Position Spawn(int x, int z, int hover)
     {
         if (x < -_limit || x > _limit || z < -_limit || z > _limit) throw new ArgumentOutOfRangeException(nameof(x));

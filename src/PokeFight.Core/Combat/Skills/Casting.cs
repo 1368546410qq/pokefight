@@ -1,0 +1,144 @@
+using System.Text.Json;
+using PokeFight.Core.Combat.Skills;
+using PokeFight.Core.Combat.Movement;
+using PokeFight.Core.Data;
+using PokeFight.Core.Formulas;
+
+namespace PokeFight.Core.Combat;
+
+public sealed partial class BattleWorld
+{
+    private readonly List<int> _casting = [];
+
+    private void AdvanceSkills(ReadOnlySpan<FrameInput> inputs)
+    {
+        _casting.Clear();
+        for (int i = 0; i < _units.Count; i++)
+            if (_units[i].Skills.Cast != null) _casting.Add(i);
+        // Priority breaks simultaneous releases, then spawn order breaks ties.
+        if (_casting.Count > 1) _casting.Sort((a, b) =>
+        {
+            int order = _units[b].Skills.Cast!.Move.Priority.CompareTo(_units[a].Skills.Cast!.Move.Priority);
+            return order != 0 ? order : a.CompareTo(b);
+        });
+        foreach (int slot in _casting)
+        {
+            var unit = _units[slot];
+            if (unit.Hp == 0 || unit.Skills.Cast is not { } cast) continue;
+            var move = cast.Move;
+            bool released = cast.Advance(slot < inputs.Length ? inputs[slot] : default);
+            if (released || !cast.Released || unit.Skills.HighAir && cast.DiveTicks == 0)
+            {
+                var shape = move.Targeting;
+                if (move.Id == "thunder" && Weather is Weather.Rain or Weather.HeavyRain)
+                    shape = shape with { Mode = "auto_lock_range", AutoLock = true, ScatterRadius = 0 };
+                cast.Wheel = Wheel(shape, unit.Position, cast.Aim);
+                if (shape.Mode is "line_skillshot" or "cone_sector" or "auto_lock_range") unit.Face(cast.Wheel);
+            }
+            if (released && move.Realtime.Archetype != "counter_stance") unit.Skills.StartCooldown(cast, HasPressure(unit, cast) ? 1.4 : 1);
+            if (cast.DiveTicks > 0) Descend(unit, cast);
+            while (unit.Skills.Cast == cast && cast.TryNext(out var step)) Execute(slot, unit, cast, step);
+        }
+        AdvanceEffects();
+    }
+
+    private CastWheel Wheel(TargetingDef shape, Position origin, AimPoint aim)
+    {
+        var wheel = new CastWheel(shape, origin, aim);
+        if (shape.Mode != "ground_circle") return wheel;
+        var center = wheel.Center;
+        return new(shape, origin, new(_arena.Clamp(center.X), _arena.Clamp(center.Z)));
+    }
+
+    private bool HasPressure(PokemonEntity source, MoveTimeline cast)
+    {
+        if (cast.Wheel.Shape.Mode == "self_instant") return false;
+        if (cast.Move.Realtime.Doubles.TargetScope == "single_enemy")
+            return SelectTarget(source, cast)?.Build.Ability == "pressure";
+        return Candidates(source, cast).Any(t => t.Team != source.Team && t.Build.Ability == "pressure");
+    }
+
+    private void Execute(int slot, PokemonEntity unit, MoveTimeline cast, JsonElement step)
+    {
+        string action = step.GetProperty("action").GetString()!;
+        var state = unit.Skills;
+        var wheel = cast.Wheel;
+        switch (action)
+        {
+            case "counter":
+                state.CounterRule = step;
+                state.CounterTicks = MoveTimeline.Ticks(step.GetProperty("durationSec").GetDouble());
+                break;
+            case "guard":
+                state.Guard(cast, step);
+                break;
+            case "launch":
+                if (SelectTarget(unit, cast) is { } target)
+                    _shots.Add(new(slot, unit, target, cast.Move, unit.Position, step.GetProperty("speed").GetDouble() * 1000 / TickRate));
+                break;
+            case "warn":
+                if (wheel.Shape.AutoLock) cast.LockedTarget = SelectTarget(unit, cast);
+                else
+                {
+                    var shape = wheel.Shape;
+                    if (Weather is Weather.Sun or Weather.HarshSun)
+                    {
+                        cast.Delay = MoveTimeline.Ticks(step.GetProperty("sunExtraSec").GetDouble());
+                        shape = shape with { Radius = shape.Radius * step.GetProperty("sunRadiusScale").GetDouble() };
+                    }
+                    double angle = NextRandom(360) * Math.PI / 180;
+                    double offset = NextRandom(1001) * shape.ScatterRadius;
+                    cast.Wheel = Wheel(shape, wheel.Origin, new(wheel.Center.X + (int)(offset * Math.Cos(angle)),
+                        wheel.Center.Z + (int)(offset * Math.Sin(angle))));
+                }
+                break;
+            case "spawn_hitbox":
+                _waves.Add(new(slot, unit, cast, step.GetProperty("expandSpeed").GetDouble() * 1000 / TickRate));
+                break;
+            case "dash":
+                var victim = SelectTarget(unit, cast);
+                var point = wheel.Along(victim == null ? wheel.Range : wheel.Forward(victim.Position));
+                unit.Dash(_arena, point);
+                if (victim != null && unit.Position.X == point.X && unit.Position.Z == point.Z)
+                    Strike(slot, victim, cast.Move);
+                break;
+            case "takeoff":
+                unit.Place(_arena, new(unit.Position.X, unit.Position.Z),
+                    (int)(step.GetProperty("height").GetDouble() * 1000));
+                break;
+            case "dive":
+                cast.DiveTicks = MoveTimeline.Ticks(cast.Move.Realtime.Timeline.First(s =>
+                    s.GetProperty("action").GetString() == "land").GetProperty("atSec").GetDouble() - step.GetProperty("atSec").GetDouble());
+                break;
+            case "land":
+                unit.Place(_arena, wheel.Center);
+                goto case "apply_damage";
+            case "apply_damage":
+                if (cast.Move.Realtime.Doubles.TargetScope is "all_adjacent" or "all_enemies")
+                {
+                    var targets = Candidates(unit, cast).ToArray();
+                    foreach (var other in targets) Strike(slot, other, cast.Move, targets.Length);
+                }
+                else if (SelectTarget(unit, cast) is { } selected) Strike(slot, selected, cast.Move);
+                break;
+            case "apply_status" when cast.Move.Id == "followme":
+                state.FollowMeTicks = 90;
+                break;
+            case "end_recovery":
+                state.Cast = null;
+                break;
+        }
+        var mark = cast.LockedTarget?.Position;
+        _events.Add(new(slot, cast.Move.Id, action, mark is { } p ? new(p.X, p.Z) : cast.Wheel.Center));
+    }
+
+    private void Descend(PokemonEntity unit, MoveTimeline cast)
+    {
+        var end = cast.Wheel.Center;
+        int remaining = --cast.DiveTicks;
+        if (remaining == 0) return;
+        var p = unit.Position;
+        unit.Place(_arena, new(p.X + (end.X - p.X) / (remaining + 1), p.Z + (end.Z - p.Z) / (remaining + 1)),
+            Math.Max(1, p.Y - p.Y / (remaining + 1)));
+    }
+}
