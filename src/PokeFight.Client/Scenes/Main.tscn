@@ -1,6 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Main.cs" id="1_main"]
 
-[node name="Main" type="Node"]
+[node name="WindbellCreek" type="Node3D"]
 script = ExtResource("1_main")
+
+[node name="BattleCamera" type="Camera3D" parent="."]
+current = true
+fov = 37.0
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 47.0
+
+[node name="HUD" type="CanvasLayer" parent="."]

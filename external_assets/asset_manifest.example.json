@@ -1,4 +1,8 @@
 {
-  "sprites": {},
+  "sprites": {
+    "absol/front/idle": { "files": ["sprites/player.png"], "columns": 4, "rows": 1, "fps": 8 },
+    "absol/front/cast": { "files": ["sprites/cast-1.png", "sprites/cast-2.png"], "fps": 6 },
+    "arcanine/front/idle": { "files": ["sprites/rival.png"] }
+  },
   "audio": {}
 }

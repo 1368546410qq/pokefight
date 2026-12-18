@@ -1,0 +1,119 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using PokeFight.Core.Combat;
+using PokeFight.Core.Combat.Skills;
+
+namespace PokeFight.Client;
+
+internal sealed class FighterView
+{
+    private readonly MeshInstance3D _body;
+    private readonly ShaderMaterial _material;
+    private readonly OmniLight3D _light;
+    private readonly Decal _marker, _wheel, _shadow;
+    private readonly SpriteClip[] _clips = new SpriteClip[4];
+    private readonly Color _color;
+    private Texture2D? _last;
+    private Vector3 _previous;
+    private float _stride;
+    public Texture2D Portrait => _clips[0].Frames[0];
+    public bool External => _clips[0].External;
+    public float Flash;
+    public float Power;
+    public FighterView(Node3D root, AssetManifest assets, PokemonEntity unit, Color tint)
+    {
+        _color = tint;
+        var species = unit.Build.Species;
+        foreach (var state in Enum.GetValues<AnimState>())
+            _clips[(int)state] = assets.GetSpriteFrames(species.BaseSpecies, species.Id, false, false, state);
+        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/hd2d_sprite.gdshader") };
+        _body = new MeshInstance3D
+        {
+            Mesh = new QuadMesh(),
+            MaterialOverride = _material,
+            RotationDegrees = new(-39, 0, 0),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided
+        };
+        root.AddChild(_body);
+        _light = new OmniLight3D { OmniRange = 4.2f, LightEnergy = 0 };
+        root.AddChild(_light);
+        _shadow = new(root);
+        _marker = new(root);
+        _wheel = new(root);
+    }
+
+    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt)
+    {
+        var p = Main.Point(unit);
+        var cast = unit.Skills.Cast;
+        bool counter = unit.Skills.CounterTicks > 0, guard = unit.Skills.ShieldTicks > 0;
+        Flash = Mathf.Max(0, Flash - dt * 6);
+        Power = Mathf.Max(0, Power - dt * 7);
+        _stride = p.DistanceSquaredTo(_previous) > .00001f ? .07f : _stride - dt;
+        bool moving = _stride > 0;
+        _previous = p;
+        var anim = Flash > .1f ? AnimState.Hit : cast != null ? AnimState.Cast : moving ? AnimState.Move : AnimState.Idle;
+        var clip = _clips[(int)anim];
+        var image = clip.Frames[(int)(time * clip.Fps) % clip.Frames.Length];
+        if (image != _last)
+        {
+            _material.SetShaderParameter("sprite", image);
+            _last = image;
+        }
+        float bob = Mathf.Abs(Mathf.Sin(time * (moving ? 13 : 3))) * (moving ? .15f : .042f);
+        float h = unit.Hp <= 0 ? .18f : 1.87f + bob;
+        _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
+        _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
+        _material.SetShaderParameter("facing", rival.Position.X >= unit.Position.X ? 1f : -1f);
+        _material.SetShaderParameter("flash_white", Flash);
+        _material.SetShaderParameter("status_tint", unit.Build.Paralyzed ? new Color("ffcf57") : Colors.White);
+        var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable ? Colors.White : _color;
+        _light.Position = p + new Vector3(0, 1.25f, .45f);
+        _light.LightColor = tint;
+        _light.LightEnergy = Power * 3 + (counter || guard ? 1.7f : 0);
+        _shadow.Show(p, .91f, new("111635"), 5);
+        _marker.Show(p, counter ? 1.32f : guard ? 1.15f : .94f, tint, 3);
+        _wheel.Hide();
+        if (cast == null || counter || guard || cast.Released && !(unit.Skills.HighAir || cast.Move.Id == "thunder")) return;
+        var wheel = cast.Wheel;
+        int mode = wheel.Shape.Mode switch { "line_skillshot" => 1, "cone_sector" => 2, "self_instant" => 3, _ => 0 };
+        float radius = wheel.Shape.Mode == "auto_lock_range" ? (float)wheel.Range / 1000 : mode == 3 ? 1.3f :
+            (float)(wheel.Shape.Radius * unit.Build.Stages.AimScaleAgainst(rival.Build.Stages));
+        if (wheel.Shape.Mode == "self_ring") radius = Mathf.Min(radius, (float)wheel.Range / 1000);
+        _wheel.Show(new(wheel.Center.X * .001f, 0, wheel.Center.Z * .001f), radius, _color, mode,
+            (float)wheel.Range / 1000, -Mathf.Atan2((float)wheel.Z, (float)wheel.X), Mathf.Min(1, (float)cast.Elapsed / cast.ChargeTicks));
+    }
+
+    internal sealed class Decal
+    {
+        private readonly MeshInstance3D _plane;
+        private readonly ShaderMaterial _shader = new() { Shader = GD.Load<Shader>("res://Shaders/cast_wheel.gdshader") };
+        public Decal(Node3D root)
+        {
+            _plane = new()
+            {
+                Mesh = new PlaneMesh { Size = Vector2.One },
+                MaterialOverride = _shader,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Visible = false
+            };
+            root.AddChild(_plane);
+        }
+        public void Hide() => _plane.Visible = false;
+        public void Show(Vector3 at, float radius, Color color, int mode, float range = 0, float angle = 0, float progress = 1)
+        {
+            _plane.Visible = true;
+            float extent = 2 * Mathf.Max(radius, range) + .025f;
+            _plane.Position = new(at.X, .17f, at.Z);
+            _plane.Rotation = new(0, angle, 0);
+            _plane.Scale = new(extent, 1, extent);
+            _shader.SetShaderParameter("extent", extent);
+            _shader.SetShaderParameter("mode", mode);
+            _shader.SetShaderParameter("tint", color);
+            _shader.SetShaderParameter("radius", radius);
+            _shader.SetShaderParameter("length_m", range);
+            _shader.SetShaderParameter("progress", progress);
+        }
+    }
+}

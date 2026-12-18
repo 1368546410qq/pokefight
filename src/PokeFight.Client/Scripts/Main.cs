@@ -1,8 +1,136 @@
+using System.IO;
+using PokeFight.Core.Data;
+using PokeFight.Core.Formulas;
+using PokeFight.Core.Combat.Movement;
 using Godot;
+using System;
+using System.Collections.Generic;
+using PokeFight.Core.Combat;
+using PokeFight.Core.Combat.Skills;
 
 namespace PokeFight.Client;
 
-public partial class Main : Node
+public partial class Main : Node3D
 {
-    public override void _Ready() => GD.Print("PokeFight.Client ready");
+    internal static readonly Color[] Sides = [new("51f2ef"), new("ff7660")];
+    internal static Vector3 Point(PokemonEntity u) => new(u.Position.X * .001f, u.Position.Y * .001f, u.Position.Z * .001f);
+    internal BattleWorld World { get; private set; } = null!;
+    internal FighterView[] Fighters { get; private set; } = [];
+    internal Camera3D Lens { get; private set; } = null!;
+    internal Meadow Field { get; private set; } = null!;
+    internal bool Finished => World.Units[0].Hp == 0 || World.Units[1].Hp == 0;
+    internal bool Frozen { get; private set; }
+    internal bool Stats;
+    private Controls _controls = new();
+    private RivalBrain _ai = new();
+    private DataRegistry _data = null!;
+    private BattleHud _hud = null!;
+    private readonly FighterView.Decal[] _waves = new FighterView.Decal[2];
+    private readonly Vector3[] _wavePoints = new Vector3[2];
+    private readonly float[] _waveAges = [2, 2];
+    private readonly OmniLight3D[] _orbs = new OmniLight3D[2];
+    private ArenaCheck? _check;
+
+    public override void _Ready()
+    {
+        var repo = Path.GetFullPath(ProjectSettings.GlobalizePath("res://../../"));
+        _data = DataRegistry.Load(Path.Combine(repo, "data"));
+        string? pack = OS.GetEnvironment("POKEFIGHT_ASSET_DIR");
+        var assets = new AssetManifest(string.IsNullOrWhiteSpace(pack) ? Path.Combine(repo, "external_assets") : pack, _data);
+        Lens = GetNode<Camera3D>("BattleCamera");
+        Field = new Meadow(this, Lens);
+        for (int i = 0; i < 2; i++)
+        {
+            _waves[i] = new(this);
+            _orbs[i] = new OmniLight3D { LightColor = Sides[i], OmniRange = 2.6f, LightEnergy = 2, Visible = false };
+            AddChild(_orbs[i]);
+        }
+        _hud = new BattleHud { Game = this };
+        GetNode<CanvasLayer>("HUD").AddChild(_hud);
+        ResetBattle();
+        Fighters = [new(this, assets, World.Units[0], Sides[0]), new(this, assets, World.Units[1], Sides[1])];
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--arena-test")) _check = new ArenaCheck(this, _data);
+        GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
+    }
+
+    internal void ResetBattle()
+    {
+        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 450, seed: 7);
+        Combatant Build(string id) => new(_data.Species[id], _data.Natures["hardy"]);
+        World.Spawn(Build("absol"), -3600, 1250, moves: ["suckerpunch", "aurasphere", "thunderbolt", "earthquake"]);
+        World.Spawn(Build("arcanine"), 3600, -550, moves: ["aurasphere", "thunderbolt", "earthquake", "protect"]);
+        _ai = new();
+        _controls = new();
+        Frozen = false;
+        Array.Fill(_waveAges, 2);
+        foreach (var wave in _waves) wave.Hide();
+        foreach (var orb in _orbs) orb.Visible = false;
+        _hud.Clear();
+        Field.Update(Point(World.Units[0]), Point(World.Units[1]), 0, true);
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationFocusOut) _controls = new();
+    }
+
+    public override void _Input(InputEvent ev)
+    {
+        if (ev is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            switch (key.Keycode)
+            {
+                case Key.N: Field.Night = !Field.Night; return;
+                case Key.V: Field.Focus = !Field.Focus; return;
+                case Key.F3: Stats = !Stats; return;
+                case Key.Escape: Frozen = !Frozen; _controls = new(); return;
+                case Key.Enter when Finished || Frozen: ResetBattle(); return;
+            }
+        }
+        if (!Frozen && !Finished) _controls.Receive(ev);
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (Frozen || Finished) return;
+        _check?.BeforeTick();
+        var player = World.Units[0];
+        var rival = World.Units[1];
+        var input = _controls.Read(Lens, player, rival);
+        var before = Point(player);
+        World.Step([input, _ai.Decide(World)]);
+        foreach (var orb in _orbs) orb.Visible = false;
+        foreach (var ev in World.Events)
+        {
+            if (ev.Action == "hit") Fighters[ev.Target!.Value].Flash = 1;
+            if (ev.Action == "spawn_hitbox")
+            {
+                _wavePoints[ev.Slot] = new(ev.Point.X * .001f, 0, ev.Point.Z * .001f);
+                _waveAges[ev.Slot] = 0;
+            }
+            if (ev.Action == "projectile")
+            {
+                _orbs[ev.Slot].Position = new(ev.Point.X * .001f, .85f, ev.Point.Z * .001f);
+                _orbs[ev.Slot].Visible = true;
+            }
+            if (ev.Action is "hit" or "blink" or "launch" or "apply_damage") Fighters[ev.Slot].Power = 1;
+            _hud.Feedback(ev, before);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            _waveAges[i] += (float)delta;
+            if (_waveAges[i] < .34f) _waves[i].Show(_wavePoints[i], Mathf.Min(9, _waveAges[i] * 28), new("ffbd4e"), 4);
+            else _waves[i].Hide();
+        }
+        _check?.AfterTick();
+    }
+
+    public override void _Process(double delta)
+    {
+        float dt = Frozen ? 0 : (float)delta;
+        Field.Update(Point(World.Units[0]), Point(World.Units[1]), dt);
+        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.Tick / 60f, dt);
+        _hud.Update(dt);
+        _check?.Rendered();
+    }
 }
