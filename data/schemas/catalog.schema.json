@@ -1,0 +1,226 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "pokedex": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "num": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": { "type": "string" },
+          "baseSpecies": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "forme": { "type": "string" },
+          "types": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "baseStats": {
+            "type": "object",
+            "properties": {
+              "hp": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "atk": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "def": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "spa": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "spd": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "spe": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": ["hp","atk","def","spa","spd","spe"],
+            "additionalProperties": false
+          },
+          "weightKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "prevo": { "type": "string" },
+          "abilities": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+$"
+            }
+          },
+          "learnset": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+$"
+            },
+            "minItems": 0
+          }
+        },
+        "required": ["id","num","name","baseSpecies","forme","types","baseStats","weightKg","prevo","abilities","learnset"],
+        "additionalProperties": false
+      },
+      "minItems": 1025
+    },
+    "natures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "name": { "type": "string" },
+          "plus": {
+            "type": ["string","null"]
+          },
+          "minus": {
+            "type": ["string","null"]
+          }
+        },
+        "required": ["id","name","plus","minus"],
+        "additionalProperties": false
+      },
+      "minItems": 25,
+      "maxItems": 25
+    },
+    "abilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "num": { "type": "integer" },
+          "name": { "type": "string" },
+          "description": { "type": "string" }
+        },
+        "required": ["id","num","name","description"],
+        "additionalProperties": false
+      },
+      "minItems": 300
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "num": { "type": "integer" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "isBerry": { "type": "boolean" }
+        },
+        "required": ["id","num","name","description","isBerry"],
+        "additionalProperties": false
+      },
+      "minItems": 500
+    },
+    "type_chart": {
+      "type": "object",
+      "minProperties": 18,
+      "maxProperties": 18,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 18,
+        "maxProperties": 18,
+        "additionalProperties": {
+          "enum": [
+            0,
+            0.5,
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "moves_base": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "num": { "type": "integer" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "type": { "type": "string" },
+          "category": {
+            "enum": ["Status","Physical","Special"]
+          },
+          "basePower": {
+            "type": "number",
+            "minimum": 0
+          },
+          "basePP": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "accuracy": {
+            "anyOf": [
+              {
+                "const": true
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            ]
+          },
+          "priority": { "type": "integer" },
+          "target": { "type": "string" },
+          "flags": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 0
+          },
+          "effects": { "type": "object" }
+        },
+        "required": ["id","num","name","description","type","category","basePower","basePP","accuracy","priority","target","flags","effects"],
+        "additionalProperties": false
+      },
+      "minItems": 900
+    },
+    "moves_realtime_fallback": {
+      "type": "array",
+      "items": {
+        "$ref": "move-realtime.schema.json"
+      },
+      "minItems": 900
+    }
+  },
+  "required": ["pokedex","natures","abilities","items","type_chart","moves_base","moves_realtime_fallback"],
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+{
+  "name": "pokefight-showdown-extractor",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "generate": "npm run build && node dist/index.js",
+    "check": "npm run build && node dist/index.js --check"
+  },
+  "dependencies": {
+    "pokemon-showdown": "0.11.11",
+    "ajv": "8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.27",
+    "typescript": "5.9.3"
+  }
+}

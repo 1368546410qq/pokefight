@@ -1,8 +1,17 @@
 # PokeFight 开发进度
 
+## 2026-12-18 · Task 0.2 Showdown 数据抽取与全技能兜底生成器
+
+**已完成。** 下一张卡为 Task 1.1「战斗核心基础循环、立体移动与伤害公式」，尚未开始。
+
+- [TypeScript 抽取工具](tools/showdown-extractor/README.md) 锁定 `pokemon-showdown@0.11.11`。七张 JSON 表和 Schema 已入库，另一台机器可直接运行 `dotnet test`。
+- 全国图鉴 1–1025 号，含形态共 1,416 条，25 种性格、18×18 属性表、317 条特性、581 条道具。基础招式与兜底表各 951 条，包含觉醒力量的 16 个属性变体。
+- `PokeFight.Core.Data.DataRegistry.Load(dataDirectory)` 合并生成数据和 [手工精修](data/custom_moves/README.md)，提供只读字典。默认未启用手工精修。基础 PP 为 1 时暂用 30 秒独立冷却，特殊技能行为留给后续任务。
+- 已验证独立目录按锁文件安装后 `npm run check` 全量一致。`dotnet build PokeFight.sln` 通过，`dotnet test` 覆盖全图鉴、兜底、精修合并和异常输入。「突袭」冷却 7.5 秒，「波导弹」冷却 1.875 秒并自动锁定。
+
 ## 2026-12-18 · Task 0.1 解决方案与仓库初始化
 
-**已完成，已统一到 Godot 4.8 (.NET) 和 .NET 10 (net10.0)。** 下一张卡是 Task 0.2「Showdown 数据抽取与全技能兜底生成器」，尚未开始。
+**已完成，已统一到 Godot 4.8 (.NET) 和 .NET 10 (net10.0)。**
 
 ### 工程与依赖
 

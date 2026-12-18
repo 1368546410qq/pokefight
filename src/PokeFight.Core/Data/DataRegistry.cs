@@ -1,0 +1,87 @@
+using System.Collections.Frozen;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace PokeFight.Core.Data;
+
+public sealed class DataRegistry
+{
+    internal static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+        AllowDuplicateProperties = false
+    };
+
+    public IReadOnlyDictionary<string, Species> Species { get; }
+    public IReadOnlyDictionary<string, Nature> Natures { get; }
+    public IReadOnlyDictionary<string, Ability> Abilities { get; }
+    public IReadOnlyDictionary<string, Item> Items { get; }
+    public IReadOnlyDictionary<string, FrozenDictionary<string, double>> TypeChart { get; }
+    public IReadOnlyDictionary<string, CompiledMoveDef> Moves { get; }
+
+    public static DataRegistry Load(string dataDirectory) =>
+        new(Path.Combine(dataDirectory, "generated"), Path.Combine(dataDirectory, "custom_moves"));
+
+    public static DataRegistry Load(string generatedDirectory, string? customDirectory) =>
+        new(generatedDirectory, customDirectory);
+
+    private DataRegistry(string generated, string? custom)
+    {
+        T Read<T>(string file)
+        {
+            var path = Path.Combine(generated, file + ".json");
+            using var stream = File.OpenRead(path);
+            try
+            {
+                return JsonSerializer.Deserialize<T>(stream, Json) ?? throw new InvalidDataException(path);
+            }
+            catch (JsonException e)
+            {
+                throw new InvalidDataException($"{path}: {e.Message}", e);
+            }
+        }
+
+        Dictionary<string, T> Index<T>(string file, Func<T, string> key)
+        {
+            var result = new Dictionary<string, T>(StringComparer.Ordinal);
+            foreach (var entry in Read<T[]>(file))
+            {
+                if (entry is null || string.IsNullOrWhiteSpace(key(entry)) || !result.TryAdd(key(entry), entry))
+                    throw new InvalidDataException($"{file}: missing or duplicate ID");
+            }
+            return result;
+        }
+
+        Species = Index<Species>("pokedex", s => s.Id).ToFrozenDictionary();
+        Abilities = Index<Ability>("abilities", a => a.Id).ToFrozenDictionary();
+        Items = Index<Item>("items", i => i.Id).ToFrozenDictionary();
+        Natures = Index<Nature>("natures", n => n.Id).ToFrozenDictionary();
+        var chart = Read<Dictionary<string, Dictionary<string, double>>>("type_chart");
+        if (Natures.Count != 25 || chart.Count != 18 || chart.Values.Any(row => row.Count != 18 ||
+            row.Any(pair => !chart.ContainsKey(pair.Key) || pair.Value is not (0 or 0.5 or 1 or 2))))
+            throw new InvalidDataException("Expected 25 natures and an 18 by 18 type chart.");
+        TypeChart = chart.ToFrozenDictionary(x => x.Key, x => x.Value.ToFrozenDictionary());
+
+        var moves = Index<MoveDef>("moves_base", m => m.Id);
+        var realtime = Index<RealtimeMoveDef>("moves_realtime_fallback", m => m.Id);
+        if (moves.Count == 0 || moves.Count != realtime.Count)
+            throw new InvalidDataException("Base and fallback move counts must match and be nonzero.");
+        foreach (var (id, move) in moves)
+        {
+            if (!realtime.TryGetValue(id, out var rt) || rt.ShowdownId != id || !chart.ContainsKey(move.Type))
+                throw new InvalidDataException($"{id}: invalid move type or missing fallback");
+            MoveOverrides.Validate(rt);
+        }
+        if (custom != null && Directory.Exists(custom)) MoveOverrides.Apply(custom, realtime);
+        Moves = moves.ToFrozenDictionary(p => p.Key, p => new CompiledMoveDef(p.Value, realtime[p.Key]));
+        foreach (var species in Species.Values)
+        {
+            if (!Species.ContainsKey(species.BaseSpecies) || species.Types.Any(t => !chart.ContainsKey(t)) ||
+                species.Abilities.Values.Any(a => !Abilities.ContainsKey(a)) || species.Learnset.Any(m => !Moves.ContainsKey(m)))
+                throw new InvalidDataException($"{species.Id}: unknown species, type, ability or move reference");
+        }
+    }
+}

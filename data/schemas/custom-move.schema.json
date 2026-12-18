@@ -1,0 +1,208 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "showdownId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "$schema": { "type": "string" },
+    "overrides": {
+      "type": "object",
+      "properties": {
+        "effectivePP": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cooldownSec": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -7,
+              "maximum": 5
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chargeTimeSec": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "effectivePP": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cooldownSec": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": -7,
+      "maximum": 5
+    },
+    "chargeTimeSec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "archetype": {
+      "enum": ["melee_strike","dash_attack","projectile","aoe_ground","beam_channel","counter_stance","shield_guard","invuln_phase","buff_status","field_hazard","pivot_switch","custom_script"]
+    },
+    "targeting": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": ["auto_lock_range","line_skillshot","cone_sector","ground_circle","self_ring","self_instant"]
+        },
+        "autoLock": { "type": "boolean" },
+        "range": {
+          "type": "number",
+          "minimum": 0
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "accuracyScaleFactor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "scatterRadius": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "chargeRule": {
+      "type": "object",
+      "properties": {
+        "moveMode": {
+          "enum": ["locked","slow_move","free_move"]
+        },
+        "interruptible": {
+          "enum": ["interruptible","super_armor","cancel_on_hit"]
+        },
+        "dodgeCancelBeforeRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "verticality": {
+      "type": "object",
+      "properties": {
+        "hitLayer": {
+          "enum": ["ground_only","low_air","anti_air","anti_burrow","anti_dive"]
+        },
+        "bonusAgainstStates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "state": { "type": "string" },
+              "damageMultiplier": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": ["state","damageMultiplier"],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "evadableByJumpPeak": { "type": "boolean" }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "doubles": {
+      "type": "object",
+      "properties": {
+        "targetScope": {
+          "enum": ["single_enemy","all_enemies","all_adjacent","ally_target","ally_side"]
+        },
+        "friendlyFire": { "type": "boolean" },
+        "spreadMultiplier": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "atSec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["atSec","action"],
+        "additionalProperties": true
+      },
+      "minItems": 1
+    },
+    "environmentModifiers": {
+      "type": "array",
+      "items": { "type": "object" },
+      "minItems": 0
+    },
+    "vfx": {
+      "type": "object",
+      "properties": {
+        "preset": { "type": "string" }
+      },
+      "required": [],
+      "additionalProperties": true
+    }
+  },
+  "required": ["id"],
+  "additionalProperties": false
+}
