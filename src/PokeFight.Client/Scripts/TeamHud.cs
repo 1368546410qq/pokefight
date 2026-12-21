@@ -9,6 +9,7 @@ namespace PokeFight.Client;
 
 internal partial class BattleHud
 {
+    internal static readonly Rect2 RuleButton = new(253, 117, 222, 36), FactorButton = new(487, 117, 282, 36);
     internal static readonly Rect2 OnlineButton = new(784, 117, 222, 36);
     internal static readonly Rect2 Three = new(478, 47, 150, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
     internal static readonly Rect2 Loadout = new(480, 333, 320, 42);
@@ -86,7 +87,7 @@ internal partial class BattleHud
         "solarbeam" => "日光束",
         "hurricane" => "暴风",
         "flamethrower" => "喷射火焰",
-        _ => move.Base.Name
+        _ => PowerName(move.Id) ?? move.Base.Name
     };
     internal static (string Name, Color Tint) Element(string id) => id switch
     {
@@ -139,6 +140,8 @@ internal partial class BattleHud
         Text("选队剩余", 1016, 77, 17, Frost);
         Text($"00:{seconds:00}", 1148, 82, 32, seconds <= 10 ? Main.Sides[1] : Gold, true);
         Bar(76, 109, 1128, 4, world.PauseTicks / (float)BattleWorld.PreviewTicks, Gold);
+        Button(RuleButton, Game.FreeBattle ? "P   大乱斗 · 全开" : "P   竞技 · 四选二", new("283e55"), Game.FreeBattle ? Gold : Frost);
+        Button(FactorButton, Game.GmaxCharizard ? "Y   喷火龙 · 超极巨" : "Y   喷火龙 · 普通极巨", new("283e55"), Game.GmaxCharizard ? Gold : Frost);
         Button(OnlineButton, "联机大厅   /   L", new("21566b"), Frost);
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);

@@ -35,6 +35,21 @@ public sealed class ReplayRecorder(MatchStart start, int side)
                 writer.Write(member.IsMega);
             }
         }
+        if (state.Left.ZReady || state.Right.ZReady || ((state.Left.Used | state.Right.Used) & (Gimmick.ZMove | Gimmick.Dynamax)) != 0)
+        {
+            writer.Write(world.GravityTicks);
+            WritePower(writer, state.Left);
+            WritePower(writer, state.Right);
+            foreach (var u in world.Units)
+            {
+                foreach (var move in u.Skills.Moves) { writer.Write(move.Id); writer.Write(move.ZPowered); }
+                writer.Write(u.Conditions.Trapped); writer.Write(u.Conditions.Infatuated);
+                writer.Write(u.Conditions.Torment); writer.Write(u.Conditions.Drowsy);
+                var stages = u.Build.Stages;
+                writer.Write(stages.Atk); writer.Write(stages.Def); writer.Write(stages.Spa); writer.Write(stages.Spd);
+                writer.Write(stages.Spe); writer.Write(stages.Accuracy); writer.Write(stages.Evasion);
+            }
+        }
         WriteEvents(writer, world.Events);
         writer.Write(world.ActiveTicks); writer.Write(world.PauseTicks);
         writer.Write(world.TerrainTicks); writer.Write(world.WeatherTicks); writer.Write(world.TrickRoomTicks);

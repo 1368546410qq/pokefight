@@ -116,6 +116,13 @@ public sealed partial class BattleWorld
         foreach (var hit in hits) Resolve(hit);
         FinishEnvironment();
         FinishTrainerItems();
+        for (int i = 0; i < _units.Count; i++)
+        {
+            var unit = _units[i];
+            if (!unit.IsDynamaxed) continue;
+            unit.TickMax();
+            if (!unit.IsDynamaxed) _events.Add(new(i, unit.Build.Species.Id, "max_end", new(unit.Position.X, unit.Position.Z)));
+        }
         CheckFaints();
         RememberPositions();
     }

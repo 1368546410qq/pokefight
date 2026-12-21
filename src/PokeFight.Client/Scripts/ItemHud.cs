@@ -11,7 +11,7 @@ internal partial class BattleHud
 {
     internal static readonly Rect2 BagToggle = new(76, 640, 150, 40);
     private static readonly Color Mint = new("79efb7"), Lilac = new("d4a5ff");
-    private static string HeldName(string id) => Main.Held.FirstOrDefault(h => h.Id == id).Name ?? Main.Stones.FirstOrDefault(h => h.Id == id).Name ?? id;
+    internal static string HeldName(string id) => Main.Held.FirstOrDefault(h => h.Id == id).Name ?? Main.Stones.FirstOrDefault(h => h.Id == id).Name ?? id;
     internal static string Label(TrainerItem i) => i switch
     {
         FullRestore => "全满药",
@@ -49,7 +49,7 @@ internal partial class BattleHud
         for (int i = 0; i < 3; i++) if (BagRect(i, preview).HasPoint(p)) return i;
         return -1;
     }
-    internal static Rect2 Option(int i) => new(168 + i % 5 * 191, 191 + i / 5 * 55, 180, 47);
+    internal static Rect2 Option(int i) => new(168 + i % 5 * 191, 191 + i / 5 * 50, 180, 44);
     internal static int OptionAt(Vector2 p, int count)
     {
         for (int i = 0; i < count; i++) if (Option(i).HasPoint(p)) return i;
@@ -83,7 +83,7 @@ internal partial class BattleHud
     private void PreviewBag(PokemonEntity u)
     {
         Text("1–6 选队    Backspace 撤回    超时自动补齐", 919, 693, 13, Frost);
-        Text($"携带  {HeldName(u.Build.Item)}    /    右键头像更换", 597, 622, 15, Gold);
+        Text($"携带  {Game.HeldLabel(u.Build.Item)}    /    右键头像更换", 597, 622, 15, Gold);
         Button(BagToggle, Game.BagEnabled ? "B   背包开启" : "B   纯对战", new("283e55"), Game.BagEnabled ? Mint : Frost);
         if (!Game.BagEnabled) { Text("双方均禁用训练家道具，携带物仍生效", 250, 666, 17, Frost); return; }
         for (int i = 0; i < 3; i++)
@@ -105,7 +105,7 @@ internal partial class BattleHud
         var team = Game.World.Teams[0];
         var owner = held ? team.Roster[index - 3] : null;
         int count = held ? Game.Options.Length : Main.Pool.Length;
-        int height = held ? 125 + (count + 4) / 5 * 55 : 345;
+        int height = held ? 125 + (count + 4) / 5 * 50 : 345;
         Box(0, 0, 1280, 720, new("060e20c9"));
         Plate(140, 104, 1000, height, Ink);
         Text(held ? SpeciesName(owner!) + "    /    携带道具" : $"训练家背包    /    {"ZXC"[index]} 槽", 168, 154, 27, Colors.White);
@@ -126,6 +126,7 @@ internal partial class BattleHud
             var choice = Game.Options[Game.ItemHover];
             help = choice.Id switch
             {
+                _ when Game.IsCrystal(choice.Id) => "战斗中按 J 待发，再释放同属性招式。再次按 J 取消。",
                 _ when Game.ItemHover >= Main.Held.Length => "战斗中按 G 进行 Mega 进化，切换成员后保留形态",
                 "" => "清空该成员的携带道具槽",
                 "sitrusberry" => "剩余 HP 不超过一半时，回复最大 HP 的 1/4",
@@ -181,7 +182,7 @@ internal partial class BattleHud
         var team = world.Teams[Game.LocalSide];
         var bag = team.Bag;
         var hero = world.Units[Game.LocalSide];
-        if (hero.Build.Item != "") Text("携带   " + HeldName(hero.Build.Item), 32, 621, 16, Gold, outline: true);
+        if (hero.Build.Item != "") Text("携带   " + Game.HeldLabel(hero.Build.Item), 32, 621, 16, Gold, outline: true);
         Text(Game.Watching ? Game.Field.FreeView == null ? "镜头    /    自动跟随" : "镜头    /    自由视角" : "鼠标瞄准    按住蓄力 · 松开发射", 986, 709, 14, Frost, outline: true);
         if (!Game.BagEnabled) { Text("纯对战    /    背包禁用", 1107, 660, 18, Frost, true, true); return; }
         string heading = Game.PendingRevive >= 0 ? "按 F 键选择倒下的替补" : bag.Remaining > 0 ? Game.Watching ? "道具引导中" : "引导中    /    闪避取消" :

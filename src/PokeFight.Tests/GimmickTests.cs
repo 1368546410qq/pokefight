@@ -227,7 +227,7 @@ public class GimmickTests
         Assert.Equal(expected, w.Gimmicks.Used(0));
         Assert.Equal(allowed & Gimmick.Terastallize, w.Gimmicks.Used(1));
         Assert.False(new RoomRules(Gimmicks: new(3)).Valid());
-        Assert.False(new RoomRules(Gimmicks: new(1, (Gimmick)4)).Valid());
+        Assert.False(new RoomRules(Gimmicks: new(1, (Gimmick)16)).Valid());
     }
 
     [Fact]

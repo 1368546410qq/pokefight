@@ -21,6 +21,9 @@
             "pattern": "^[a-z0-9]+$"
           },
           "forme": { "type": "string" },
+          "gmaxMove": { "type": "string" },
+          "gmaxForm": { "type": "string" },
+          "cannotDynamax": { "type": "boolean" },
           "types": {
             "type": "array",
             "items": { "type": "string" },
@@ -139,6 +142,10 @@
           "name": { "type": "string" },
           "description": { "type": "string" },
           "isBerry": { "type": "boolean" },
+          "zType": { "type": "string" },
+          "zFrom": { "type": "string" },
+          "zMove": { "type": "string" },
+          "zUsers": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
           "megaStone": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "pattern": "^[a-z0-9]+$" } }
         },
         "required": ["id","num","name","description","isBerry"],
@@ -214,6 +221,21 @@
       },
       "minItems": 900
     },
+    "move_upgrades": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+$" },
+          "zPower": { "type": "integer", "minimum": 1 },
+          "maxPower": { "type": "integer", "minimum": 1 },
+          "zEffect": { "enum": ["clearnegativeboost","crit2","heal","curse","redirect","healreplacement"] },
+          "zBoost": { "type": "object", "additionalProperties": { "type": "integer" } }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
     "moves_realtime_fallback": {
       "type": "array",
       "items": {
@@ -222,6 +244,6 @@
       "minItems": 900
     }
   },
-  "required": ["pokedex","natures","abilities","items","type_chart","moves_base","moves_realtime_fallback"],
+  "required": ["pokedex","natures","abilities","items","type_chart","moves_base","move_upgrades","moves_realtime_fallback"],
   "additionalProperties": false
 }

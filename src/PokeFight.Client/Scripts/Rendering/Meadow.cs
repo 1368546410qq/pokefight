@@ -169,6 +169,8 @@ internal sealed class Meadow
     }
     private float _distance = 16.8f;
     private static readonly Vector3 ViewAxis = new(0, .62932f, .77715f);
+    public float Finisher { get; set; }
+    public bool Giant { get; set; }
     public void Update(Vector3 a, Vector3 b, float dt, bool reset = false)
     {
         _night = Mathf.MoveToward(_night, Night ? 1 : 0, dt * .6f);
@@ -183,6 +185,13 @@ internal sealed class Meadow
         var span = (a - b).Abs();
         var focus = (a + b) * .5f + Vector3.Up * .5f;
         float distance = Mathf.Max(16.8f, Mathf.Max(span.X * 1.13f + 5, span.Z * 1.95f + span.Y * 1.8f + 9));
+        if (!reset && Giant) { focus += Vector3.Up * 1.35f; distance += 4.2f; }
+        if (!reset && Finisher > 0)
+        {
+            distance *= 1 - .19f * Finisher;
+            _sun.LightColor = _sun.LightColor.Lerp(new("ffb340"), Finisher * .75f);
+            _sun.LightEnergy += Finisher * .68f;
+        }
         if (reset) FreeView = null;
         if (FreeView is { } camera) (focus, distance) = camera;
         _distance = distance;

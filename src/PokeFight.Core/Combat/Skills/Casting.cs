@@ -41,7 +41,8 @@ public sealed partial class BattleWorld
             if (released)
             {
                 unit.Conditions.LastSlot = cast.Slot;
-                if (unit.Build.Item is "choiceband" or "choicespecs" or "choicescarf") unit.ChoiceSlot ??= cast.Slot;
+                if (move.ZPowered) ReleaseZ(slot, unit, cast);
+                if (!unit.IsDynamaxed && unit.Build.Item is "choiceband" or "choicespecs" or "choicescarf") unit.ChoiceSlot ??= cast.Slot;
                 if (unit.Build.Ability is "protean" or "libero" && unit.Build.SingleType == null)
                     unit.Build = unit.Build with { ChangedType = move.Base.Type };
             }
@@ -145,7 +146,19 @@ public sealed partial class BattleWorld
             case "apply_status" when cast.Move.Id is "rest" or "sleeptalk":
                 SleepMove(unit, cast);
                 break;
-            case "apply_status" when cast.Move.Id == "shellsmash":
+            case "apply_status" when cast.Move.Id == "maxguard":
+                state.MaxGuard = true;
+                state.ShieldTicks = TickRate;
+                break;
+            case "apply_status" when cast.Move.Id == "bellydrum":
+                if (unit.Hp > unit.MaxHp / 2 && unit.Build.Stages.Atk < 6)
+                {
+                    unit.TakeDamage(unit.MaxHp / 2);
+                    unit.Build = unit.Build with { Stages = unit.Build.Stages with { Atk = 6 } };
+                    CheckHeld(unit);
+                }
+                break;
+            case "apply_status" when cast.Move.Base.Target == "self" && cast.Move.Base.Effects.TryGetProperty("boosts", out _):
                 ApplyBoosts(unit, cast.Move.Base.Effects.GetProperty("boosts"));
                 break;
             case "apply_status" when cast.Move.Id == "substitute":

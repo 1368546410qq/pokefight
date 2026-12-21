@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using PokeFight.Core.Combat;
 using static PokeFight.Core.Combat.TrainerItem;
 
@@ -22,6 +23,8 @@ public partial class Main
         ("absolite", "阿勃梭鲁进化石"), ("absolitez", "阿勃梭鲁进化石 Z"), ("scizorite", "巨钳螳螂进化石"),
         ("greninjite", "甲贺忍蛙进化石"), ("charizarditex", "喷火龙进化石 X"), ("charizarditey", "喷火龙进化石 Y")
     ];
+    internal bool IsCrystal(string id) => _data.Items.GetValueOrDefault(id)?.ZMove != null;
+    internal string HeldLabel(string id) => _data.Items.GetValueOrDefault(id)?.ZType is { } type ? BattleHud.Element(type).Name + " Z 纯晶" : BattleHud.HeldName(id);
     internal (string Id, string Name)[] Options { get; private set; } = Held;
     private static readonly Key[] ItemKeys = [Key.Z, Key.X, Key.C];
     internal bool BagEnabled { get; private set; } = true;
@@ -83,7 +86,10 @@ public partial class Main
             if (card < 0) return false;
             Hover = card;
             var species = World.Teams[0].Roster[card].Build.Species.Id;
-            Options = [.. Held, .. Stones.Where(x => _data.Items[x.Id].MegaStone!.ContainsKey(species))];
+            var crystals = World.Teams[0].Roster[card].Skills.Moves
+                .Where(m => _data.Upgrades.TryGetValue(m.Id, out var up) && (up.ZPower != null || up.ZEffect != null || up.ZBoost.ValueKind == System.Text.Json.JsonValueKind.Object))
+                .Select(m => m.Base.Type).Distinct().Select(type => _data.Items.Values.Single(i => i.ZType == type).Id);
+            Options = [.. Held, .. Stones.Where(x => _data.Items[x.Id].MegaStone!.ContainsKey(species)), .. crystals.Select(id => (id, HeldLabel(id)))];
             ItemMenu = TrainerBag.Capacity + card;
             return true;
         }

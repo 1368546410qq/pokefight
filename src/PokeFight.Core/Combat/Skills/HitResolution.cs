@@ -10,7 +10,7 @@ public sealed partial class BattleWorld
     {
         var source = _units[request.Source];
         var target = _units[request.Target];
-        var move = DamageFormula.ResolveMove(source.Build, _data.Moves[request.MoveId]);
+        var move = DamageFormula.ResolveMove(source.Build, request.Cast?.Move ?? _data.Moves[request.MoveId]);
         if (source.Hp == 0 || !target.Reachable(move) || target.InvulnerabilityRemaining > 0 || !followUp && target.SashTicks > 0) return;
         var settings = request.Context ?? new DamageContext();
         var hit = new HitEvent(request, move, settings with
@@ -65,7 +65,9 @@ public sealed partial class BattleWorld
             TargetAirborne = target.IsAirborne,
             FinalModifier4096 = (int)Math.Min(65535, context.FinalModifier4096 * multiplier)
         });
+        if (move.Id == "guardianofalola") hit.Damage = Math.Max(1, (int)((long)target.Hp * 3 * hit.Context.FinalModifier4096 / (4 * 4096)));
         if (hit.Damage <= 0) return;
+        if (request.Cast is { } released && (move.ZPowered || source.IsDynamaxed)) ApplyUpgradeHit(source, target, released);
         bool secondStrike = !followUp && request.Cast != null && move.Id is "doublekick" or "dualchop" or "doublehit" or
             "dualwingbeat" or "twineedle" or "geargrind" or "bonemerang" or "twinbeam";
         if (target.SubstituteHp > 0)
@@ -87,6 +89,8 @@ public sealed partial class BattleWorld
             Interrupt(request.Target);
         if (target.Build.Status == MajorStatus.Freeze && (move.Base.Type == "Fire" || move.Base.Flags.Contains("defrost")) ||
             target.Build.Status == MajorStatus.Sleep && hit.Damage * 4 >= target.MaxHp) Cure(target);
+        if (move.Id == "extremespeed" && target.Hp > 0 && !target.IsDynamaxed)
+            target.Push(_arena, request.Cast?.Wheel ?? new CastWheel(move.Targeting, source.Position, new(target.Position.X, target.Position.Z)));
         Secondary(target, move, context);
         _events.Add(new(request.Source, move.Id, "hit", new(target.Position.X, target.Position.Z), request.Target, hit.Damage));
         foreach (var hook in _hooks) hook.OnAfterHit(this, hit);
@@ -125,7 +129,7 @@ public sealed partial class BattleWorld
             int x = attacker.Position.X + (int)Math.Round(distance * Math.Cos(a));
             int z = attacker.Position.Z + (int)Math.Round(distance * Math.Sin(a));
             if (_arena.Clamp(x) != x || _arena.Clamp(z) != z || _arena.Floor(x, z) > 0 ||
-                _units.Any(u => u != unit && u.Hp > 0 && CastWheel.Distance(u.Position, new(x, 0, z)) < 2 * Arena.Radius)) continue;
+                _units.Any(u => u != unit && u.Hp > 0 && CastWheel.Distance(u.Position, new(x, 0, z)) < u.Radius + unit.Radius)) continue;
             unit.Place(_arena, new(x, z));
             break;
         }

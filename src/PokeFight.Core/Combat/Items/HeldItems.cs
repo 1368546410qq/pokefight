@@ -52,6 +52,7 @@ public sealed partial class BattleWorld
     private void Consume(PokemonEntity u, int heal = 0)
     {
         string id = u.Build.Item;
+        if (_data.Items.TryGetValue(id, out var item) && item.IsBerry) u.ConsumedBerry = id;
         u.Build = u.Build with { Item = "" };
         int hp = u.Hp;
         if (heal > 0) u.Heal(heal);

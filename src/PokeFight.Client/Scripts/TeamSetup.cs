@@ -10,7 +10,7 @@ namespace PokeFight.Client;
 
 internal static class SpriteForms
 {
-    internal static string SpriteId(this PokemonEntity unit) => unit.DisguiseBroken && unit.Build.Species.Id == "mimikyu"
+    internal static string SpriteId(this PokemonEntity unit) => unit.IsGigantamax ? unit.Build.Species.GmaxForm! : unit.DisguiseBroken && unit.Build.Species.Id == "mimikyu"
         ? "mimikyubusted" : unit.Build.Species.Id;
 }
 
@@ -22,6 +22,8 @@ public partial class Main
     internal int Hover { get; private set; } = -1;
     private int? _switch, _pivot;
     private readonly string?[] _tera = new string?[6];
+    internal bool FreeBattle { get; private set; }
+    internal bool GmaxCharizard { get; private set; }
     private readonly bool[] _blast = new bool[6];
     internal bool Preview => World.Phase == BattlePhase.TeamPreview;
     internal bool Choosing => World.Phase == BattlePhase.FaintSwitchPause;
@@ -34,9 +36,9 @@ public partial class Main
     {
         ResetItemInput();
         Mode = count;
-        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 300, seed: 7, trainerItemsEnabled: BagEnabled);
+        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 300, seed: 7, trainerItemsEnabled: BagEnabled, gimmicks: FreeBattle ? GimmickRuleSet.FreeForAll : null);
         TeamMember Member(string id, string a, string b, string c, string d, string ability = "", string item = "") =>
-            new(new Combatant(_data.Species[id], _data.Natures["hardy"]) { Ability = ability, Item = item }, a, b, c, d);
+            new(new Combatant(_data.Species[id], _data.Natures["hardy"]) { Ability = ability, Item = item, Gigantamax = id == "charizard" && GmaxCharizard }, a, b, c, d);
         Field.Climate.Bind(World);
         TeamMember[] players = ClimateTeam ? [
             Member("absol","trickroom","psychicterrain","suckerpunch","willowisp","pressure"),
@@ -76,6 +78,13 @@ public partial class Main
         World.ConfirmTeam(0, order.ToArray(), false);
     }
 
+    private void ChangePreset(bool rules)
+    {
+        var order = World.Teams[0].Order.ToArray();
+        if (rules) FreeBattle = !FreeBattle; else GmaxCharizard = !GmaxCharizard;
+        Setup(Mode, World.PauseTicks);
+        World.ConfirmTeam(0, order, false);
+    }
     private void ToggleLoadout()
     {
         var picks = World.Teams[0].Order.ToArray();
@@ -113,6 +122,7 @@ public partial class Main
         {
             int index = Array.IndexOf(Picks, key.Keycode);
             if (index >= 0) Pick(index);
+            else if (key.Keycode is Key.P or Key.Y) ChangePreset(key.Keycode == Key.P);
             else if (key.Keycode == Key.T) ToggleLoadout();
             else if (key.Keycode == Key.Tab) Setup(Mode == 3 ? 6 : 3);
             else if (key.Keycode == Key.Enter) World.ConfirmTeam(0, picks.ToArray());
@@ -124,6 +134,8 @@ public partial class Main
             var point = click.Position;
             int index = BattleHud.CardAt(point);
             if (index >= 0) Pick(index);
+            else if (BattleHud.RuleButton.HasPoint(point)) ChangePreset(true);
+            else if (BattleHud.FactorButton.HasPoint(point)) ChangePreset(false);
             else if (BattleHud.Loadout.HasPoint(point)) ToggleLoadout();
             else if (BattleHud.Confirm.HasPoint(point)) World.ConfirmTeam(0, picks.ToArray());
             else if (BattleHud.Three.HasPoint(point) && Mode != 3) Setup(3);

@@ -134,8 +134,8 @@ public partial class Main
     internal Texture2D? TrainerIcon(TrainerItem item) => _assets.ImageFor("trainerItems", item.ToString().ToLowerInvariant());
     private Texture2D PortraitOf(string id) => _assets.GetSpriteFrames(_data.Species[id].BaseSpecies, id, false, false, AnimState.Idle).Frames[0];
 
-    private static readonly string[] ModeLabels = ["Mega + 太晶", "二选一", "仅 Mega", "仅太晶", "禁用变身"];
-    private static readonly GimmickRuleSet?[] Modes = [null, new(1), new(1, Gimmick.Mega), new(1, Gimmick.Terastallize), new(1, Gimmick.None)];
+    private static readonly string[] ModeLabels = ["竞技 · 四选二", "大乱斗 · 全开", "竞技 · 四选一", "仅 Mega", "仅太晶", "仅 Z 招式", "仅极巨化", "全部禁用"];
+    private static readonly GimmickRuleSet?[] Modes = [null, GimmickRuleSet.FreeForAll, new(1), new(1, Gimmick.Mega), new(1, Gimmick.Terastallize), new(1, Gimmick.ZMove), new(1, Gimmick.Dynamax), new(1, Gimmick.None)];
     private void Lobby(string message = "")
     {
         Page("联机大厅", "POKEFIGHT     /     单打联赛      ·      Lv. 50", "返回单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
@@ -189,7 +189,9 @@ public partial class Main
             Gimmick.None => "禁用变身",
             Gimmick.Mega => "仅 Mega",
             Gimmick.Terastallize => "仅太晶",
-            _ => rules.MaxGimmicksPerPlayer == 1 ? "二选一" : "Mega + 太晶"
+            Gimmick.ZMove => "仅 Z 招式",
+            Gimmick.Dynamax => "仅极巨化",
+            _ => rules.MaxGimmicksPerPlayer switch { 1 => "四选一", 4 => "大乱斗", _ => "四选二" }
         };
         return $"6 选 {r.Count}  /  {(r.Items ? "允许背包" : "禁用背包")}  /  {(r.Night ? "夜晚" : "白天")}  /  {Skies[(int)r.Weather]}  /  {Grounds[(int)r.Terrain]}  /  耐久 ×{r.Durability / 100}  /  {label}";
     }
@@ -235,7 +237,7 @@ public partial class Main
     private void Describe(int i)
     {
         var set = _roster[i];
-        _details.Text = string.Join("  /  ", set.Moves.Select(m => _data.Moves[m].Base.Name)) + "    ·    太晶 " + set.Tera + (set.Item == "" ? "" : "     ·     " + _data.Items[set.Item].Name);
+        _details.Text = string.Join("  /  ", set.Moves.Select(m => _data.Moves[m].Base.Name)) + (set.Gigantamax ? "   ·   超极巨" : "") + "    ·    太晶 " + set.Tera + (set.Item == "" ? "" : "     ·     " + _data.Items[set.Item].Name);
     }
     private void Clock(Notice n)
     {

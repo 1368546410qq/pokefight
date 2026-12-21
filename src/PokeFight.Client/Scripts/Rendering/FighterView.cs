@@ -15,6 +15,7 @@ internal sealed class FighterView
     private readonly OmniLight3D _light;
     private readonly Decal _marker, _wheel, _shadow, _guard, _wind;
     private string? _spriteId;
+    internal PowerView PowerView { get; }
     internal TransformationView Transformation { get; }
     internal string? SpriteId => _spriteId;
     private readonly SpriteClip[] _clips = new SpriteClip[4];
@@ -24,7 +25,7 @@ internal sealed class FighterView
     private float _stride;
     public void Hide()
     {
-        Transformation.Hide();
+        Transformation.Hide(); PowerView.Hide();
         _body.Visible = false;
         _light.LightEnergy = 0;
         _marker.Hide(); _wheel.Hide(); _shadow.Hide(); _guard.Hide(); _wind.Hide();
@@ -46,7 +47,7 @@ internal sealed class FighterView
     public float Power;
     public FighterView(Node3D root, AssetManifest assets, PokemonEntity unit, Color tint)
     {
-        Transformation = new(root);
+        Transformation = new(root); PowerView = new(root);
         _color = tint;
         Bind(assets, unit);
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/hd2d_sprite.gdshader") };
@@ -90,9 +91,11 @@ internal sealed class FighterView
         float h = unit.Hp <= 0 ? .18f : 1.87f + bob;
         float progress = team.Remaining / (float)SwitchManager.TransitionTicks;
         float red = team.Phase switch { SwitchPhase.Recalling => 1 - progress, SwitchPhase.Deploying => progress, _ => 0 };
-        h *= 1 - .78f * red;
+        float scale = unit.IsDynamaxed ? 2.6f : 1f;
+        h *= scale * (1 - .78f * red);
         _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
         _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
+        PowerView.Update(unit, p, time);
         Transformation.Update(unit, _material, p, h, time);
         _material.SetShaderParameter("facing", (rival.Position.X >= unit.Position.X ? 1f : -1f) * (clip.External ? -1 : 1));
         _material.SetShaderParameter("flash_white", Flash);
@@ -116,8 +119,8 @@ internal sealed class FighterView
         _light.Position = p + new Vector3(0, 1.25f, .45f);
         _light.LightColor = tint.Lerp(Colors.Red, red);
         _light.LightEnergy = red * 4 + Power * 3 + (team.Bag.Remaining > 0 ? 2f : 0f) + (counter || guard ? 1.7f : 0);
-        _shadow.Show(p, .91f, new("111635"), 5);
-        _marker.Show(p, team.Bag.Remaining > 0 ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f, tint, 3);
+        _shadow.Show(p, .91f * scale, new("111635"), 5);
+        _marker.Show(p, team.Bag.Remaining > 0 ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f * scale, tint, 3);
         _wheel.Hide();
         if (cast == null || counter || guard || cast.Released && !(unit.Skills.HighAir || cast.Move.Id == "thunder")) return;
         var wheel = cast.Wheel;

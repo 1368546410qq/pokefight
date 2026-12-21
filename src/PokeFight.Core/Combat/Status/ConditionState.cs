@@ -9,6 +9,10 @@ public sealed class ConditionState
 {
     public int Remaining { get; internal set; }
     public int Confusion { get; internal set; }
+    public int Torment { get; internal set; }
+    public int Drowsy { get; internal set; }
+    public bool Trapped { get; internal set; }
+    public bool Infatuated { get; internal set; }
     public int Taunt { get; internal set; }
     public int Encore { get; internal set; }
     public int HealBlock { get; internal set; }
@@ -27,6 +31,8 @@ public sealed class ConditionState
     }
     internal void Leave()
     {
+        Trapped = Infatuated = false;
+        Torment = Drowsy = 0;
         Confusion = Taunt = Encore = HealBlock = Disable = Pulse = ToxicStage = BindAge = SpeedAge = ShadowAge = 0;
         LastSlot = EncoreSlot = DisabledSlot = -1;
         LastX = LastZ = 0;
@@ -104,7 +110,7 @@ public sealed partial class BattleWorld
                 u.BoundTicks = 480;
                 c.BindAge = 0;
                 break;
-            case "flinch" when u.Build.Ability != "innerfocus":
+            case "flinch" when !u.IsDynamaxed && u.Build.Ability != "innerfocus":
                 if (u.Skills.Cast is { Released: false } cast && cast.Move.Realtime.ChargeRule.Interruptible == "super_armor") break;
                 if (u.Skills.Cast is { Released: false }) u.Skills.Cast = null;
                 u.Skills.StunTicks = Math.Max(24, u.Skills.StunTicks);

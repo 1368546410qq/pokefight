@@ -21,16 +21,20 @@ public sealed class Arena
                 throw new ArgumentOutOfRangeException(nameof(obstacles));
     }
 
-    internal int Floor(int x, int z)
+    internal int Floor(int x, int z, int radius = Radius)
     {
         int height = 0;
         foreach (var b in _blocks)
-            if (x > b.MinX - Radius && x < b.MaxX + Radius && z > b.MinZ - Radius && z < b.MaxZ + Radius)
+            if (x > b.MinX - radius && x < b.MaxX + radius && z > b.MinZ - radius && z < b.MaxZ + radius)
                 height = Math.Max(height, b.Height);
         return height;
     }
 
-    internal int Clamp(int value) => Math.Clamp(value, -_limit, _limit);
+    internal int Clamp(int value, int radius = Radius)
+    {
+        int limit = Math.Max(0, _limit + Radius - radius);
+        return Math.Clamp(value, -limit, limit);
+    }
 
     internal Position Spawn(int x, int z, int hover)
     {
@@ -39,15 +43,15 @@ public sealed class Arena
     }
 
     // Sweep each axis in a fixed order, allowing slides without tunnelling through thin obstacles.
-    internal int Sweep(int start, int other, int delta, int feet, bool xAxis)
+    internal int Sweep(int start, int other, int delta, int feet, bool xAxis, int radius = Radius)
     {
-        int end = Math.Clamp(start + delta, -_limit, _limit);
+        int end = Clamp(start + delta, radius);
         foreach (var b in _blocks)
         {
-            if (feet >= b.Height || other <= (xAxis ? b.MinZ : b.MinX) - Radius ||
-                other >= (xAxis ? b.MaxZ : b.MaxX) + Radius) continue;
-            int min = (xAxis ? b.MinX : b.MinZ) - Radius;
-            int max = (xAxis ? b.MaxX : b.MaxZ) + Radius;
+            if (feet >= b.Height || other <= (xAxis ? b.MinZ : b.MinX) - radius ||
+                other >= (xAxis ? b.MaxZ : b.MaxX) + radius) continue;
+            int min = (xAxis ? b.MinX : b.MinZ) - radius;
+            int max = (xAxis ? b.MaxX : b.MaxZ) + radius;
             if (start <= min && end > min) end = min;
             if (start >= max && end < max) end = max;
         }

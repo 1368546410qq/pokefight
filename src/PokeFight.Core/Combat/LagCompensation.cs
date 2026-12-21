@@ -14,7 +14,7 @@ public readonly record struct Rewind(byte Left, byte Right)
 public sealed partial class BattleWorld
 {
     private readonly record struct Sample(PokemonEntity Unit, int Deployment, Position Point, bool HighAir,
-        bool Burrowed, bool Airborne, bool Immune, MoveTimeline? Counter);
+        bool Burrowed, bool Airborne, bool Immune, int Radius, MoveTimeline? Counter);
     private readonly Sample[,] _history = new Sample[2, Rewind.Limit];
     private Rewind _rewind;
 
@@ -25,7 +25,7 @@ public sealed partial class BattleWorld
         {
             var u = _units[i];
             _history[i, Tick % Rewind.Limit] = new(u, u.Deployment, u.Position, u.Skills.HighAir,
-                u.Skills.Burrowed, u.IsAirborne, u.IsInvulnerable, u.Skills.CounterTicks > 0 ? u.Skills.Cast : null);
+                u.Skills.Burrowed, u.IsAirborne, u.IsInvulnerable, u.Radius, u.Skills.CounterTicks > 0 ? u.Skills.Cast : null);
         }
     }
 
@@ -39,6 +39,9 @@ public sealed partial class BattleWorld
 
     private Position ContactPoint(PokemonEntity source, PokemonEntity target, MoveTimeline cast) =>
         cast.Wheel.Shape.AutoLock ? target.Position : Past(source, target)?.Point ?? target.Position;
+
+    private int ExtraRadius(PokemonEntity source, PokemonEntity target, MoveTimeline cast) =>
+        (cast.Wheel.Shape.AutoLock ? target.Radius : Past(source, target)?.Radius ?? target.Radius) - Arena.Radius;
 
     private bool ContactAllowed(PokemonEntity source, PokemonEntity target, MoveTimeline cast)
     {

@@ -5,6 +5,7 @@ namespace PokeFight.Core.Combat.Switching;
 
 public sealed class EntryHazards
 {
+    public bool Steelsurge { get; private set; }
     public bool Rocks { get; private set; }
     public bool Web { get; private set; }
     public int Spikes { get; private set; }
@@ -13,17 +14,19 @@ public sealed class EntryHazards
     {
         switch (id)
         {
+            case "gmaxsteelsurge": Steelsurge = true; break;
             case "stealthrock": Rocks = true; break;
             case "spikes": Spikes = Math.Min(3, Spikes + 1); break;
             case "toxicspikes": ToxicSpikes = Math.Min(2, ToxicSpikes + 1); break;
             case "stickyweb": Web = true; break;
         }
     }
-    public void Clear() { Rocks = Web = false; Spikes = ToxicSpikes = 0; }
+    public void Clear() { Steelsurge = Rocks = Web = false; Spikes = ToxicSpikes = 0; }
     internal void Apply(PokemonEntity unit, DamageFormula formula, Terrain terrain, Weather weather)
     {
         var b = unit.Build;
         if (b.Item == "heavydutyboots") return;
+        if (Steelsurge && b.Ability != "magicguard") unit.TakeDamage(Math.Max(1, (int)(unit.MaxHp * formula.Effectiveness("Steel", b, weather) / 8)));
         if (Rocks && b.Ability != "magicguard")
         {
             var types = b.Species.Types;

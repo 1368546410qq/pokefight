@@ -25,6 +25,8 @@ public sealed class DamageFormula(DataRegistry data)
         var types = target.Species.Types;
         var effectiveness = target.SingleType is string tera ? Effectiveness(type, tera)
             : Effectiveness(type, types[0], types.Length == 2 ? types[1] : null);
+        if (type == "Ground" && target.Gravity && target.HasType("Flying"))
+            effectiveness = target.SingleType == null && types.Length == 2 ? Effectiveness(type, types[0] == "Flying" ? types[1] : types[0]) : 1;
         if (weather == Weather.StrongWinds && target.HasType("Flying") && Effectiveness(type, "Flying") > 1)
             effectiveness /= 2;
         return effectiveness;
@@ -64,13 +66,13 @@ public sealed class DamageFormula(DataRegistry data)
         if (m.Category == "Status" || power == 0 || c.FinalModifier4096 == 0) return 0;
         bool grounded = !target.Floats && !c.TargetAirborne;
         bool sourceGrounded = !source.Floats && !c.SourceAirborne;
-        if (m.Type == "Ground" && target.Ability == "levitate" ||
+        if (m.Type == "Ground" && !target.Gravity && target.Ability == "levitate" ||
             c.Terrain == Terrain.Psychic && grounded && move.Priority > 0 ||
             c.Weather == Weather.HarshSun && m.Type == "Water" ||
             c.Weather == Weather.HeavyRain && m.Type == "Fire") return 0;
         var effectiveness = Effectiveness(m.Type, target, c.Weather);
         if (effectiveness == 0) return 0;
-        if (target.Ability == "thickfat" && m.Type is "Fire" or "Ice") power = Math.Max(1, Modify(power, 2048));
+        if (target.Ability == "thickfat" && m.Type is "Fire" or "Ice" && m.Id != "gmaxfireball") power = Math.Max(1, Modify(power, 2048));
 
         if (sourceGrounded && (c.Terrain, m.Type) is (Terrain.Electric, "Electric") or
             (Terrain.Grassy, "Grass") or (Terrain.Psychic, "Psychic")) power = Modify(power, 5325);
@@ -85,7 +87,7 @@ public sealed class DamageFormula(DataRegistry data)
         int atk = StatStages.Apply(physical ? source.Stats.Atk : source.Stats.Spa, critical ? Math.Max(0, offense) : offense);
         int def = StatStages.Apply(physical ? target.Stats.Def : target.Stats.Spd, critical ? Math.Min(0, defense) : defense);
         bool guts = physical && source.Ability == "guts" && source.Status != MajorStatus.None;
-        bool choice = source.Item == (physical ? "choiceband" : "choicespecs");
+        bool choice = m.Effects.GetProperty("isMax").ValueKind == System.Text.Json.JsonValueKind.False && source.Item == (physical ? "choiceband" : "choicespecs");
         if (guts || choice) atk = Modify(atk, guts && choice ? 9216 : 6144);
         if (physical && source.Ability is "hugepower" or "purepower") atk *= 2;
         if (!physical && target.Item == "assaultvest" || target.Item == "eviolite" && data.Evolvable.Contains(target.Species.Id))

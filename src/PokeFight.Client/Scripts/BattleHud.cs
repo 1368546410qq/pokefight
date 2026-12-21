@@ -20,11 +20,12 @@ internal partial class BattleHud : Control
     private readonly List<Effect> _effects = [];
     private Vector2 Screen(Vector3 p) => Game.Lens.UnprojectPosition(p);
     public override void _Ready() => TextureFilter = TextureFilterEnum.Nearest;
-    public void Clear() { _effects.Clear(); Array.Fill(_trail, 1); }
+    public void Clear() { _powerWorld = null; _effects.Clear(); Array.Fill(_trail, 1); }
     public void Feedback(SkillEvent e, Vector3 oldPosition)
     {
         Vector3 at = Main.Point(Game.World.Units[e.Slot]) + Vector3.Up;
         var end = new Vector3(e.Point.X * .001f, 1, e.Point.Z * .001f);
+        if (e.Action == "z_release") StartFinisher(e);
         if (e.Action is "trainer" or "held") ItemFeedback(e, at, end);
         if (e.Action == "switch") _trail[e.Slot] = (float)Game.World.Units[e.Slot].Hp / Game.World.Units[e.Slot].MaxHp;
         if (e.Action is "hit" or "hazard")
@@ -121,20 +122,22 @@ internal partial class BattleHud : Control
             (conditions.Disable > 0 ? "定身  " : "") + (conditions.Confusion > 0 ? "混乱  " : "") + (unit.BoundTicks > 0 ? "束缚  " : "") +
             (conditions.HealBlock > 0 ? "回复封锁  " : "") + (unit.Skills.StunTicks > 0 ? "硬直  " : "") + (unit.DisguiseBroken ? "破皮  " : "");
         var badge = (unit.IsMega ? "MEGA  " : "") + (unit.Build.TeraType != null ? "太晶·" + element.Name + "  " : "");
+        if (unit.IsDynamaxed) badge += (unit.IsGigantamax ? "超极巨" : "极巨") + $" {unit.DynamaxTicks / 60f:F1}s  ";
+        if (unit.ZReady) badge += "Z 待发  ";
         FitText(badge + restrictions, start, 103, 13, 299, Gold);
         var side = Game.World.Side(slot);
         string buffs = Timed("反射壁", side.Reflect) + Timed("光墙", side.LightScreen) + Timed("极光幕", side.AuroraVeil) + Timed("顺风", side.Tailwind);
         if (buffs.Length > 0) Text(buffs, x + 2, 157, 14, Main.Sides[slot], outline: true);
-        var point = Screen(Game.DisplayPoint(slot) + Vector3.Up * (unit.Build.TeraType == null ? 2.18f : 3.2f));
+        var point = Screen(Game.DisplayPoint(slot) + Vector3.Up * (unit.IsDynamaxed ? 5.9f : unit.Build.TeraType == null ? 2.18f : 3.2f));
         if (unit.Hp == 0) return;
         // Shift a high cast label beside the crest when the top panels cover its normal position.
-        if (point.Y < 182 && unit.Build.TeraType != null)
+        if (point.Y < 182 && (unit.Build.TeraType != null || unit.IsDynamaxed))
         {
             point.X += point.X < 640 ? -100 : 100;
             point.Y = 194;
         }
         if (unit.Skills.CounterTicks > 0 || unit.Skills.ShieldTicks > 0)
-            Text(unit.Skills.CounterTicks > 0 ? "突袭警戒" : "守住", point.X, point.Y - 14, 18, Colors.White, true, true);
+            Text(unit.Skills.CounterTicks > 0 ? "突袭警戒" : unit.Skills.MaxGuard ? "极巨防壁" : "守住", point.X, point.Y - 14, 18, Colors.White, true, true);
         else if (unit.Skills.Cast is { Released: false } cast)
         {
             Bar(point.X - 42, point.Y - 6, 84, 6, (float)cast.Elapsed / cast.ChargeTicks, color);
@@ -166,10 +169,10 @@ internal partial class BattleHud : Control
             Terrain.Psychic => "精神场地",
             _ => ""
         };
-        var text = (Timed(weather, w.WeatherTicks) + Timed(terrain, w.TerrainTicks) + Timed("戏法空间", w.TrickRoomTicks)).Trim();
+        var text = (Timed(weather, w.WeatherTicks) + Timed(terrain, w.TerrainTicks) + Timed("戏法空间", w.TrickRoomTicks) + Timed("重力", w.GravityTicks)).Trim();
         if (text.Length == 0) return;
         Plate(449, 104, 382, 34, Ink);
-        Text(text, 640, 127, 15, Frost, true);
+        Text(text, 640, 127, w.GravityTicks > 0 ? 13 : 15, Frost, true);
     }
     private void Skills()
     {
@@ -187,6 +190,8 @@ internal partial class BattleHud : Control
             string locked = itemLocked ? hero.Build.Item == "assaultvest" ? "突击背心" : "讲究锁定" :
                 Game.World.Teams[Game.LocalSide].Bag.Remaining > 0 ? "道具引导" :
                 hero.Conditions.Taunt > 0 && move.Base.Category == "Status" ? "挑衅" :
+                hero.Conditions.Torment > 0 && hero.Conditions.LastSlot == slot ? "禁连用" :
+                hero.Build.Gravity && move.Id is "fly" or "bounce" or "skydrop" ? "重力" :
                 hero.Conditions.Disable > 0 && hero.Conditions.DisabledSlot == slot ? "定身" :
                 hero.Build.Status == MajorStatus.Sleep && move.Id is not ("snore" or "sleeptalk") ? "休眠" :
                 hero.Build.Status == MajorStatus.Freeze && !move.Base.Flags.Contains("defrost") ? "冰冻" : "";
@@ -195,13 +200,14 @@ internal partial class BattleHud : Control
             Box(x + 5, 613, 132, 4, hue);
             Plate(x + 10, 629, 36, 40, hue);
             Text("QERF"[j].ToString(), x + 28, 657, 22, Ink, true);
-            FitText(MoveName(move), x + 55, 646, 19, 84, itemLocked ? hue : Colors.White);
+            if (move.ZPowered) Box(x + 5, 613, 132, 4, Gold);
+            FitText((move.ZPowered && PowerName(move.Id) == null ? "Z " : "") + MoveName(move), x + 53, 646, move.ZPowered || hero.IsDynamaxed ? 14 : 19, 87, move.ZPowered ? Gold : itemLocked ? hue : Colors.White);
             if (locked.Length > 0) { Text(locked, x + 55, 671, 14, Main.Sides[1]); continue; }
-            if (cd == 0) Text($"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
+            if (cd == 0) Text((move.ZPowered ? "Z · " : "") + $"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
             if (cd > 0)
             {
                 Plate(x + 6, 623, 44, 54, new("101727ab"));
-                DrawArc(new(x + 28, 649), 18, -1.57f, -1.57f + Mathf.Tau * cd / (float)(60 * move.CooldownSec), 42, hue, 3, true);
+                DrawArc(new(x + 28, 649), 18, -1.57f, -1.57f + Mathf.Tau * Mathf.Min(1, cd / (float)(60 * (move.ZPowered ? skill.OriginalMoves[slot] : move).CooldownSec)), 42, hue, 3, true);
                 Text($"{cd / 60f:F1}s", x + 55, 672, 17, hue);
             }
         }
@@ -213,6 +219,7 @@ internal partial class BattleHud : Control
     {
         if (Game.Fighters.Length == 0) return;
         if (Game.Preview) { TeamPreview(); return; }
+        DrawFinisher();
         foreach (var fx in _effects)
         {
             Vector2 a = Screen(fx.From), b = Screen(fx.To);

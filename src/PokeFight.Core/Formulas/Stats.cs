@@ -29,6 +29,9 @@ public sealed record Combatant
     public BaseStats Stats { get; }
     public string Ability { get; init; } = "";
     public string Item { get; init; } = "";
+    public bool Gravity { get; init; }
+    public string Gender { get; init; } = "";
+    public bool Gigantamax { get; init; }
     public string? PlannedTera { get; init; }
     public string? TeraType { get; init; }
     public StatStages Stages { get; init; }
@@ -46,7 +49,7 @@ public sealed record Combatant
     public string? ChangedType { get; init; }
     public string? SingleType => TeraType ?? ChangedType;
     public bool HasType(string type) => SingleType is string current ? current == type : Species.Types.Contains(type);
-    public bool Floats => HasType("Flying") || Ability == "levitate";
+    public bool Floats => !Gravity && (HasType("Flying") || Ability == "levitate");
 
     private readonly Nature _nature;
     private readonly BaseStats _ivs, _evs;
@@ -54,6 +57,9 @@ public sealed record Combatant
     {
         Ability = ability,
         Item = Item,
+        Gigantamax = Gigantamax,
+        Gravity = Gravity,
+        Gender = Gender,
         Stages = Stages,
         Status = Status,
         PlannedTera = PlannedTera,

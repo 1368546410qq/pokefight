@@ -5,7 +5,27 @@ namespace PokeFight.Core.Combat.Skills;
 
 public sealed class SkillState
 {
-    public IReadOnlyList<CompiledMoveDef> Moves { get; }
+    public IReadOnlyList<CompiledMoveDef> Moves { get; private set; }
+    public IReadOnlyList<CompiledMoveDef> OriginalMoves { get; }
+    public bool MaxGuard { get; internal set; }
+    private int[]? _originalCooldowns;
+    internal void ReplaceMoves(CompiledMoveDef[] moves) => Moves = Array.AsReadOnly(moves);
+    internal void RestoreMoves() => Moves = OriginalMoves;
+    internal void StartMax(CompiledMoveDef[] moves)
+    {
+        ReplaceMoves(moves);
+        _originalCooldowns = _cooldowns;
+        _cooldowns = new int[moves.Length];
+    }
+    internal void EndMax()
+    {
+        RestoreMoves();
+        _cooldowns = _originalCooldowns!;
+        _originalCooldowns = null;
+        Cast = null;
+        if (MaxGuard) ShieldTicks = 0;
+        MaxGuard = false;
+    }
     public MoveTimeline? Cast { get; internal set; }
     public int CounterTicks { get; internal set; }
     public int ShieldTicks { get; internal set; }
@@ -22,6 +42,7 @@ public sealed class SkillState
     {
         var copy = (SkillState)MemberwiseClone();
         copy._cooldowns = (int[])_cooldowns.Clone();
+        copy._originalCooldowns = (int[]?)_originalCooldowns?.Clone();
         copy.Cast = Cast?.MovementCopy();
         return copy;
     }
@@ -31,15 +52,27 @@ public sealed class SkillState
     {
         if (moves.Length > 4 || moves.Distinct().Count() != moves.Length)
             throw new ArgumentException("Expected up to four unique moves.", nameof(moves));
-        Moves = Array.AsReadOnly(moves);
+        OriginalMoves = Moves = Array.AsReadOnly(moves);
         _cooldowns = new int[moves.Length];
     }
 
-    internal void StartCooldown(MoveTimeline cast, double factor = 1) =>
-        _cooldowns[cast.Slot] = MoveTimeline.Ticks(cast.Move.CooldownSec * factor);
+    // G-Max Depletion delays the last slot by one normal recovery. Max slots share their timer.
+    internal void DelaySlot(int slot)
+    {
+        int delay = MoveTimeline.Ticks(Moves[slot].CooldownSec);
+        if (_originalCooldowns == null) _cooldowns[slot] += delay;
+        else Array.Fill(_cooldowns, _cooldowns[slot] + delay);
+    }
+
+    internal void StartCooldown(MoveTimeline cast, double factor = 1)
+    {
+        if (_originalCooldowns != null) Array.Fill(_cooldowns, MoveTimeline.Ticks(cast.Move.CooldownSec));
+        else _cooldowns[cast.Slot] = MoveTimeline.Ticks(OriginalMoves[cast.Slot].CooldownSec * factor);
+    }
 
     internal void Guard(MoveTimeline cast, JsonElement step)
     {
+        MaxGuard = false;
         _guardChain = _repeatWindow > 0 ? Math.Min(3, _guardChain + 1) : 0;
         ShieldTicks = MoveTimeline.Ticks(step.GetProperty("durationSec").GetDouble()) >> _guardChain;
         StartCooldown(cast, 1 + .5 * _guardChain);
@@ -68,13 +101,15 @@ public sealed class SkillState
     internal void TickCooldowns()
     {
         for (int i = 0; i < Moves.Count; i++) if (_cooldowns[i] > 0) _cooldowns[i]--;
+        if (_originalCooldowns != null)
+            for (int i = 0; i < _originalCooldowns.Length; i++) if (_originalCooldowns[i] > 0) _originalCooldowns[i]--;
         if (_repeatWindow > 0) _repeatWindow--;
     }
 
     internal void Prepare(PokemonEntity unit, FrameInput input)
     {
         TickCooldowns();
-        if (ShieldTicks > 0) ShieldTicks--;
+        if (ShieldTicks > 0 && --ShieldTicks == 0) MaxGuard = false;
         if (FollowMeTicks > 0) FollowMeTicks--;
         if (PivotTicks > 0) PivotTicks--;
         if (CounterTicks > 0 && --CounterTicks == 0) EndCounter(true);

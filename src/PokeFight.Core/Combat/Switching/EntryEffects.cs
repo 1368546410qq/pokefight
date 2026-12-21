@@ -8,6 +8,11 @@ public sealed partial class BattleWorld
 {
     internal void ApplyEntry(PokemonEntity unit)
     {
+        if (Side(unit.Team).HealReplacement)
+        {
+            unit.Heal(unit.MaxHp);
+            Side(unit.Team).HealReplacement = false;
+        }
         int hp = unit.Hp;
         if (_teams.Length != 0) _teams[unit.Team].Hazards.Apply(unit, _formula, Terrain, Weather);
         if (unit.Hp < hp) _events.Add(new(unit.Team, "hazards", "hazard", new(unit.Position.X, unit.Position.Z), unit.Team, hp - unit.Hp));

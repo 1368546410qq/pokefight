@@ -29,6 +29,8 @@ internal sealed class GuardHook : IBattleEventHook
     {
         var state = world.Units[hit.Request.Target].Skills;
         if (state.ShieldTicks == 0 || hit.Request.Target == hit.Request.Source) return;
+        if (hit.Move.Id is "gmaxoneblow" or "gmaxrapidflow") return;
+        if (state.MaxGuard) { hit.Cancelled = true; return; }
         if (hit.Move.Id == "feint")
         {
             state.ShieldTicks = 0;

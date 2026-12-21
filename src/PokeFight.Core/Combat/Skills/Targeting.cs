@@ -10,7 +10,7 @@ public sealed partial class BattleWorld
         foreach (var other in _units)
             if (source != other && (source.Team != other.Team || cast.Move.Realtime.Doubles.FriendlyFire) &&
                 ContactAllowed(source, other, cast) && cast.Wheel.Contains(ContactPoint(source, other, cast),
-                    source.Build.Stages.AimScaleAgainst(other.Build.Stages))) yield return other;
+                    source.Build.Stages.AimScaleAgainst(other.Build.Stages), ExtraRadius(source, other, cast))) yield return other;
     }
 
     private PokemonEntity? SelectTarget(PokemonEntity source, MoveTimeline cast)
@@ -83,10 +83,10 @@ public sealed partial class BattleWorld
             var wheel = cast.Wheel;
             foreach (var unit in world._units)
             {
-                if (unit == source || _passed.Contains(unit) || CastWheel.Distance(wheel.Origin, world.ContactPoint(source, unit, cast)) > radius) continue;
+                if (unit == source || _passed.Contains(unit) || CastWheel.Distance(wheel.Origin, world.ContactPoint(source, unit, cast)) > radius + world.ExtraRadius(source, unit, cast)) continue;
                 _passed.Add(unit);
                 if (!world.ContactAllowed(source, unit, cast) || unit.IsInvulnerable || unit.Skills.ShieldTicks > 0 ||
-                    !wheel.Contains(world.ContactPoint(source, unit, cast), source.Build.Stages.AimScaleAgainst(unit.Build.Stages))) continue;
+                    !wheel.Contains(world.ContactPoint(source, unit, cast), source.Build.Stages.AimScaleAgainst(unit.Build.Stages), world.ExtraRadius(source, unit, cast))) continue;
                 // Lock the spread modifier at first contact for the entire expanding wave.
                 if (_spread == 0) _spread = Math.Max(1, world.Candidates(source, cast)
                     .Count(t => !t.IsInvulnerable && t.Skills.ShieldTicks == 0));

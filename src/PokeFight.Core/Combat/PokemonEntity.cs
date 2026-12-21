@@ -19,7 +19,7 @@ public sealed class PokemonEntity
     public const int InvulnerableTicks = 15;
     private const int SprintCost = 25;
     private const int Gravity = 10;
-    private int Hover => Build.HasType("Flying") ? 600 : Build.Floats ? 400 : 0;
+    private int Hover => Build.Gravity ? 0 : Build.HasType("Flying") ? 600 : Build.Floats ? 400 : 0;
     private int JumpTicksToPeak => Build.Floats ? 22 : Build.Species.WeightKg >= 300 ? 14 : 18;
     private FrameInput _previous;
     private int _verticalVelocity;
@@ -64,16 +64,49 @@ public sealed class PokemonEntity
         Conditions.ResetMajor(MajorStatus.None);
     }
     internal void Heal(int amount) { if (Hp > 0 && Conditions.HealBlock == 0) Hp = Math.Min(MaxHp, Hp + amount); }
-    public int MaxHp { get; }
+    private readonly int _baseHp;
+    public int MaxHp => IsDynamaxed ? _baseHp * 2 : _baseHp;
+    public int DynamaxTicks { get; private set; }
+    public bool IsDynamaxed => DynamaxTicks > 0;
+    public bool IsGigantamax => IsDynamaxed && Build.Gigantamax && Build.Species.GmaxForm != null;
+    public int Radius => IsDynamaxed ? Arena.Radius * 26 / 10 : Arena.Radius;
+    public bool ZReady { get; internal set; }
+    internal void Grow(CompiledMoveDef[] moves, Arena arena)
+    {
+        DynamaxTicks = BattleWorld.DynamaxDuration;
+        Hp *= 2;
+        Skills.StartMax(moves);
+        Position = new(arena.Clamp(Position.X, Radius), Position.Y, arena.Clamp(Position.Z, Radius));
+    }
+    internal void EndMax()
+    {
+        if (!IsDynamaxed) return;
+        Hp = (Hp + 1) / 2;
+        DynamaxTicks = 0;
+        Skills.EndMax();
+    }
+    internal void TickMax()
+    {
+        if (DynamaxTicks == 1) EndMax();
+        else if (DynamaxTicks > 1) DynamaxTicks--;
+    }
+    internal void ClearZ()
+    {
+        if (!ZReady) return;
+        if (Skills.Cast is { Released: false, Move.ZPowered: true }) Skills.Cast = null;
+        Skills.RestoreMoves();
+        ZReady = false;
+    }
     public int Hp { get; private set; }
     public Position Position { get; private set; }
     public int Stamina { get; private set; } = MaxStamina;
     public int CooldownRemaining { get; private set; }
     public int InvulnerabilityRemaining { get; private set; }
     internal int SashTicks { get; set; }
+    internal string? ConsumedBerry { get; set; }
     internal int HeldTicks { get; set; }
     public int? ChoiceSlot { get; internal set; }
-    public bool ItemLocks(int slot) => ChoiceSlot is int locked && locked != slot ||
+    public bool ItemLocks(int slot) => !IsDynamaxed && ChoiceSlot is int locked && locked != slot ||
         Build.Item == "assaultvest" && Skills.Moves[slot].Base.Category == "Status";
     public bool IsInvulnerable => InvulnerabilityRemaining > 0 || SashTicks > 0;
     public bool IsJumping { get; private set; }
@@ -86,7 +119,7 @@ public sealed class PokemonEntity
         Build = build;
         Team = team;
         Skills = new(moves);
-        MaxHp = Hp = build.Stats.Hp == 1 ? 1 : Math.Max(1, build.Stats.Hp * durabilityPercent / 100);
+        _baseHp = Hp = build.Stats.Hp == 1 ? 1 : Math.Max(1, build.Stats.Hp * durabilityPercent / 100);
         EffectiveSpeed = build.Stats.Spe;
         Conditions.ResetMajor(build.Status);
         Position = arena.Spawn(x, z, Hover);
@@ -108,6 +141,8 @@ public sealed class PokemonEntity
 
     internal void LeaveField()
     {
+        EndMax();
+        ClearZ();
         Deployment++;
         Skills.ResetOnExit();
         DireHitActive = false;
@@ -131,10 +166,18 @@ public sealed class PokemonEntity
 
     internal void Place(Arena arena, AimPoint point, int height = 0)
     {
-        Position = arena.Spawn(arena.Clamp(point.X), arena.Clamp(point.Z), Math.Max(Hover, height));
+        Position = arena.Spawn(arena.Clamp(point.X, Radius), arena.Clamp(point.Z, Radius), Math.Max(Hover, height));
         _verticalVelocity = 0;
         IsJumping = false;
         Skills.HighAir = height > 0;
+    }
+
+    internal void Push(Arena arena, CastWheel direction)
+    {
+        int distance = !IsAirborne && Build.Species.WeightKg >= 300 ? 300 : 600;
+        int x = arena.Sweep(Position.X, Position.Z, (int)(direction.X * distance), Position.Y, true, Radius);
+        int z = arena.Sweep(Position.Z, x, (int)(direction.Z * distance), Position.Y, false, Radius);
+        Position = new(x, Position.Y, z);
     }
 
     internal void Dash(Arena arena, AimPoint point) => Move(arena, point.X - Position.X, point.Z - Position.Z);
@@ -163,7 +206,7 @@ public sealed class PokemonEntity
             _dash = _facing;
         }
 
-        if (Skills.MovementPercent == 100 && input.Jump && !_previous.Jump && !IsDodging && (!IsJumping || Build.Floats && _extraJump))
+        if (!Build.Gravity && Skills.MovementPercent == 100 && input.Jump && !_previous.Jump && !IsDodging && (!IsJumping || Build.Floats && _extraJump))
         {
             _extraJump = !IsJumping && Build.Floats;
             _verticalVelocity = Gravity * JumpTicksToPeak;
@@ -196,10 +239,10 @@ public sealed class PokemonEntity
             y += _verticalVelocity - Gravity / 2;
             _verticalVelocity -= Gravity;
         }
-        int feet = Math.Max(y, arena.Floor(Position.X, Position.Z));
-        int x = arena.Sweep(Position.X, Position.Z, dx, feet, true);
-        int z = arena.Sweep(Position.Z, x, dz, feet, false);
-        int floor = arena.Floor(x, z);
+        int feet = Math.Max(y, arena.Floor(Position.X, Position.Z, Radius));
+        int x = arena.Sweep(Position.X, Position.Z, dx, feet, true, Radius);
+        int z = arena.Sweep(Position.Z, x, dz, feet, false, Radius);
+        int floor = arena.Floor(x, z, Radius);
         // Hover above the ground, but never gain altitude merely by crossing a low obstacle.
         int rest = Math.Max(Hover, floor);
         if (y <= rest)

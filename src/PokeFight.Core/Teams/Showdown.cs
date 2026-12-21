@@ -5,11 +5,11 @@ using PokeFight.Core.Formulas;
 namespace PokeFight.Core.Teams;
 
 public sealed record TeamSet(string Species, string Ability, string Item, string Nature, string Tera,
-    BaseStats Ivs, BaseStats Evs, string[] Moves, int Level, string Nickname, string Gender, bool Shiny)
+    BaseStats Ivs, BaseStats Evs, string[] Moves, int Level, string Nickname, string Gender, bool Shiny, bool Gigantamax = false)
 {
     // Singles normalizes levels. Tera is a loadout choice, not an active type override.
     public TeamMember ToMember(DataRegistry data) => new(new Combatant(data.Species[Species], data.Natures[Nature], 50, Ivs, Evs)
-    { Ability = Ability, Item = Item, PlannedTera = Tera }, Moves);
+    { Ability = Ability, Item = Item, PlannedTera = Tera, Gigantamax = Gigantamax, Gender = Gender }, Moves);
 }
 
 public sealed class Showdown(DataRegistry data)
@@ -102,6 +102,8 @@ public sealed class Showdown(DataRegistry data)
         int start = name.LastIndexOf(" (", StringComparison.Ordinal);
         if (start > 0 && name.EndsWith(')')) { nick = name[..start]; name = name[(start + 2)..^1]; }
         if (!data.Species.TryGetValue(Id(name), out var species)) throw new FormatException($"未知物种 {name}");
+        if (species.Id == "eternatuseternamax") throw new FormatException("无极巨化形态不可直接出战");
+        if (species.IsGmax) throw new FormatException("请用原形态并设置 Gigantamax: Yes");
         if (species.IsMega) throw new FormatException("请使用进化前形态，在战斗中激活 Mega");
         var set = new TeamSet(species.Id, species.Abilities.GetValueOrDefault("0", ""), item, "hardy", species.Types[0],
             new(31, 31, 31, 31, 31, 31), new(0, 0, 0, 0, 0, 0), [], 50, nick, gender, false);
@@ -121,15 +123,17 @@ public sealed class Showdown(DataRegistry data)
                 "evs" => set with { Evs = Spread(value, 0) },
                 "ivs" => set with { Ivs = Spread(value, 31) },
                 "shiny" when value is "Yes" or "No" => set with { Shiny = value == "Yes" },
-                "happiness" or "friendship" or "ball" or "pokeball" or "gigantamax" or "dynamax level" => set,
+                "gigantamax" when value is "Yes" or "No" => set with { Gigantamax = value == "Yes" },
+                "happiness" or "friendship" or "ball" or "pokeball" or "dynamax level" => set,
                 _ => throw new FormatException($"无法识别 {line}")
             };
         }
         if (!data.Abilities.ContainsKey(set.Ability) || !species.Abilities.Values.Contains(set.Ability)) throw new FormatException("特性与物种不匹配");
+        if (set.Gigantamax && species.GmaxMove == null) throw new FormatException("该形态无法超极巨化");
         if (!data.Natures.ContainsKey(set.Nature)) throw new FormatException("未知性格");
         if (moves.Count is < 1 or > 4 || moves.Distinct().Count() != moves.Count) throw new FormatException("需要 1 至 4 个不同招式");
         foreach (string move in moves)
-            if (!data.Moves.ContainsKey(move) || !species.Learnset.Contains(move)) throw new FormatException($"{name} 无法学习 {move}");
+            if (!data.Upgrades.ContainsKey(move) || !species.Learnset.Contains(move)) throw new FormatException($"{name} 无法学习 {move}");
         try { set.ToMember(data); }
         catch (ArgumentOutOfRangeException) { throw new FormatException("IV 需为 0–31，EV 需为 0–252 且合计不超过 510"); }
         return set with { Moves = moves.ToArray() };
@@ -142,6 +146,7 @@ public sealed class Showdown(DataRegistry data)
         if (set.Nickname != "") name = $"{set.Nickname} ({name})";
         if (set.Gender != "") name += $" ({set.Gender})";
         if (set.Item != "") name += " @ " + data.Items[set.Item].Name;
+        if (set.Gigantamax) name += "\nGigantamax: Yes";
         if (set.Shiny) name += "\nShiny: Yes";
         return $"{name}\nAbility: {data.Abilities[set.Ability].Name}\nLevel: {set.Level}\nTera Type: {set.Tera}\n" +
             $"EVs: {FormatStats(set.Evs)}\n{data.Natures[set.Nature].Name} Nature\nIVs: {FormatStats(set.Ivs)}\n" +

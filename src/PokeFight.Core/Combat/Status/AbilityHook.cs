@@ -12,6 +12,7 @@ internal sealed class AbilityHook : IBattleEventHook
         var attacker = world.Units[hit.Request.Source];
         var u = world.Units[hit.Request.Target];
         var m = hit.Move.Base;
+        if (m.Id is "gmaxfireball" or "gmaxhydrosnipe" or "gmaxdrumsolo" or "searingsunrazesmash" or "menacingmoonrazemaelstrom" or "lightthatburnsthesky") return;
         if (attacker.Build.Ability is "moldbreaker" or "teravolt" or "turboblaze") return;
         switch (u.Build.Ability, m.Type)
         {

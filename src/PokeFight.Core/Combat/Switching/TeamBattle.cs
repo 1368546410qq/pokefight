@@ -109,7 +109,7 @@ public sealed partial class BattleWorld
         var unit = _units[side];
         if (unit.Build.Item == "shedshell" || unit.Build.HasType("Ghost")) return false;
         var rival = _units[1 - side];
-        return unit.BoundTicks > 0 || rival.Hp > 0 && rival.Build.Ability switch
+        return unit.Conditions.Trapped || unit.BoundTicks > 0 || rival.Hp > 0 && rival.Build.Ability switch
         {
             "shadowtag" => ShadowTrapped(side),
             "arenatrap" => !unit.IsAirborne,
@@ -189,6 +189,8 @@ public sealed partial class BattleWorld
         }
         old.LeaveField();
         _units[1 - side].BoundTicks = 0;
+        _units[1 - side].Conditions.Trapped = _units[1 - side].Conditions.Infatuated = false;
+        next.Build = next.Build with { Gravity = GravityTicks > 0 };
         next.Place(_arena, point);
         _units[side] = next;
         _events.Add(new(side, reason, "switch", point));

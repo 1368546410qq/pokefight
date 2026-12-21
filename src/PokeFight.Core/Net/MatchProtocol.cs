@@ -60,14 +60,14 @@ public sealed record MatchStart(MatchSetup Setup, int[][] Picks, int Elapsed)
 }
 
 public sealed record UnitState(string Species, int X, int Y, int Z, int Hp, int Stamina, MajorStatus Status, int Alive, int SwitchCd, int BagCd, int Q, int E, int R, int F,
-    Gimmick Used = Gimmick.None, string Tera = "")
+    Gimmick Used = Gimmick.None, string Tera = "", bool ZReady = false, int DynamaxTicks = 0, bool Gigantamax = false, int MaxHp = 0, bool MaxGuard = false)
 {
     public static UnitState Read(BattleWorld w, int side)
     {
         var u = w.Units[side];
         int Cd(int i) => i < u.Skills.Moves.Count ? u.Skills.Cooldown(i) : 0;
         return new(u.Build.Species.Id, u.Position.X, u.Position.Y, u.Position.Z, u.Hp, u.Stamina, u.Build.Status,
-            w.Teams[side].Alive, w.Teams[side].Cooldown, w.Teams[side].Bag.Cooldown, Cd(0), Cd(1), Cd(2), Cd(3), w.Gimmicks.Used(side), u.Build.TeraType ?? "");
+            w.Teams[side].Alive, w.Teams[side].Cooldown, w.Teams[side].Bag.Cooldown, Cd(0), Cd(1), Cd(2), Cd(3), w.Gimmicks.Used(side), u.Build.TeraType ?? "", u.ZReady, u.DynamaxTicks, u.IsGigantamax, u.MaxHp, u.Skills.MaxGuard);
     }
 }
 

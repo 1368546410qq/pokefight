@@ -29,6 +29,7 @@ public partial class Main : Node3D
     private ArenaCheck? _check;
     private TeamCheck? _teamCheck;
     private ItemCheck? _itemCheck;
+    private PowerCheck? _powerCheck;
     private GimmickCheck? _gimmickCheck;
     private EnvironmentCheck? _environmentCheck;
 
@@ -58,6 +59,7 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--team-test")) _teamCheck = new TeamCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--environment-test")) _environmentCheck = new EnvironmentCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--gimmick-test")) _gimmickCheck = new GimmickCheck(this);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--power-test")) _powerCheck = new PowerCheck(this);
         InitLobby();
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
@@ -119,6 +121,7 @@ public partial class Main : Node3D
     {
         if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
         if (_page != null || Online) { NetworkTick(); return; }
+        if (_powerCheck != null) { _powerCheck.Step(delta); return; }
         if (_gimmickCheck != null) { _gimmickCheck.Step(delta); return; }
         if (_itemCheck != null) { _itemCheck.Step(delta); return; }
         if (_teamCheck != null) { _teamCheck.Step(delta); return; }
@@ -193,6 +196,8 @@ public partial class Main : Node3D
         float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
         if (Watching) ReplayCamera((float)delta);
         UpdateMotion(delta);
+        Field.Giant = World.Units[0].IsDynamaxed || World.Units[1].IsDynamaxed;
+        Field.Finisher = _hud.Zoom;
         Field.Update(DisplayPoint(0), DisplayPoint(1), dt);
         for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging);
         _hud.QueueRedraw();

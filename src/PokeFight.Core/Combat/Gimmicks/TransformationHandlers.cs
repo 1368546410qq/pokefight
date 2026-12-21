@@ -9,7 +9,7 @@ internal static class MegaHandler
     {
         var b = unit.Build;
         if (unit.IsMega || b.Species.IsMega) return null;
-        if (b.Species.Id == "rayquaza" && unit.Skills.Moves.Any(m => m.Id == "dragonascent"))
+        if (b.Species.Id == "rayquaza" && data.Items.GetValueOrDefault(b.Item)?.ZMove == null && unit.Skills.Moves.Any(m => m.Id == "dragonascent"))
             return data.Species["rayquazamega"];
         return data.Items.TryGetValue(b.Item, out var item) && item.MegaStone?.TryGetValue(b.Species.Id, out var to) == true
             ? data.Species[to] : null;

@@ -21,6 +21,8 @@ public sealed class DataRegistry
     public IReadOnlyDictionary<string, Ability> Abilities { get; }
     public IReadOnlyDictionary<string, Item> Items { get; }
     public IReadOnlyDictionary<string, FrozenDictionary<string, double>> TypeChart { get; }
+    public IReadOnlyDictionary<string, MoveUpgrade> Upgrades { get; }
+    public IReadOnlyDictionary<string, CompiledMoveDef> MaxMoves { get; }
     public IReadOnlyDictionary<string, CompiledMoveDef> Moves { get; }
 
     public static DataRegistry Load(string dataDirectory) =>
@@ -84,8 +86,22 @@ public sealed class DataRegistry
         }
         if (custom != null && Directory.Exists(custom)) MoveOverrides.Apply(custom, realtime);
         Moves = moves.ToFrozenDictionary(p => p.Key, p => new CompiledMoveDef(p.Value, realtime[p.Key]));
+        Upgrades = Index<MoveUpgrade>("move_upgrades", m => m.Id).ToFrozenDictionary();
+        MaxMoves = Moves.Values.Where(m => m.Base.Effects.GetProperty("isMax").ValueKind == JsonValueKind.True && m.Id != "maxguard")
+            .ToFrozenDictionary(m => m.Base.Type);
+        if (MaxMoves.Count != TypeChart.Count || Upgrades.Keys.Any(id => !Moves.ContainsKey(id)) || Moves.Values.Any(m =>
+            !Upgrades.ContainsKey(m.Id) && m.Base.Effects.GetProperty("isMax").ValueKind == JsonValueKind.False &&
+            m.Base.Effects.GetProperty("isZ").ValueKind == JsonValueKind.False)) throw new InvalidDataException("Incomplete move upgrades");
+        foreach (var item in Items.Values.Where(i => i.ZMove != null))
+            if (!Moves.TryGetValue(item.ZMove!, out var z) || z.Base.Effects.GetProperty("isZ").GetString() != item.Id ||
+                (item.ZType != null ? item.ZType != z.Base.Type : item.ZUsers.IsDefaultOrEmpty || item.ZUsers.Any(id => !Species.ContainsKey(id)) || item.ZFrom == null || !Upgrades.ContainsKey(item.ZFrom)))
+                throw new InvalidDataException($"{item.Id}: invalid Z crystal");
         foreach (var species in Species.Values)
         {
+            if ((species.GmaxMove == null) != (species.GmaxForm == null) || species.GmaxMove != null &&
+                (!Moves.TryGetValue(species.GmaxMove, out var max) || max.Base.Effects.GetProperty("isMax").ValueKind != JsonValueKind.String ||
+                !Species.TryGetValue(species.GmaxForm!, out var form) || !form.IsGmax))
+                throw new InvalidDataException($"{species.Id}: invalid Gigantamax form");
             if (!Species.ContainsKey(species.BaseSpecies) || species.Types.Any(t => !chart.ContainsKey(t)) ||
                 species.Abilities.Values.Any(a => !Abilities.ContainsKey(a)) || species.Learnset.Any(m => !Moves.ContainsKey(m)))
                 throw new InvalidDataException($"{species.Id}: unknown species, type, ability or move reference");

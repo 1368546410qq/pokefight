@@ -5,11 +5,13 @@ using PokeFight.Core.Formulas;
 namespace PokeFight.Core.Combat;
 
 [Flags]
-public enum Gimmick : byte { None = 0, Mega = 1, Terastallize = 2 }
+public enum Gimmick : byte { None = 0, Mega = 1, Terastallize = 2, ZMove = 4, Dynamax = 8 }
 
-public sealed record GimmickRuleSet(int MaxGimmicksPerPlayer = 2, Gimmick AllowedGimmicks = Gimmick.Mega | Gimmick.Terastallize)
+public sealed record GimmickRuleSet(int MaxGimmicksPerPlayer = 2, Gimmick AllowedGimmicks = GimmickRuleSet.All)
 {
-    public bool Valid() => MaxGimmicksPerPlayer is 1 or 2 && (AllowedGimmicks & ~(Gimmick.Mega | Gimmick.Terastallize)) == 0;
+    public const Gimmick All = Gimmick.Mega | Gimmick.Terastallize | Gimmick.ZMove | Gimmick.Dynamax;
+    public static GimmickRuleSet FreeForAll { get; } = new(4);
+    public bool Valid() => MaxGimmicksPerPlayer is 1 or 2 or 4 && (AllowedGimmicks & ~All) == 0;
 }
 
 public sealed class GimmickManager
@@ -22,14 +24,15 @@ public sealed class GimmickManager
         Rules = rules;
     }
     public Gimmick Used(int team) => _used.GetValueOrDefault(team);
-    public bool Available(int team, Gimmick kind) => kind is Gimmick.Mega or Gimmick.Terastallize &&
+    public bool Available(int team, Gimmick kind) => kind != Gimmick.None && Enum.IsDefined(kind) &&
         (Rules.AllowedGimmicks & kind) != 0 && (Used(team) & kind) == 0 &&
-        (Rules.MaxGimmicksPerPlayer == 2 || Used(team) == Gimmick.None);
+        System.Numerics.BitOperations.PopCount((uint)Used(team)) < Rules.MaxGimmicksPerPlayer;
     internal void Spend(int team, Gimmick kind) => _used[team] = Used(team) | kind;
 }
 
 public sealed partial class BattleWorld
 {
+    public const int DynamaxDuration = 18 * TickRate;
     public GimmickManager Gimmicks { get; }
 
     public bool ConfigureTera(int side, int candidate, string type)
@@ -43,6 +46,7 @@ public sealed partial class BattleWorld
 
     public Species? MegaForm(PokemonEntity unit) => MegaHandler.Resolve(_data, unit);
 
+    public bool MatchesZ(PokemonEntity unit) => ZMoveHandler.Eligible(_data, unit);
     public bool CanActivate(int slot, Gimmick kind)
     {
         if (Phase != BattlePhase.Active || (uint)slot >= _units.Count) return false;
@@ -50,7 +54,14 @@ public sealed partial class BattleWorld
         if (!Gimmicks.Available(unit.Team, kind) || unit.Hp == 0 || unit.IsDodging || unit.Skills.Cast != null ||
             unit.Skills.StunTicks > 0 || unit.Skills.PivotTicks > 0 || unit.Build.Status is MajorStatus.Freeze or MajorStatus.Sleep ||
             _teams.Length > 0 && (_teams[slot].Phase != SwitchPhase.Ready || _teams[slot].Bag.Remaining > 0)) return false;
-        return kind == Gimmick.Mega ? MegaForm(unit) != null : TeraHandler.CanActivate(_data, unit);
+        return kind switch
+        {
+            Gimmick.Mega => !unit.IsDynamaxed && !unit.ZReady && MegaForm(unit) != null,
+            Gimmick.Terastallize => TeraHandler.CanActivate(_data, unit),
+            Gimmick.ZMove => !unit.IsMega && !unit.IsDynamaxed && (unit.ZReady || !_units.Any(ally => ally.Team == unit.Team && ally.ZReady) && ZMoveHandler.Eligible(_data, unit)),
+            Gimmick.Dynamax => !unit.IsMega && !unit.IsDynamaxed && !unit.ZReady && !unit.Build.Species.CannotDynamax,
+            _ => false
+        };
     }
 
     private void ActivateGimmick(int slot, FrameInput input)
@@ -58,10 +69,30 @@ public sealed partial class BattleWorld
         var kind = input.GimmickTrigger;
         if (input.SwitchTo != null || input.ItemSlot != null || !CanActivate(slot, kind)) return;
         var u = _units[slot];
+        if (kind == Gimmick.ZMove)
+        {
+            ZMoveHandler.Toggle(_data, u);
+            _events.Add(new(slot, u.Build.Item, u.ZReady ? "z_ready" : "z_cancel", new(u.Position.X, u.Position.Z)));
+            return;
+        }
+        Gimmicks.Spend(u.Team, kind);
+        if (!Gimmicks.Available(u.Team, Gimmick.ZMove))
+            foreach (var ally in _units) if (ally.Team == u.Team) ally.ClearZ();
+        if (kind == Gimmick.Dynamax)
+        {
+            u.Grow(DynamaxHandler.Map(_data, u), _arena);
+            _events.Add(new(slot, u.IsGigantamax ? u.Build.Species.GmaxForm! : u.Build.Species.Id, "dynamax", new(u.Position.X, u.Position.Z)));
+            return;
+        }
         var change = kind == Gimmick.Mega ? MegaHandler.Apply(slot, u, MegaForm(u)!) : TeraHandler.Apply(slot, u);
         // Losing a hover changes the hit layer immediately, without cancelling a real jump.
+        if (u.ZReady)
+        {
+            u.ClearZ();
+            if (ZMoveHandler.Eligible(_data, u)) ZMoveHandler.Toggle(_data, u);
+        }
+        if (u.IsDynamaxed) u.Skills.ReplaceMoves(DynamaxHandler.Map(_data, u));
         if (!u.IsJumping && !u.Skills.HighAir) u.Place(_arena, new(u.Position.X, u.Position.Z));
-        Gimmicks.Spend(u.Team, kind);
         _events.Add(change);
         // New ability takes effect immediately without reapplying entry hazards.
         if (kind == Gimmick.Mega) ApplyEntryAbility(u);
@@ -69,6 +100,8 @@ public sealed partial class BattleWorld
 
     private static void EndTransformations(PokemonEntity unit)
     {
+        unit.ClearZ();
+        unit.EndMax();
         MegaHandler.End(unit);
         TeraHandler.End(unit);
     }

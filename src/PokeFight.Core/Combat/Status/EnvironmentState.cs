@@ -4,6 +4,9 @@ namespace PokeFight.Core.Combat;
 
 public sealed class SideConditions
 {
+    internal bool HealReplacement { get; set; }
+    internal string? ResidualType { get; set; }
+    internal long ResidualStart { get; set; }
     public int Tailwind { get; internal set; }
     public int Reflect { get; internal set; }
     public int LightScreen { get; internal set; }
@@ -37,6 +40,19 @@ public sealed partial class BattleWorld
     private readonly Dictionary<int, SideConditions> _sides = [];
     public event Action<Weather>? OnWeatherChanged;
     public event Action<Terrain>? OnTerrainChanged;
+    private long _gravityStart;
+    public int GravityTicks { get; private set; }
+    private void SetGravity(int duration)
+    {
+        _gravityStart = ActiveTicks;
+        GravityTicks = duration;
+        foreach (var u in _units)
+        {
+            u.Build = u.Build with { Gravity = duration > 0 };
+            if (u.Skills.HighAir || u.Skills.Cast?.Move.Id is "fly" or "bounce" or "skydrop") u.Skills.Cast = null;
+            u.Place(_arena, new(u.Position.X, u.Position.Z));
+        }
+    }
     public int WeatherTicks { get; private set; }
     public int TerrainTicks { get; private set; }
     public int TrickRoomTicks { get; private set; }
@@ -128,7 +144,7 @@ public sealed partial class BattleWorld
         // Mirror the unboosted stat about 100. Stages and allied boosts keep their sign.
         int speed = TrickRoomTicks > 0 ? Math.Max(1, 200 - b.Stats.Spe) : b.Stats.Spe;
         speed = StatStages.Apply(speed, b.Stages.Spe);
-        if (b.Item == "choicescarf") speed = speed * 3 / 2;
+        if (!u.IsDynamaxed && b.Item == "choicescarf") speed = speed * 3 / 2;
         if (Side(u.Team).Tailwind > 0) speed *= 2;
         if ((Weather, b.Ability) is (Weather.Sun or Weather.HarshSun, "chlorophyll") or
             (Weather.Rain or Weather.HeavyRain, "swiftswim") or (Weather.Sandstorm, "sandrush") or (Weather.Snow, "slushrush") ||
@@ -139,8 +155,18 @@ public sealed partial class BattleWorld
     // Integrate after movement and impacts. A newly cast field starts its own two-second pulse.
     private void FinishEnvironment()
     {
+        if (GravityTicks > 0 && ActiveTicks > _gravityStart && --GravityTicks == 0) SetGravity(0);
         if (TrickRoomTicks > 0 && ActiveTicks > _roomStart) TrickRoomTicks--;
         foreach (var side in _sides.Values) side.Advance(ActiveTicks);
+        for (int i = 0; i < _units.Count; i++)
+        {
+            var u = _units[i];
+            var side = Side(u.Team);
+            if (side.ResidualType is not { } type) continue;
+            long age = ActiveTicks - side.ResidualStart;
+            if (age > 0 && age % 360 == 0 && !u.Build.HasType(type)) Residual(i, "gmax", u.MaxHp / 6);
+            if (age >= 1440) side.ResidualType = null;
+        }
         long weatherAge = ActiveTicks - _weatherStart, terrainAge = ActiveTicks - _terrainStart;
         bool sand = Weather == Weather.Sandstorm && weatherAge > 0 && weatherAge % 120 == 0;
         bool grass = Terrain == Terrain.Grassy && terrainAge > 0 && terrainAge % 120 == 0;

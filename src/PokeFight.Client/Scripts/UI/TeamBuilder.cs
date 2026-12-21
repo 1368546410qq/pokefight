@@ -26,7 +26,7 @@ public partial class Main
         Caption("图鉴    /    初始形态", 70, 185, 238, 18, Colors.White);
         var filter = Place(new LineEdit { PlaceholderText = "英文名或图鉴编号", ClearButtonEnabled = true }, 68, 230, 244, 38);
         var results = Place(new ItemList { AllowReselect = true }, 68, 282, 244, 346);
-        var catalog = _data.Species.Values.Where(p => !p.IsMega).OrderBy(p => p.Num).ThenBy(p => p.Id).ToArray();
+        var catalog = _data.Species.Values.Where(p => !p.IsMega && !p.IsGmax && p.Id != "eternatuseternamax").OrderBy(p => p.Num).ThenBy(p => p.Id).ToArray();
         Species[] matches = [];
         void Search(string query)
         {
@@ -41,14 +41,15 @@ public partial class Main
         var species = replacement ?? _data.Species[current.Species];
         bool changed = species.Id != current.Species;
         var abilities = species.Abilities.Values.Where(_data.Abilities.ContainsKey).Distinct().Order().ToArray();
-        var items = _data.Items.Keys.OrderByDescending(id => _data.Items[id].MegaStone?.ContainsKey(species.Id) == true).ThenBy(id => id).Prepend("").ToArray();
+        var items = _data.Items.Keys.OrderByDescending(id => _data.Items[id].MegaStone?.ContainsKey(species.Id) == true).ThenByDescending(id => _data.Items[id].ZType != null || _data.Items[id].ZFrom != null && _data.Items[id].ZUsers.Contains(species.Id)).ThenBy(id => id).Prepend("").ToArray();
         var natures = _data.Natures.Keys.Order().ToArray();
         var types = _data.TypeChart.Keys.Order().Append("Stellar").ToArray();
-        var moves = species.Learnset.Where(_data.Moves.ContainsKey).Order().Prepend("").ToArray();
+        var moves = species.Learnset.Where(_data.Upgrades.ContainsKey).Order().Prepend("").ToArray();
         int Find(string[] keys, string value) => Math.Max(0, Array.IndexOf(keys, value));
         Picture(PortraitOf(species.Id), 365, 183, 88, 74);
         Caption(species.Name, 470, 184, 320, 21, Aqua);
         Caption(string.Join(" / ", species.Types) + $"    ·    {moves.Length - 1} 招", 470, 220, 325);
+        CheckButton? gmax = species.GmaxMove == null ? null : Place(new CheckButton { Text = "超极巨", ButtonPressed = !changed && current.Gigantamax }, 667, 218, 139, 36);
         Caption("特性", 366, 265, 210); Caption("携带物", 590, 265, 215);
         var ability = SelectBox(abilities.Select(id => _data.Abilities[id].Name), Find(abilities, current.Ability), 366, 296, 212);
         var item = SelectBox(items.Select(id => id == "" ? "不携带" : _data.Items[id].Name), Find(items, current.Item), 590, 296, 216);
@@ -90,6 +91,7 @@ public partial class Main
             draft[slot] = current with
             {
                 Species = species.Id,
+                Gigantamax = gmax?.ButtonPressed == true,
                 Nickname = changed ? "" : current.Nickname,
                 Gender = changed ? "" : current.Gender,
                 Ability = abilities[ability.Selected],

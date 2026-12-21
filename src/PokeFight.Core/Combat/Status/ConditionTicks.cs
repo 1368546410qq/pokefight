@@ -9,6 +9,7 @@ public sealed partial class BattleWorld
     {
         var u = _units[slot];
         var c = u.Conditions;
+        if (c.Drowsy > 0 && --c.Drowsy == 0) TryInflict(slot, MajorStatus.Sleep);
         if (u.BoundTicks > 0)
         {
             u.BoundTicks--;
@@ -47,6 +48,14 @@ public sealed partial class BattleWorld
         if (index != null && c.Encore > 0) index = c.EncoreSlot;
         if (index is int k && ((uint)k >= u.Skills.Moves.Count || u.ItemLocks(k) || c.Disable > 0 && c.DisabledSlot == k ||
             c.Taunt > 0 && u.Skills.Moves[k].Base.Category == "Status")) index = null;
+        if (c.Torment > 0)
+        {
+            if (index == c.LastSlot) index = null;
+            c.Torment--;
+        }
+        if (u.Build.Gravity && index is int air && u.Skills.Moves[air].Id is "fly" or "bounce" or "skydrop") index = null;
+        if (c.Infatuated && index is int action && u.Skills.Cast == null && !u.IsDodging &&
+            u.Skills.StunTicks == 0 && u.Skills.Cooldown(action) <= 1 && NextRandom(2) == 0) index = null;
         if (c.HealBlock > 0) c.HealBlock--;
         if (c.Encore > 0) c.Encore--;
         if (c.Taunt > 0) c.Taunt--;

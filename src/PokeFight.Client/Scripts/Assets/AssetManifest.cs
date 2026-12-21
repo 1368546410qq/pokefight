@@ -83,7 +83,7 @@ public sealed class AssetManifest
     internal SpriteClip BattleSprite(Species species, string form, AnimState state)
     {
         // An evolved silhouette must stay recognizable even if only the base form is animated.
-        if (species.IsMega)
+        if (species.IsMega || form.EndsWith("gmax", StringComparison.Ordinal))
         {
             var exact = GetSpriteFrames(form, form, false, false, state);
             if (exact.External) return exact;
