@@ -1,0 +1,5 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "partingshot",
+  "archetype": "pivot_switch"
+}

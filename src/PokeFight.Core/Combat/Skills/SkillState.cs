@@ -55,10 +55,15 @@ public sealed class SkillState
         HighAir = Burrowed = false;
     }
 
-    internal void Prepare(PokemonEntity unit, FrameInput input)
+    internal void TickCooldowns()
     {
         for (int i = 0; i < Moves.Count; i++) if (_cooldowns[i] > 0) _cooldowns[i]--;
         if (_repeatWindow > 0) _repeatWindow--;
+    }
+
+    internal void Prepare(PokemonEntity unit, FrameInput input)
+    {
+        TickCooldowns();
         if (ShieldTicks > 0) ShieldTicks--;
         if (FollowMeTicks > 0) FollowMeTicks--;
         if (StunTicks > 0) StunTicks--;

@@ -1,3 +1,4 @@
+using PokeFight.Core.Combat.Switching;
 using PokeFight.Core.Combat.Skills;
 using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Data;
@@ -5,7 +6,7 @@ using PokeFight.Core.Formulas;
 
 namespace PokeFight.Core.Combat;
 
-public enum BattlePhase { Active, TeamPreview, FaintSwitchPause }
+public enum BattlePhase { Active, TeamPreview, FaintSwitchPause, SwitchReady, Finished }
 
 // Candidates come from the authoritative simulation, never directly from player input.
 public readonly record struct HitRequest(int Source, int Target, string MoveId, DamageContext? Context = null);
@@ -15,7 +16,7 @@ public sealed partial class BattleWorld
     public const int TickRate = 60;
     public const double DeltaSeconds = 1d / TickRate;
     private readonly List<SkillEvent> _events = [];
-    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbsorbHook(), new PivotHook()];
+    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbsorbHook(), new SwitchHook(), new PivotHook()];
     public IReadOnlyList<SkillEvent> Events => _events;
     public Weather Weather { get; set; }
     public Terrain Terrain { get; set; }
@@ -49,6 +50,7 @@ public sealed partial class BattleWorld
 
     public PokemonEntity Spawn(Combatant build, int x = 0, int z = 0, int? team = null, params string[] moves)
     {
+        if (_teams.Length != 0) throw new InvalidOperationException("Team roster is locked.");
         var unit = new PokemonEntity(build, _arena, x, z, _durabilityPercent,
             team ?? _units.Count, moves.Select(id => _data.Moves[id]).ToArray());
         _units.Add(unit);
@@ -58,6 +60,7 @@ public sealed partial class BattleWorld
 
     public void Pause(BattlePhase phase, int ticks)
     {
+        if (_teams.Length != 0) throw new InvalidOperationException("Team phases are automatic.");
         if (phase is not (BattlePhase.TeamPreview or BattlePhase.FaintSwitchPause))
             throw new ArgumentOutOfRangeException(nameof(phase));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ticks);
@@ -72,21 +75,38 @@ public sealed partial class BattleWorld
     {
         if (inputs.Length > _units.Count) throw new ArgumentException("Unknown input slot", nameof(inputs));
         _events.Clear();
+        if (Phase == BattlePhase.Finished) return;
         Tick++;
         if (Phase != BattlePhase.Active)
         {
-            if (--PauseTicks == 0) Phase = BattlePhase.Active;
+            AdvancePause(inputs);
             return;
         }
+        ActiveTicks++;
         foreach (var hook in _hooks) hook.OnTick(this);
         for (int i = 0; i < _units.Count; i++)
         {
             var input = i < inputs.Length ? inputs[i] : default;
+            if (_teams.Length > 0)
+            {
+                var previous = _units[i];
+                input = SwitchInput(i, input);
+                // A deferred pivot already advanced the reserve's cooldowns this frame.
+                if (previous != _units[i]) continue;
+            }
             _units[i].Skills.Prepare(_units[i], input);
             _units[i].Advance(input, _arena);
+            if (_teams.Length > 0)
+            {
+                var u = _units[i];
+                int damage = u.TickPoison();
+                if (damage > 0) _events.Add(new(i, "poison", "hazard", new(u.Position.X, u.Position.Z), i, damage));
+                AdvanceSwitch(i);
+            }
         }
         AdvanceSkills(inputs);
         foreach (var hit in hits) Resolve(hit);
+        CheckFaints();
     }
 
     private int NextRandom(uint exclusiveMax)

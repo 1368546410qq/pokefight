@@ -1,12 +1,8 @@
-using System.IO;
-using PokeFight.Core.Data;
-using PokeFight.Core.Formulas;
-using PokeFight.Core.Combat.Movement;
-using Godot;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using Godot;
 using PokeFight.Core.Combat;
-using PokeFight.Core.Combat.Skills;
+using PokeFight.Core.Data;
 
 namespace PokeFight.Client;
 
@@ -18,7 +14,7 @@ public partial class Main : Node3D
     internal FighterView[] Fighters { get; private set; } = [];
     internal Camera3D Lens { get; private set; } = null!;
     internal Meadow Field { get; private set; } = null!;
-    internal bool Finished => World.Units[0].Hp == 0 || World.Units[1].Hp == 0;
+    internal bool Finished => World.Phase == BattlePhase.Finished;
     internal bool Frozen { get; private set; }
     internal bool Stats;
     private Controls _controls = new();
@@ -30,13 +26,14 @@ public partial class Main : Node3D
     private readonly float[] _waveAges = [2, 2];
     private readonly OmniLight3D[] _orbs = new OmniLight3D[2];
     private ArenaCheck? _check;
+    private TeamCheck? _teamCheck;
 
     public override void _Ready()
     {
         var repo = Path.GetFullPath(ProjectSettings.GlobalizePath("res://../../"));
         _data = DataRegistry.Load(Path.Combine(repo, "data"));
         string? pack = OS.GetEnvironment("POKEFIGHT_ASSET_DIR");
-        var assets = new AssetManifest(string.IsNullOrWhiteSpace(pack) ? Path.Combine(repo, "external_assets") : pack, _data);
+        _assets = new AssetManifest(string.IsNullOrWhiteSpace(pack) ? Path.Combine(repo, "external_assets") : pack, _data);
         Lens = GetNode<Camera3D>("BattleCamera");
         Field = new Meadow(this, Lens);
         for (int i = 0; i < 2; i++)
@@ -48,25 +45,27 @@ public partial class Main : Node3D
         _hud = new BattleHud { Game = this };
         GetNode<CanvasLayer>("HUD").AddChild(_hud);
         ResetBattle();
-        Fighters = [new(this, assets, World.Units[0], Sides[0]), new(this, assets, World.Units[1], Sides[1])];
+        Fighters = [new(this, _assets, World.Teams[0].Roster[0], Sides[0]), new(this, _assets, World.Teams[1].Roster[0], Sides[1])];
+        int external = 0;
+        foreach (var team in World.Teams) foreach (var u in team.Roster) if (Clip(u).External) external++;
+        GD.Print($"Preview · external sprites {external}/12");
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--arena-test")) _check = new ArenaCheck(this, _data);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--team-test")) _teamCheck = new TeamCheck(this);
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
 
     internal void ResetBattle()
     {
-        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 450, seed: 7);
-        Combatant Build(string id) => new(_data.Species[id], _data.Natures["hardy"]);
-        World.Spawn(Build("absol"), -3600, 1250, moves: ["suckerpunch", "aurasphere", "thunderbolt", "earthquake"]);
-        World.Spawn(Build("arcanine"), 3600, -550, moves: ["aurasphere", "thunderbolt", "earthquake", "protect"]);
+        Setup(Mode);
         _ai = new();
         _controls = new();
         Frozen = false;
         Array.Fill(_waveAges, 2);
         foreach (var wave in _waves) wave.Hide();
         foreach (var orb in _orbs) orb.Visible = false;
+        foreach (var fighter in Fighters) fighter.Hide();
         _hud.Clear();
-        Field.Update(Point(World.Units[0]), Point(World.Units[1]), 0, true);
+        Field.Update(Point(World.Teams[0].Roster[0]), Point(World.Teams[1].Roster[0]), 0, true);
     }
 
     public override void _Notification(int what)
@@ -76,32 +75,47 @@ public partial class Main : Node3D
 
     public override void _Input(InputEvent ev)
     {
+        if (Preview) { PreviewInput(ev); return; }
         if (ev is InputEventKey { Pressed: true, Echo: false } key)
         {
             switch (key.Keycode)
             {
                 case Key.N: Field.Night = !Field.Night; return;
                 case Key.V: Field.Focus = !Field.Focus; return;
-                case Key.F3: Stats = !Stats; return;
+                case Key.F8: Stats = !Stats; return;
                 case Key.Escape: Frozen = !Frozen; _controls = new(); return;
                 case Key.Enter when Finished || Frozen: ResetBattle(); return;
             }
         }
-        if (!Frozen && !Finished) _controls.Receive(ev);
+        if (Frozen || Finished) return;
+        BenchInput(ev);
+        if (World.Phase == BattlePhase.Active) _controls.Receive(ev);
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_teamCheck != null) { _teamCheck.Step(delta); return; }
+        AdvanceBattle(delta);
+    }
+
+    internal void AdvanceBattle(double delta)
+    {
         if (Frozen || Finished) return;
+        if (Preview) { World.Step(); return; }
         _check?.BeforeTick();
         var player = World.Units[0];
         var rival = World.Units[1];
-        var input = _controls.Read(Lens, player, rival);
+        var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival) : default;
+        input = input with { SwitchTo = _switch, PivotTo = _pivot };
+        _switch = _pivot = null;
         var before = Point(player);
         World.Step([input, _ai.Decide(World)]);
+        if (World.Phase != BattlePhase.Active && World.Events.Count != 0) _controls = new();
+        if (World.Phase is BattlePhase.FaintSwitchPause or BattlePhase.SwitchReady && World.Events.Count == 0) return;
         foreach (var orb in _orbs) orb.Visible = false;
         foreach (var ev in World.Events)
         {
+            if (ev.Action == "switch") SyncFighters();
             if (ev.Action == "hit") Fighters[ev.Target!.Value].Flash = 1;
             if (ev.Action == "spawn_hitbox")
             {
@@ -122,15 +136,18 @@ public partial class Main : Node3D
             if (_waveAges[i] < .34f) _waves[i].Show(_wavePoints[i], Mathf.Min(9, _waveAges[i] * 28), new("ffbd4e"), 4);
             else _waves[i].Hide();
         }
+        _hud.Update((float)delta);
         _check?.AfterTick();
     }
 
     public override void _Process(double delta)
     {
-        float dt = Frozen ? 0 : (float)delta;
+        if (Preview) { _hud.QueueRedraw(); return; }
+        SyncFighters();
+        float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
         Field.Update(Point(World.Units[0]), Point(World.Units[1]), dt);
-        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.Tick / 60f, dt);
-        _hud.Update(dt);
+        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i]);
+        _hud.QueueRedraw();
         _check?.Rendered();
     }
 }

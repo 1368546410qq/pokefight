@@ -1,0 +1,8 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "flipturn",
+  "archetype": "pivot_switch",
+  "targeting": {
+    "range": 2
+  }
+}

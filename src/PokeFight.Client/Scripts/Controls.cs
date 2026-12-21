@@ -80,17 +80,23 @@ internal sealed class RivalBrain
     {
         var hero = world.Units[0];
         var ai = world.Units[1];
+        var team = world.Teams[1];
+        int bench = 0;
+        for (int i = 1; i < team.Members.Count; i++) if (team.Available(i) && (bench == 0 || team.Members[i].Hp > team.Members[bench].Hp)) bench = i;
+        if (world.Phase != BattlePhase.Active || ai.Skills.PivotTicks > 0) return new(SwitchTo: bench);
+        if (ai.Hp * 4 < ai.MaxHp && bench > 0 && team.Members[bench].Hp > ai.Hp * 2 && world.CanRecall(1) && ai.Skills.Cast == null)
+            return new(SwitchTo: bench);
         var delta = Main.Point(hero) - Main.Point(ai);
         var dir = delta.Normalized();
         int? skill = null;
-        if (world.Tick >= _next && ai.Skills.Cast == null)
+        if (world.ActiveTicks >= _next && ai.Skills.Cast == null)
         {
             int choice = (_attack++ % 6) switch { 0 => 0, 1 => 1, 2 => 2, 3 => 0, 4 => 3, _ => 1 };
             if (ai.Skills.Cooldown(choice) == 0) skill = choice;
-            _next = world.Tick + (choice == 3 ? 150 : 112);
+            _next = world.ActiveTicks + (choice == 3 ? 150 : 112);
         }
         var move = dir * Mathf.Clamp((delta.Length() - 5.9f) * .7f, -.8f, 1) +
-            new Vector3(-dir.Z, 0, dir.X) * (.37f * Mathf.Sin(world.Tick * .039f));
+            new Vector3(-dir.Z, 0, dir.X) * (.37f * Mathf.Sin(world.ActiveTicks * .039f));
         return new((int)(move.X * 1000), (int)(move.Z * 1000), Skill: skill, Aim: new(hero.Position.X, hero.Position.Z));
     }
 }

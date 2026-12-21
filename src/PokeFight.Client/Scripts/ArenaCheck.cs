@@ -22,12 +22,33 @@ internal sealed class ArenaCheck
     {
         _game = game;
         CheckAssets(data);
-        var ai = new RivalBrain();
-        for (int i = 0; i < 3600 && !game.Finished; i++) game.World.Step([default, ai.Decide(game.World)]);
-        if (!game.Finished || game.World.Units[0].Hp != 0) throw new InvalidOperationException("AI did not finish the round");
-        game._Input(new InputEventKey { Keycode = Key.Enter, Pressed = true });
-        if (game.Finished || game.World.Tick != 0) throw new InvalidOperationException("Rematch failed");
-        GD.Print("REMATCH PASS");
+        void Press(Key key) => game._Input(new InputEventKey { Keycode = key, Pressed = true });
+        void SelectTeam(int count)
+        {
+            if (game.Mode != count) Press(Key.Tab);
+            for (int i = 0; i < count; i++) Press((Key)((int)Key.Key1 + i));
+            Press(Key.Enter);
+            if (game.Preview || game.World.Teams[0].Members.Count != count)
+                throw new InvalidOperationException($"Select {count}");
+        }
+        foreach (int count in new[] { 3, 6 })
+        {
+            SelectTeam(count);
+            var ai = new RivalBrain();
+            int replacements = 0;
+            for (int i = 0; i < 18000 && !game.Finished; i++)
+            {
+                game.World.Step([default, ai.Decide(game.World)]);
+                if (game.World.Phase == BattlePhase.SwitchReady && game.World.PauseTicks == BattleWorld.ReadyTicks)
+                    replacements++;
+            }
+            if (!game.Finished || game.World.Winner != 1 || replacements != count - 1)
+                throw new InvalidOperationException($"AI did not finish {count} members");
+            Press(Key.Enter);
+            if (!game.Preview || game.World.Tick != 0) throw new InvalidOperationException("Rematch failed");
+            GD.Print($"REMATCH PASS · {count} members, {replacements} replacements");
+        }
+        SelectTeam(3);
     }
 
     private static void CheckAssets(DataRegistry data)
@@ -112,7 +133,7 @@ internal sealed class ArenaCheck
             _game._Input(new InputEventKey { Keycode = Key.Escape, Pressed = true });
             if (!_game.Frozen) ok = false;
             _game._Input(new InputEventKey { Keycode = Key.Enter, Pressed = true });
-            if (_game.Frozen || _game.World.Tick != 0 || _game.World.Units[0].Hp != _game.World.Units[0].MaxHp) ok = false;
+            if (_game.Frozen || _game.World.Tick != 0 || !_game.Preview) ok = false;
             GD.Print($"ARENA {(ok ? "PASS" : "FAIL")} counter={_blink} beam={_beam} quake={_wave} orb={_orb} jump={_jump} sprint={_sprint} dodge={_roll}");
             _game.GetTree().Quit(ok ? 0 : 1);
         }

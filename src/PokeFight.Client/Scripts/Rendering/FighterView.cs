@@ -1,3 +1,4 @@
+using PokeFight.Core.Combat.Switching;
 using Godot;
 using System;
 using System.Collections.Generic;
@@ -17,19 +18,33 @@ internal sealed class FighterView
     private Texture2D? _last;
     private Vector3 _previous;
     private float _stride;
-    public Texture2D Portrait => _clips[0].Frames[0];
+    public void Hide()
+    {
+        _body.Visible = false;
+        _light.LightEnergy = 0;
+        _marker.Hide(); _wheel.Hide(); _shadow.Hide();
+    }
     public bool External => _clips[0].External;
+    private PokemonEntity? _unit;
+    public void Bind(AssetManifest assets, PokemonEntity unit)
+    {
+        if (_unit == unit) return;
+        _unit = unit;
+        Flash = Power = 0;
+        var species = unit.Build.Species;
+        foreach (var state in Enum.GetValues<AnimState>())
+            _clips[(int)state] = assets.GetSpriteFrames(species.BaseSpecies, species.Id, false, false, state);
+    }
     public float Flash;
     public float Power;
     public FighterView(Node3D root, AssetManifest assets, PokemonEntity unit, Color tint)
     {
         _color = tint;
-        var species = unit.Build.Species;
-        foreach (var state in Enum.GetValues<AnimState>())
-            _clips[(int)state] = assets.GetSpriteFrames(species.BaseSpecies, species.Id, false, false, state);
+        Bind(assets, unit);
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/hd2d_sprite.gdshader") };
         _body = new MeshInstance3D
         {
+            Visible = false,
             Mesh = new QuadMesh(),
             MaterialOverride = _material,
             RotationDegrees = new(-39, 0, 0),
@@ -43,8 +58,9 @@ internal sealed class FighterView
         _wheel = new(root);
     }
 
-    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt)
+    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team)
     {
+        _body.Visible = true;
         var p = Main.Point(unit);
         var cast = unit.Skills.Cast;
         bool counter = unit.Skills.CounterTicks > 0, guard = unit.Skills.ShieldTicks > 0;
@@ -63,15 +79,18 @@ internal sealed class FighterView
         }
         float bob = Mathf.Abs(Mathf.Sin(time * (moving ? 13 : 3))) * (moving ? .15f : .042f);
         float h = unit.Hp <= 0 ? .18f : 1.87f + bob;
+        float progress = team.Remaining / (float)SwitchManager.TransitionTicks;
+        float red = team.Phase switch { SwitchPhase.Recalling => 1 - progress, SwitchPhase.Deploying => progress, _ => 0 };
+        h *= 1 - .78f * red;
         _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
         _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
-        _material.SetShaderParameter("facing", rival.Position.X >= unit.Position.X ? 1f : -1f);
+        _material.SetShaderParameter("facing", (rival.Position.X >= unit.Position.X ? 1f : -1f) * (clip.External ? -1 : 1));
         _material.SetShaderParameter("flash_white", Flash);
-        _material.SetShaderParameter("status_tint", unit.Build.Paralyzed ? new Color("ffcf57") : Colors.White);
+        _material.SetShaderParameter("status_tint", (unit.Build.Paralyzed ? new Color("ffcf57") : Colors.White).Lerp(new Color("ff3737"), red));
         var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable ? Colors.White : _color;
         _light.Position = p + new Vector3(0, 1.25f, .45f);
-        _light.LightColor = tint;
-        _light.LightEnergy = Power * 3 + (counter || guard ? 1.7f : 0);
+        _light.LightColor = tint.Lerp(Colors.Red, red);
+        _light.LightEnergy = red * 4 + Power * 3 + (counter || guard ? 1.7f : 0);
         _shadow.Show(p, .91f, new("111635"), 5);
         _marker.Show(p, counter ? 1.32f : guard ? 1.15f : .94f, tint, 3);
         _wheel.Hide();

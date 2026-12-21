@@ -1,3 +1,4 @@
+using PokeFight.Core.Combat.Switching;
 using PokeFight.Core.Combat.Skills;
 using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Data;
@@ -7,7 +8,7 @@ namespace PokeFight.Core.Combat;
 
 // Axes use -1000..1000. Jump and Dodge are sampled as held buttons and fire on the rising edge.
 public readonly record struct FrameInput(int X = 0, int Z = 0, bool Sprint = false, bool Jump = false, bool Dodge = false,
-    int? Skill = null, AimPoint? Aim = null, bool Hold = false);
+    int? Skill = null, AimPoint? Aim = null, bool Hold = false, int? SwitchTo = null, int? PivotTo = null);
 
 public sealed class PokemonEntity
 {
@@ -32,6 +33,20 @@ public sealed class PokemonEntity
     public SkillState Skills { get; }
     public (int X, int Z) Facing => _facing;
     internal void Face(CastWheel wheel) => _facing = ((int)(wheel.X * 1000), (int)(wheel.Z * 1000));
+    public int BoundTicks { get; internal set; }
+    public int SubstituteHp { get; internal set; }
+    public PoisonKind Poison { get; internal set; }
+    private int _poisonTicks, _toxicStage;
+    internal int TickPoison()
+    {
+        if (Poison == PoisonKind.None || Hp == 0 || ++_poisonTicks < 120) return 0;
+        _poisonTicks = 0;
+        _toxicStage = Math.Min(15, _toxicStage + 1);
+        if (Build.Ability == "magicguard") return 0;
+        int before = Hp;
+        TakeDamage(Math.Max(1, MaxHp * (Poison == PoisonKind.Regular ? 2 : _toxicStage) / 16));
+        return before - Hp;
+    }
     public int MaxHp { get; }
     public int Hp { get; private set; }
     public Position Position { get; private set; }
@@ -68,6 +83,14 @@ public sealed class PokemonEntity
     internal void LeaveField()
     {
         Skills.ResetOnExit();
+        Build = Build with { Stages = default };
+        if (Build.Ability == "regenerator" && Hp > 0) Hp = Math.Min(MaxHp, Hp + MaxHp / 3);
+        if (Build.Ability == "naturalcure")
+        {
+            Build = Build with { Paralyzed = false, Burned = false };
+            Poison = PoisonKind.None;
+        }
+        BoundTicks = SubstituteHp = _poisonTicks = _toxicStage = 0;
         InvulnerabilityRemaining = _dashTicks = 0;
         IsSprinting = false;
         _previous = default;
@@ -90,6 +113,7 @@ public sealed class PokemonEntity
     internal void Advance(FrameInput input, Arena arena)
     {
         if (Hp == 0) return;
+        if (BoundTicks > 0) BoundTicks--;
         if (CooldownRemaining > 0) CooldownRemaining--;
         if (InvulnerabilityRemaining > 0) InvulnerabilityRemaining--;
         if (_dashTicks > 0) _dashTicks--;

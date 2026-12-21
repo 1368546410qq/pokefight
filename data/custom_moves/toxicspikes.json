@@ -1,0 +1,30 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "toxicspikes",
+  "targeting": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 3
+  },
+  "chargeRule": {
+    "moveMode": "free_move"
+  },
+  "verticality": {
+    "hitLayer": "ground_only"
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "ground_circle"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_field"
+    },
+    {
+      "atSec": 0.7,
+      "action": "end_recovery"
+    }
+  ]
+}

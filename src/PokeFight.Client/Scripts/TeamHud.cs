@@ -1,0 +1,196 @@
+using System.Linq;
+using Godot;
+using PokeFight.Core.Combat;
+using PokeFight.Core.Combat.Switching;
+using PokeFight.Core.Data;
+
+namespace PokeFight.Client;
+
+internal partial class BattleHud
+{
+    internal static readonly Rect2 Three = new(478, 47, 150, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
+    private static Rect2 Card(int i, int side = 0) => new(76 + i * 190, side == 0 ? 383 : 160, 178, side == 0 ? 192 : 155);
+    private static Rect2 Reserve(int i) => new(30, 209 + (i - 1) * 72, 184, 65);
+    internal static int CardAt(Vector2 point)
+    {
+        for (int i = 0; i < 6; i++) if (Card(i).HasPoint(point)) return i;
+        return -1;
+    }
+    internal static int ReserveAt(Vector2 point)
+    {
+        for (int i = 1; i <= 5; i++) if (Reserve(i).HasPoint(point)) return i;
+        return 0;
+    }
+    private static string SpeciesName(PokemonEntity u) => u.Build.Species.Id switch
+    {
+        "absol" => "阿勃梭鲁",
+        "scizor" => "巨钳螳螂",
+        "greninja" => "甲贺忍蛙",
+        "galvantula" => "电蜘蛛",
+        "tentacruel" => "毒刺水母",
+        "charizard" => "喷火龙",
+        "arcanine" => "风速狗",
+        "garchomp" => "烈咬陆鲨",
+        "pikachu" => "皮卡丘",
+        "ferrothorn" => "坚果哑铃",
+        "gengar" => "耿鬼",
+        "blastoise" => "水箭龟",
+        _ => u.Build.Species.Name
+    };
+    private static string MoveName(CompiledMoveDef move) => move.Id switch
+    {
+        "suckerpunch" => "突袭",
+        "aurasphere" => "波导弹",
+        "thunderbolt" => "十万伏特",
+        "earthquake" => "地震",
+        "uturn" => "急速折返",
+        "protect" => "守住",
+        "stealthrock" => "隐形岩",
+        "flipturn" => "快速折返",
+        "spikes" => "撒菱",
+        "voltswitch" => "伏特替换",
+        "stickyweb" => "黏黏网",
+        "toxicspikes" => "毒菱",
+        "rapidspin" => "高速旋转",
+        "fly" => "飞翔",
+        "defog" => "清除浓雾",
+        _ => move.Base.Name
+    };
+    private static (string Name, Color Tint) Element(string id) => id switch
+    {
+        "Bug" => ("虫", new("bcdc67")),
+        "Steel" => ("钢", new("b9cedf")),
+        "Water" => ("水", new("6bc1ff")),
+        "Poison" => ("毒", new("ee93fe")),
+        "Dark" => ("恶", new("c296ff")),
+        "Fire" => ("火", new("ff9562")),
+        "Flying" => ("飞行", new("abbdff")),
+        "Dragon" => ("龙", new("b6a1ff")),
+        "Electric" => ("电", Gold),
+        "Ghost" => ("幽灵", new("ce9fff")),
+        "Ground" => ("地面", new("ffb979")),
+        "Grass" => ("草", new("88e88b")),
+        "Fighting" => ("格斗", new("ff9289")),
+        "Rock" => ("岩石", new("ecc97a")),
+        _ => ("一般", Frost)
+    };
+    private static string Condition(PokemonEntity u) => u.Hp == 0 ? "倒下" : u.Build.Paralyzed ? "麻痹" : u.Build.Burned ? "灼伤" :
+        u.Poison == PoisonKind.Toxic ? "剧毒" : u.Poison == PoisonKind.Regular ? "中毒" : "";
+    private void Portrait(PokemonEntity u, float x, float y, float size)
+    {
+        var clip = Game.Clip(u);
+        var tex = clip.Frames[(int)(Game.World.Tick * clip.Fps / 60) % clip.Frames.Length];
+        var extent = tex.GetSize() * (size / Mathf.Max(tex.GetWidth(), tex.GetHeight()));
+        DrawTextureRect(tex, new(new Vector2(x, y) - extent / 2, extent), false, u.Hp > 0 ? Colors.White : Colors.DimGray);
+    }
+    private void Button(Rect2 rect, string label, Color fill, Color ink)
+    {
+        Plate(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y, fill);
+        Text(label, rect.GetCenter().X, rect.GetCenter().Y + 7, 20, ink, true);
+    }
+    private void TeamPreview()
+    {
+        var world = Game.World;
+        var picks = world.Teams[0].Order.ToList();
+        bool ready = picks.Count == Game.Mode;
+        Box(0, 0, 1280, 720, new("0713239a"));
+        Plate(54, 28, 1172, 676, new("0b192df0"));
+        Text("出战阵容", 76, 82, 33, Colors.White);
+        Text("风铃溪   /   单打", 246, 79, 16, Frost);
+        foreach (int n in new[] { 3, 6 }) Button(n == 3 ? Three : Six, $"6 选 {n}", Game.Mode == n ? Main.Sides[0] : new("263951"), Game.Mode == n ? Ink : Frost);
+        Text("Tab  切换赛制", 802, 76, 15, Frost);
+        int seconds = (world.PauseTicks + 59) / 60;
+        Text("选队剩余", 1016, 77, 17, Frost);
+        Text($"00:{seconds:00}", 1148, 82, 32, seconds <= 10 ? Main.Sides[1] : Gold, true);
+        Bar(76, 109, 1128, 4, world.PauseTicks / (float)BattleWorld.PreviewTicks, Gold);
+        Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
+        Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);
+        Text("第一个选择的成员将首发", 1005, 364, 16, Gold);
+        for (int side = 1; side >= 0; side--)
+            for (int i = 0; i < 6; i++)
+            {
+                var u = world.Teams[side].Roster[i];
+                var rect = Card(i, side);
+                float x = rect.Position.X, y = rect.Position.Y, h = rect.Size.Y;
+                int rank = side == 0 ? picks.IndexOf(i) + 1 : 0;
+                Color accent = rank == 1 ? Gold : Main.Sides[0];
+                bool hover = side == 0 && Game.Hover == i;
+                Plate(x, y, 178, h, rank > 0 ? accent : hover ? Frost : new("354962"));
+                Plate(x + 2, y + 2, 174, h - 4, rank > 0 ? accent.Darkened(.78f) : hover ? new("334a65") : new("1c2d45"));
+                if (side == 0)
+                {
+                    Text($"{i + 1}", x + 14, y + 26, 17, Frost);
+                    if (rank > 0) Button(new(x + 97, y, 81, 34), rank == 1 ? "首发" : $"#{rank}", accent, Ink);
+                }
+                Portrait(u, x + 89, y + h - 104, side == 1 ? 86 : 100);
+                Text(SpeciesName(u), x + 89, y + h - 39, 20, Colors.White, true);
+                var types = u.Build.Species.Types;
+                for (int j = 0; j < types.Length; j++)
+                {
+                    var type = Element(types[j]);
+                    float mid = x + 89 + (2 * j - types.Length + 1) * 32;
+                    Plate(mid - 29, y + h - 31, 58, 23, type.Tint.Darkened(.69f));
+                    Text(type.Name, mid, y + h - 14, 14, type.Tint, true);
+                }
+            }
+        int focus = Game.Hover >= 0 ? Game.Hover : picks.Count > 0 ? picks[^1] : 0;
+        var unit = world.Teams[0].Roster[focus];
+        Text(SpeciesName(unit) + "    /    " + string.Join("     ", unit.Skills.Moves.Select(MoveName)), 76, 623, 19, Frost);
+        Text("点击或按 1–6 选择与取消      Backspace 撤回      超时自动补齐", 76, 663, 16, new("b4c9db"));
+        Button(Confirm, ready ? "确认出战    Enter" : $"还需选择 {Game.Mode - picks.Count} 只", ready ? Gold : new("273c53"), ready ? Ink : Frost);
+    }
+    private void TeamBar()
+    {
+        var w = Game.World;
+        var team = w.Teams[0];
+        var hero = w.Units[0];
+        bool choose = Game.Choosing && hero.Hp == 0;
+        for (int side = 0; side < 2; side++)
+        {
+            var t = w.Teams[side];
+            var h = t.Hazards;
+            var info = (h.Rocks ? "  隐形岩" : "") + (h.Spikes > 0 ? $"  撒菱×{h.Spikes}" : "") + (h.ToxicSpikes > 0 ? $"  毒菱×{h.ToxicSpikes}" : "") + (h.Web ? "  黏黏网" : "");
+            Text($"{(side == 0 ? "我方" : "对方")}  {t.Alive}/{w.TeamSize}" + info, side == 0 ? 34 : 836, 136, 16, Colors.White, outline: true);
+        }
+        string prompt = w.Phase switch
+        {
+            BattlePhase.Finished => "对战结束",
+            BattlePhase.FaintSwitchPause => choose ? "选择补位" : "等待补位",
+            BattlePhase.SwitchReady => "准备中",
+            _ when hero.Skills.PivotTicks > 0 => "游击换人",
+            _ when team.Phase == SwitchPhase.Recalling => "收回中",
+            _ when team.Phase == SwitchPhase.Deploying => "登场中",
+            _ when team.Alive < 2 => "无可用替补",
+            _ when w.Trapped(0) => "束缚 · 禁止切换",
+            _ when team.Cooldown > 0 => $"换人冷却   {team.Cooldown / 60f:F1}s",
+            _ => w.CanRecall(0) ? "备战   /   可切换" : "暂不可切换"
+        };
+        Plate(30, 165, 184, 38, Ink);
+        Text(prompt, 122, 191, 17, Gold, true);
+        for (int i = 1; i < team.Members.Count; i++)
+        {
+            var u = team.Members[i];
+            var rect = Reserve(i);
+            float x = rect.Position.X, y = rect.Position.Y;
+            bool marked = team.Selected == i || !choose && team.PivotChoice == i;
+            var tint = Element(u.Build.Species.Types[0]).Tint;
+            Plate(x, y, 184, 65, marked ? new("544327") : Ink);
+            Box(x, y + 5, 4, 55, tint);
+            Portrait(u, x + 35, y + 32, 50);
+            Text($"F{i}", x + 65, y + 23, 15, marked ? Gold : Main.Sides[0]);
+            Text(SpeciesName(u), x + 96, y + 23, 15, Frost);
+            Bar(x + 66, y + 32, 106, 7, (float)u.Hp / u.MaxHp, tint);
+            Text(marked ? team.Selected == i ? "出战" : "预选" : Condition(u), x + 66, y + 57, 13, Gold);
+            Text($"{u.Hp}/{u.MaxHp}", x + 135, y + 57, 13, Frost, true);
+        }
+        string hint = choose ? "点击或按对应 F 键补位" : "Ctrl + F1–F5  预选替补";
+        if (!Game.Finished && (choose || team.Alive > 1)) Text(hint, 32, 221 + 72 * (team.Members.Count - 1), 15, Colors.White, outline: true);
+        if (Game.Choosing || w.Phase == BattlePhase.SwitchReady || hero.Skills.PivotTicks > 0)
+        {
+            string label = w.Phase == BattlePhase.SwitchReady ? "准备继续" : choose ? "选择补位成员" : Game.Choosing ? "对方正在补位" : "游击 · 超时自动换人";
+            int ticks = w.Phase == BattlePhase.Active ? hero.Skills.PivotTicks : w.PauseTicks;
+            Plate(465, 155, 350, 62, Ink);
+            Text($"{label}    {ticks / 60f:F1}s", 640, 195, 23, Gold, true);
+        }
+    }
+}

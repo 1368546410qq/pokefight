@@ -18,7 +18,11 @@ public sealed partial class BattleWorld
             hook.OnBeforeHit(this, hit);
             if (hit.Cancelled) return;
         }
-        if (move.Base.Category == "Status") return;
+        if (move.Base.Category == "Status")
+        {
+            StatusMove(request.Source, target, move.Id);
+            return;
+        }
         var context = hit.Context;
         string? state = target.Skills.HighAir ? "high_air" : target.Skills.Burrowed ? "burrowed" : null;
         double multiplier = state == "high_air" && move.Id is "hurricane" or "smackdown" ? 2 : 1;
@@ -35,6 +39,12 @@ public sealed partial class BattleWorld
             FinalModifier4096 = (int)Math.Min(65535, context.FinalModifier4096 * multiplier)
         });
         if (hit.Damage <= 0) return;
+        if (target.SubstituteHp > 0)
+        {
+            target.SubstituteHp = Math.Max(0, target.SubstituteHp - hit.Damage);
+            if (move.Id is "uturn" or "voltswitch" or "flipturn") Pivot(request.Source, move.Id);
+            return;
+        }
         target.TakeDamage(hit.Damage);
         if (target.Skills.HighAir)
         {
@@ -44,7 +54,7 @@ public sealed partial class BattleWorld
         if (target.Skills.Cast is { Released: false } cast && cast.Move.Realtime.ChargeRule.Interruptible == "cancel_on_hit")
             Interrupt(request.Target);
         if (move.Id is "thunderbolt" or "thunder" && target.Hp > 0 && !target.Build.HasType("Electric") &&
-            !target.Build.Paralyzed && !target.Build.Burned && !(context.Terrain == Terrain.Misty && !target.IsAirborne) &&
+            target.Poison == Switching.PoisonKind.None && !target.Build.Paralyzed && !target.Build.Burned && !(context.Terrain == Terrain.Misty && !target.IsAirborne) &&
             NextRandom(100) < move.Base.Effects.GetProperty("secondaries")[0].GetProperty("chance").GetInt32())
             target.Build = target.Build with { Paralyzed = true };
         _events.Add(new(request.Source, move.Id, "hit", new(target.Position.X, target.Position.Z), request.Target, hit.Damage));
@@ -84,14 +94,16 @@ public sealed partial class BattleWorld
 
     public void PreselectPivot(int slot, Combatant reserve, params string[] moves)
     {
+        if (_teams.Length > 0) throw new InvalidOperationException("Use FrameInput.PivotTo for team battles.");
         var unit = _units[slot];
         unit.Skills.Reserve = new(reserve, _arena, 0, 0, _durabilityPercent, unit.Team,
             moves.Select(id => _data.Moves[id]).ToArray());
         if (unit.Skills.PivotTicks > 0) Pivot(slot);
     }
 
-    internal void Pivot(int slot)
+    internal void Pivot(int slot, string move = "uturn")
     {
+        if (_teams.Length > 0) { TeamPivot(slot, move); return; }
         var unit = _units[slot];
         if (unit.Skills.Reserve is not { Hp: > 0 } next)
         {
@@ -104,7 +116,7 @@ public sealed partial class BattleWorld
         next.GrantImmunity(12);
         next.Skills.Reserve = unit;
         _units[slot] = next;
-        _events.Add(new(slot, "uturn", "switch", point));
+        _events.Add(new(slot, move, "switch", point));
         foreach (var hook in _hooks) hook.OnSwitchIn(this, next);
     }
 }

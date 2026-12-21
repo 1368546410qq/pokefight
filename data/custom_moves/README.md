@@ -1,6 +1,6 @@
 # 手工招式覆盖
 
-每个 JSON 文件存一个对象，以 Showdown 的 `id` 对应生成表。对象按字段递归合并，数组整段替换。省略字段或将 `overrides` 中的数值写为 `null` 即继承默认值。仓库已启用八份精修。可从根目录执行 `npm --prefix tools/showdown-extractor run check` 核对生成表及覆盖文件结构。
+每个 JSON 文件存一个对象，以 Showdown 的 `id` 对应生成表。对象按字段递归合并，数组整段替换。省略字段或将 `overrides` 中的数值写为 `null` 即继承默认值。仓库已启用 15 份覆盖配置。可从根目录执行 `npm --prefix tools/showdown-extractor run check` 核对生成表及覆盖文件结构。
 
 ## 在 Core 中施法
 
@@ -14,7 +14,7 @@ world.Step([new(Skill: 0), new(Skill: 0, Aim: new(0, 0))]);
 - `first` 和 `second` 是对战配置 `Combatant`。出生顺序决定输入槽，默认各自为一队。双打需显式传入相同的 `team` 表示队友。
 - 每秒调用 60 次 `Step`。用 `Skill` 发送一次施法请求，槽位从 0 开始，最多携带四招。点按会自动完成蓄力。长按时逐帧传 `Hold: true`，松开后最早在蓄力完成帧释放。`Aim` 是世界平面上的绝对毫米坐标。未指定时沿朝向瞄准。
 - 每帧可读取 `unit.Skills.Cast?.Wheel`、`unit.Skills.Cooldown(slot)` 和 `world.Events`。下一帧开始时清空事件。客户端只传输入，不能直接提交命中结果。
-- `PreselectPivot(slot, reserve, ...)` 可预选一名替补，也可在急速折返命中后的 60 帧内选择。入场保护暂定 12 帧。完整队伍管理留给 Task 2.1。
+- `PreselectPivot(slot, reserve, ...)` 可预选一名替补，也可在急速折返命中后的 60 帧内选择。入场保护暂定 12 帧。此接口用于单体测试。队伍对战使用 `BeginPreview` 启动、`ConfirmTeam` 确认。`FrameInput.PivotTo` 预选备战槽，`SwitchTo` 执行主动切换、游击选人或倒下补位。候选索引从 0 开始，备战槽从 1 开始。
 
 ## 时间轴约定
 
@@ -30,5 +30,8 @@ world.Step([new(Skill: 0), new(Skill: 0, Aim: new(0, 0))]);
 | [守住](protect.json) | 6 秒内连守每次持续时间减半，冷却加 50% 基础值，最多叠三层 |
 | [急速折返](uturn.json) | 沿路径突进，造成伤害后触发换人 |
 | [飞翔](fly.json) | 起飞后可调落点，俯冲开始锁定落点，落地结算 |
+| [快速折返](flipturn.json) | 前方 2 米扇形，命中造成伤害后游击换人 |
+| [接棒](batonpass.json)、[抛下狠话](partingshot.json) | 接棒传递能力阶级和替身，抛下狠话降低对手双攻后换人 |
+| [隐形岩](stealthrock.json)、[撒菱](spikes.json)、[毒菱](toxicspikes.json)、[黏黏网](stickyweb.json) | 自由移动蓄力 0.45 秒，射程 12 米，落点半径 3 米。陷阱记在敌方场地，换入时按队伍结算 |
 
 生成表与精修表共用 [JSON Schema](../schemas/custom-move.schema.json) 中的字段约定。新增动作时还需在 Core 中实现行为并补充对应测试。

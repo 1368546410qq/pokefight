@@ -121,6 +121,23 @@ public sealed partial class BattleWorld
                 }
                 else if (SelectTarget(unit, cast) is { } selected) Strike(slot, selected, cast.Move);
                 break;
+            case "apply_field" when _teams.Length > 0:
+                _teams[1 - slot].Hazards.Add(cast.Move.Id);
+                break;
+            case "apply_status" when cast.Move.Id == "substitute":
+                int cost = unit.MaxHp / 4;
+                if (unit.Hp > cost && unit.SubstituteHp == 0)
+                {
+                    unit.TakeDamage(cost);
+                    unit.SubstituteHp = cost;
+                }
+                break;
+            case "apply_status" when cast.Move.Id == "batonpass":
+                Pivot(slot, cast.Move.Id);
+                break;
+            case "apply_status" when cast.Move.Id is "partingshot" or "defog":
+                if (SelectTarget(unit, cast) is { } foe) Strike(slot, foe, cast.Move);
+                break;
             case "apply_status" when cast.Move.Id == "followme":
                 state.FollowMeTicks = 90;
                 break;

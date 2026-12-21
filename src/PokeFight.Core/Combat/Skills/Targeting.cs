@@ -50,6 +50,10 @@ public sealed partial class BattleWorld
         Position start, double speed)
     {
         public Position Position = start;
+        public void Retarget(PokemonEntity outgoing, PokemonEntity incoming)
+        {
+            if (target == outgoing) target = incoming;
+        }
         public bool Advance(BattleWorld world)
         {
             if (world._units[slot] != source || !world._units.Contains(target) || !target.Reachable(move)) return true;

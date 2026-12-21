@@ -1,0 +1,102 @@
+using Godot;
+using System;
+using System.Linq;
+using PokeFight.Core.Combat;
+using PokeFight.Core.Combat.Movement;
+using PokeFight.Core.Combat.Switching;
+using PokeFight.Core.Formulas;
+
+namespace PokeFight.Client;
+
+public partial class Main
+{
+    private AssetManifest _assets = null!;
+    internal int Mode { get; private set; } = 3;
+    internal int Hover { get; private set; } = -1;
+    private int? _switch, _pivot;
+    internal bool Preview => World.Phase == BattlePhase.TeamPreview;
+    internal bool Choosing => World.Phase == BattlePhase.FaintSwitchPause;
+    private static readonly Key[] Picks = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6];
+    private static readonly Key[] Bench = [Key.F1, Key.F2, Key.F3, Key.F4, Key.F5];
+
+    internal SpriteClip Clip(PokemonEntity u) => _assets.GetSpriteFrames(u.Build.Species.BaseSpecies, u.Build.Species.Id, false, false, AnimState.Idle);
+
+    private void Setup(int count)
+    {
+        Mode = count;
+        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 300, seed: 7);
+        TeamMember Member(string id, string a, string b, string c, string d, string ability = "", string item = "") =>
+            new(new Combatant(_data.Species[id], _data.Natures["hardy"]) { Ability = ability, Item = item }, a, b, c, d);
+        World.BeginPreview([
+            Member("absol","suckerpunch","aurasphere","thunderbolt","earthquake"),
+            Member("scizor","uturn","protect","stealthrock","aurasphere"),
+            Member("greninja","flipturn","aurasphere","spikes","uturn"),
+            Member("galvantula","voltswitch","stickyweb","thunderbolt","protect"),
+            Member("tentacruel","toxicspikes","rapidspin","aurasphere","protect"),
+            Member("charizard","fly","earthquake","defog","aurasphere",item:"heavydutyboots")
+        ], [
+            Member("arcanine","aurasphere","thunderbolt","earthquake","protect","intimidate"),
+            Member("garchomp","earthquake","stealthrock","aurasphere","protect"),
+            Member("pikachu","thunderbolt","voltswitch","aurasphere","protect"),
+            Member("ferrothorn","aurasphere","spikes","earthquake","protect"),
+            Member("gengar","thunderbolt","toxicspikes","aurasphere","protect"),
+            Member("blastoise","aurasphere","rapidspin","earthquake","protect")
+        ], count);
+        World.ConfirmTeam(1, Enumerable.Range(0, count).ToArray());
+        _switch = _pivot = null;
+        Hover = -1;
+    }
+
+    private void Pick(int index)
+    {
+        var order = World.Teams[0].Order.ToList();
+        if (!order.Remove(index) && order.Count < Mode) order.Add(index);
+        World.ConfirmTeam(0, order.ToArray(), false);
+    }
+
+    private void PreviewInput(InputEvent ev)
+    {
+        var picks = World.Teams[0].Order;
+        if (ev is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            int index = Array.IndexOf(Picks, key.Keycode);
+            if (index >= 0) Pick(index);
+            else if (key.Keycode == Key.Tab) Setup(Mode == 3 ? 6 : 3);
+            else if (key.Keycode == Key.Enter) World.ConfirmTeam(0, picks.ToArray());
+            else if (key.Keycode == Key.Backspace && picks.Count > 0) Pick(picks[^1]);
+        }
+        if (ev is InputEventMouseMotion motion) Hover = BattleHud.CardAt(motion.Position);
+        if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            var point = click.Position;
+            int index = BattleHud.CardAt(point);
+            if (index >= 0) Pick(index);
+            else if (BattleHud.Confirm.HasPoint(point)) World.ConfirmTeam(0, picks.ToArray());
+            else if (BattleHud.Three.HasPoint(point) && Mode != 3) Setup(3);
+            else if (BattleHud.Six.HasPoint(point) && Mode != 6) Setup(6);
+        }
+    }
+
+    private void BenchInput(InputEvent ev)
+    {
+        int index = ev switch
+        {
+            InputEventKey { Pressed: true, Echo: false } key => Array.IndexOf(Bench, key.Keycode) + 1,
+            InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse => BattleHud.ReserveAt(mouse.Position),
+            _ => 0
+        };
+        if (index == 0 || !World.Teams[0].Available(index)) return;
+        if (!Choosing && ev is InputEventWithModifiers { CtrlPressed: true })
+            _pivot = World.Teams[0].PivotChoice == index ? 0 : index;
+        else _switch = index;
+    }
+
+    private void SyncFighters()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var unit = World.Units[i];
+            Fighters[i].Bind(_assets, unit);
+        }
+    }
+}

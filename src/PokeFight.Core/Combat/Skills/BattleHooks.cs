@@ -76,6 +76,6 @@ internal sealed class PivotHook : IBattleEventHook
     public int Priority => 0;
     public void OnAfterHit(BattleWorld world, HitEvent hit)
     {
-        if (hit.Move.Id == "uturn" && hit.Damage > 0) world.Pivot(hit.Request.Source);
+        if (hit.Move.Id is "uturn" or "voltswitch" or "flipturn" && hit.Damage > 0) world.Pivot(hit.Request.Source, hit.Move.Id);
     }
 }

@@ -10,9 +10,6 @@ internal partial class BattleHud : Control
 {
     internal Main Game = null!;
     private static readonly Color Ink = new("101c30f2"), Frost = new("d9edec"), Gold = new("ffda65");
-    private static readonly Color[] Types = [new("be94ff"), new("63dafd"), new("ffe163"), new("ffaa64")];
-    private static readonly string[] Moves = ["突袭", "波导弹", "十万伏特", "地震"];
-    private static readonly string[] Labels = ["恶   物理  +1", "格斗   特殊", "电   特殊", "地面   物理"];
     private readonly SystemFont _font = new() { FontNames = ["Microsoft YaHei UI", "Noto Sans CJK SC", "PingFang SC", "Arial"], FontWeight = 650 };
     private readonly float[] _trail = [1, 1];
     private sealed record Effect(string Action, Vector3 From, Vector3 To, string Message, Color Color, float Life)
@@ -27,7 +24,8 @@ internal partial class BattleHud : Control
     {
         Vector3 at = Main.Point(Game.World.Units[e.Slot]) + Vector3.Up;
         var end = new Vector3(e.Point.X * .001f, 1, e.Point.Z * .001f);
-        if (e.Action == "hit")
+        if (e.Action == "switch") _trail[e.Slot] = (float)Game.World.Units[e.Slot].Hp / Game.World.Units[e.Slot].MaxHp;
+        if (e.Action is "hit" or "hazard")
             _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == 0 ? Gold : new("ff8b77"), .8f));
         if (e.Action == "hit" && e.MoveId == "suckerpunch")
             _effects.Add(new("slash", at, end, "", new("cf76ff"), .34f));
@@ -37,7 +35,7 @@ internal partial class BattleHud : Control
             _effects.Add(new("text", at, end, "防反！", new("e9afff"), .95f));
         }
         if (e.Action == "projectile") _effects.Add(new("orb", at, end, "", Main.Sides[e.Slot], .07f));
-        if (e.Action == "apply_damage" && e.MoveId == "thunderbolt")
+        if (e.Action == "apply_damage" && e.MoveId == "thunderbolt" && Game.World.Units[e.Slot].Skills.Cast != null)
         {
             var wheel = Game.World.Units[e.Slot].Skills.Cast!.Wheel;
             var pt = wheel.Along(wheel.Range);
@@ -49,14 +47,14 @@ internal partial class BattleHud : Control
         for (int i = 0; i < 2; i++)
         {
             var unit = Game.World.Units[i];
-            _trail[i] = Mathf.MoveToward(_trail[i], (float)unit.Hp / unit.MaxHp, dt * .27f);
+            _trail[i] = unit.Hp == 0 ? 0 : Mathf.MoveToward(_trail[i], (float)unit.Hp / unit.MaxHp, dt * .27f);
         }
         for (int i = _effects.Count - 1; i >= 0; i--)
         {
             _effects[i].Age += dt;
             if (_effects[i].Age > _effects[i].Life) _effects.RemoveAt(i);
         }
-        QueueRedraw();
+
     }
     private void Box(float x, float y, float w, float h, Color color) => DrawRect(new(x, y, w, h), color);
     private void Text(string text, float x, float y, int size, Color color, bool center = false, bool outline = false)
@@ -91,21 +89,22 @@ internal partial class BattleHud : Control
         Box(x + 6, 25, 402, 3, color);
         int avatar = left ? x + 10 : x + 332;
         Plate(avatar, 34, 72, 68, new("29374b"));
-        DrawTextureRect(Game.Fighters[slot].Portrait, new(avatar + 3, 37, 68, 60), false);
-        string name = left ? "暮羽" : "焰甲";
-        Text(name, start, 59, 22, Colors.White);
-        Text(left ? "P1  /  恶" : "AI  /  火", start + 64, 57, 15, color);
+        Portrait(unit, avatar + 36, 68, 64);
+        Text(SpeciesName(unit), start, 59, 21, Colors.White);
+        var element = Element(unit.Build.Species.Types[0]);
+        Text(element.Name, start + 99, 58, 15, element.Tint);
+        Text(Condition(unit), start + 140, 58, 14, Gold);
         Text($"{unit.Hp} / {unit.MaxHp}", start + 242, 58, 17, Frost, true);
         Bar(start, 70, 298, 14, (float)unit.Hp / unit.MaxHp, unit.Hp < unit.MaxHp * .25f ? Gold : color, _trail[slot]);
         for (int j = 1; j < 10; j++) Box(start + 29.8f * j, 70, 1, 14, new("17253966"));
-        if (unit.Build.Paralyzed) Text("麻痹", start + 138, 58, 14, Gold);
         var point = Screen(Main.Point(unit) + Vector3.Up * 2.18f);
+        if (unit.Hp == 0) return;
         if (unit.Skills.CounterTicks > 0 || unit.Skills.ShieldTicks > 0)
             Text(unit.Skills.CounterTicks > 0 ? "突袭警戒" : "守住", point.X, point.Y - 14, 18, Colors.White, true, true);
         else if (unit.Skills.Cast is { Released: false } cast)
         {
             Bar(point.X - 42, point.Y - 6, 84, 6, (float)cast.Elapsed / cast.ChargeTicks, color);
-            string move = cast.Move.Id switch { "suckerpunch" => "突袭", "earthquake" => "地震", "aurasphere" => "波导弹", "thunderbolt" => "十万伏特", _ => "守住" };
+            string move = MoveName(cast.Move);
             Text(move, point.X, point.Y - 15, 16, Colors.White, true, true);
         }
         else DrawColoredPolygon([point + new Vector2(-8, -8), point + new Vector2(8, -8), point + new Vector2(0, 1)], color);
@@ -116,15 +115,17 @@ internal partial class BattleHud : Control
         for (int j = 0; j < 4; j++)
         {
             int x = 344 + j * 150;
-            var hue = Types[j];
+            var move = hero.Skills.Moves[j];
+            var (type, hue) = Element(move.Base.Type);
+            var category = move.Base.Category switch { "Physical" => "物理", "Special" => "特殊", _ => "变化" };
             var skill = hero.Skills;
             int cd = skill.Cooldown(j);
             Plate(x, 613, 142, 77, skill.Cast?.Slot == j ? hue.Darkened(.6f) : Ink);
             Box(x + 5, 613, 132, 4, hue);
             Plate(x + 10, 629, 36, 40, hue);
             Text("QERF"[j].ToString(), x + 28, 657, 22, Ink, true);
-            Text(Moves[j], x + 55, 646, 19, Colors.White);
-            if (cd == 0) Text(Labels[j], x + 55, 671, 13, hue);
+            Text(MoveName(move), x + 55, 646, 19, Colors.White);
+            if (cd == 0) Text($"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
             if (cd > 0)
             {
                 Plate(x + 6, 623, 44, 54, new("101727ab"));
@@ -139,12 +140,13 @@ internal partial class BattleHud : Control
     public override void _Draw()
     {
         if (Game.Fighters.Length == 0) return;
+        if (Game.Preview) { TeamPreview(); return; }
         foreach (var fx in _effects)
         {
             Vector2 a = Screen(fx.From), b = Screen(fx.To);
             float t = fx.Age / fx.Life;
             var color = fx.Color with { A = 1 - t };
-            if (fx.Action == "text") Text(fx.Message, b.X + (fx.Message == "防反！" ? -28 : 23), Mathf.Max(137, b.Y - 96 - t * 53), 27, color, true, true);
+            if (fx.Action == "text") Text(fx.Message, b.X + (fx.Message == "防反！" ? -28 : 23), Mathf.Max(160, b.Y - 96 - t * 53), 27, color, true, true);
             if (fx.Action == "orb")
             {
                 DrawCircle(b, 19, color with { A = .25f });
@@ -174,21 +176,21 @@ internal partial class BattleHud : Control
                 }
             }
         }
-        Status(0); Status(1); Skills();
+        Status(0); Status(1); Skills(); TeamBar();
         Plate(556, 24, 168, 72, Ink);
         Text(Game.Field.Night ? "风铃溪   ·   夜" : "风铃溪   ·   昼", 640, 49, 15, Gold, true);
-        long seconds = Game.World.Tick / 60;
+        long seconds = Game.World.ActiveTicks / 60;
         Text($"{seconds / 60:00}:{seconds % 60:00}", 640, 83, 27, Colors.White, true);
         Text("WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
         Text("Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
         Text("鼠标瞄准    按住蓄力 · 松开发射", 986, 652, 16, Colors.White, outline: true);
         Text("N  昼夜      V  景深      Esc  暂停", 986, 680, 16, Colors.White, outline: true);
-        if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS", 640, 126, 16, Frost, true, true);
+        if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 640, 126, 16, Frost, true, true);
         if (Game.Frozen || Game.Finished)
         {
             Box(0, 0, 1280, 720, new("09152a88"));
             Plate(420, 285, 440, 150, Ink);
-            Text(Game.Finished ? Game.World.Units[0].Hp > 0 ? "对战胜利" : "对战失利" : "暂停中", 640, 353, 38, Gold, true);
+            Text(Game.Finished ? Game.World.Winner switch { 0 => "对战胜利", 1 => "对战失利", _ => "平局" } : "暂停中", 640, 353, 38, Gold, true);
             Text(Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
         }
     }

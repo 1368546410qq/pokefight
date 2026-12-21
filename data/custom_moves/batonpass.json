@@ -1,0 +1,5 @@
+{
+  "$schema": "../schemas/custom-move.schema.json",
+  "id": "batonpass",
+  "archetype": "pivot_switch"
+}
