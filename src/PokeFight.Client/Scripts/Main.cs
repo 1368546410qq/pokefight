@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Godot;
+using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Combat;
 using PokeFight.Core.Data;
 
@@ -13,7 +14,7 @@ public partial class Main : Node3D
     internal BattleWorld World { get; private set; } = null!;
     internal FighterView[] Fighters { get; private set; } = [];
     internal Camera3D Lens { get; private set; } = null!;
-    internal Meadow Field { get; private set; } = null!;
+    internal ArenaStage Field { get; private set; } = null!;
     internal bool Finished => World.Phase == BattlePhase.Finished;
     internal bool Frozen { get; private set; }
     internal bool Stats;
@@ -26,6 +27,7 @@ public partial class Main : Node3D
     private readonly Vector3[] _wavePoints = new Vector3[4];
     private readonly float[] _waveAges = [2, 2, 2, 2];
     private readonly OmniLight3D[] _orbs = new OmniLight3D[4];
+    private VenueCheck? _venueCheck;
     private ArenaCheck? _check;
     private TeamCheck? _teamCheck;
     private ItemCheck? _itemCheck;
@@ -41,11 +43,18 @@ public partial class Main : Node3D
         string? pack = OS.GetEnvironment("POKEFIGHT_ASSET_DIR");
         _assets = new AssetManifest(string.IsNullOrWhiteSpace(pack) ? Path.Combine(repo, "external_assets") : pack, _data);
         Lens = GetNode<Camera3D>("BattleCamera");
-        Field = new Meadow(this, Lens);
+        Field = new ArenaStage(this, Lens);
         for (int i = 0; i < 4; i++)
         {
             _waves[i] = new(this);
             _orbs[i] = new OmniLight3D { LightColor = Sides[i & 1], OmniRange = 2.6f, LightEnergy = 2, Visible = false };
+            _orbs[i].AddChild(new MeshInstance3D
+            {
+                Layers = 2,
+                Mesh = new SphereMesh { Radius = .16f, Height = .32f, RadialSegments = 8, Rings = 4 },
+                MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = Sides[i & 1] * 2 },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            });
             AddChild(_orbs[i]);
         }
         _hud = new BattleHud { Game = this };
@@ -63,6 +72,7 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--gimmick-test")) _gimmickCheck = new GimmickCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--power-test")) _powerCheck = new PowerCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--doubles-test")) _doublesCheck = new(this);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--venue-test")) _venueCheck = new(this);
         InitLobby();
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
@@ -108,7 +118,7 @@ public partial class Main : Node3D
         {
             switch (key.Keycode)
             {
-                case Key.N: Field.Night = !Field.Night; return;
+                case Key.N: Field.Time = _offlineTime = Field.Night ? DayPhase.Noon : DayPhase.Night; return;
                 case Key.V: Field.Focus = !Field.Focus; return;
                 case Key.F8: Stats = !Stats; return;
                 case Key.Escape: Frozen = !Frozen; ResetItemInput(); _controls = new(); return;
@@ -125,6 +135,7 @@ public partial class Main : Node3D
     {
         if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
         if (_page != null || Online) { NetworkTick(); return; }
+        if (_venueCheck != null) { _venueCheck.Step(delta); return; }
         if (_doublesCheck != null) { _doublesCheck.Step(delta); return; }
         if (_powerCheck != null) { _powerCheck.Step(delta); return; }
         if (_gimmickCheck != null) { _gimmickCheck.Step(delta); return; }
@@ -207,10 +218,11 @@ public partial class Main : Node3D
         for (int i = 0; i < World.Units.Count; i++)
         {
             if (World.Doubles && World.Units[i].Hp == 0) { Fighters[i].Hide(); continue; }
-            Fighters[i].Update(World.Units[i], Rival(i), World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i & 1), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging, i);
+            Fighters[i].Update(World.Units[i], Rival(i), World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i & 1), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging, i, World);
         }
         _hud.QueueRedraw();
         _check?.Rendered();
         _environmentCheck?.Rendered();
+        _venueCheck?.Rendered();
     }
 }

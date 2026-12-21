@@ -43,8 +43,8 @@ internal partial class BattleHud : Control
         if (e.Action == "apply_damage" && e.MoveId == "thunderbolt" && Game.World.Units[e.Slot].Skills.Cast != null)
         {
             var wheel = Game.World.Units[e.Slot].Skills.Cast!.Wheel;
-            var pt = wheel.Along(wheel.Range);
-            _effects.Add(new("bolt", at, new(pt.X * .001f, 1, pt.Z * .001f), "", Gold, .18f));
+            var pt = wheel.Along(Game.World.ClearRange(wheel));
+            _effects.Add(new("bolt", at, new(pt.X * .001f, at.Y, pt.Z * .001f), "", Gold, .18f));
         }
     }
     public void Update(float dt)
@@ -259,7 +259,7 @@ internal partial class BattleHud : Control
         if (Game.World.Doubles) DoublesStatus(); else { Status(0); Status(1); }
         Skills(); TeamBar(); FieldStatus();
         Plate(556, 24, 168, 72, Ink);
-        Text(Game.Field.Night ? "风铃溪   ·   夜" : "风铃溪   ·   昼", 640, 49, 15, Gold, true);
+        Text(Game.Field.Name + "  ·  " + Game.Field.PhaseLabel, 640, 49, 15, Gold, true);
         long seconds = Game.World.ActiveTicks / 60;
         Text($"{seconds / 60:00}:{seconds % 60:00}", 640, 83, 27, Colors.White, true);
         Text(Game.Watching ? "WASD  平移    滚轮  缩放" : "WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);

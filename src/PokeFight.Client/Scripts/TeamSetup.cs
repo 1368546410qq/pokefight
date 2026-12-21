@@ -16,6 +16,8 @@ internal static class SpriteForms
 
 public partial class Main
 {
+    private ArenaId _offlineMap = ArenaId.Creek;
+    private DayPhase _offlineTime;
     internal bool ClimateTeam { get; private set; }
     private AssetManifest _assets = null!;
     internal int Mode { get; private set; } = 3;
@@ -36,10 +38,10 @@ public partial class Main
     {
         ResetItemInput();
         Mode = count;
-        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 300, seed: 7, trainerItemsEnabled: BagEnabled, gimmicks: FreeBattle ? GimmickRuleSet.FreeForAll : null);
+        World = new BattleWorld(_data, ArenaMaps.Get(_offlineMap), durabilityPercent: 300, seed: 7, trainerItemsEnabled: BagEnabled, gimmicks: FreeBattle ? GimmickRuleSet.FreeForAll : null);
         TeamMember Member(string id, string a, string b, string c, string d, string ability = "", string item = "") =>
             new(new Combatant(_data.Species[id], _data.Natures["hardy"]) { Ability = ability, Item = item, Gigantamax = id == "charizard" && GmaxCharizard }, a, b, c, d);
-        Field.Climate.Bind(World);
+        Field.Bind(World, _offlineMap, _offlineTime);
         TeamMember[] players = ClimateTeam ? [
             Member("absol","trickroom","psychicterrain","suckerpunch","willowisp","pressure"),
             Member("scizor","sandstorm","reflect","tailwind","uturn","swarm"),
@@ -103,6 +105,19 @@ public partial class Main
     private void PreviewInput(InputEvent ev)
     {
         if (PreviewItems(ev)) return;
+        if (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.A or Key.N } ||
+            ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse &&
+            (BattleHud.MapButton.HasPoint(mouse.Position) || BattleHud.TimeButton.HasPoint(mouse.Position)))
+        {
+            bool map = ev is InputEventKey k ? k.Keycode == Key.A : BattleHud.MapButton.HasPoint(((InputEventMouseButton)ev).Position);
+            if (map) _offlineMap = (ArenaId)(((int)_offlineMap + 1) % ArenaStage.Names.Length);
+            else _offlineTime = (DayPhase)(((int)_offlineTime + 1) % ArenaStage.Times.Length);
+            var order = World.Teams[0].Order.ToArray();
+            Setup(Mode, World.PauseTicks);
+            World.ConfirmTeam(0, order, false);
+            Field.Update(Point(World.Teams[0].Roster[0]), Point(World.Teams[1].Roster[0]), 0, true);
+            return;
+        }
         if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.Middle } change)
         {
             int card = BattleHud.CardAt(change.Position);

@@ -1,10 +1,37 @@
-# 风铃溪 · 单打与双打
+# PokeFight · 单打与双打
 
 从仓库根目录运行下列命令。将 `godot` 换成本机 Godot 4.8 .NET 的可执行文件路径。也可以在 Godot 中导入此目录的 `project.godot` 后按 F5。运行时从仓库根目录的 `data/` 加载数据，请保留目录结构。
 
 ```powershell
 dotnet build PokeFight.sln
 godot --path src/PokeFight.Client
+```
+
+## 竞技场和昼夜
+
+单机选队页按 **A** 切换地图，按 **N** 选择时段，也可以点击标题右侧两个按钮。切图会保留出战顺序和选队倒计时。开战后单机按 **N** 在深夜与正午间平滑切换，按 **V** 切换景深。按 **L** 进入联机大厅，房主在「私人房间」右侧选择地图，下方选择时段。所有参赛者使用房主的设置。快速匹配固定在正午的联盟道馆。
+
+| 地图 | 对战地形与视觉 |
+| --- | --- |
+| 联盟道馆 | 开阔镜面球场，青红两队灯带和观众席 |
+| 风铃溪 | 浅溪与木桥均可通行，树桩和岩石可跳上，入夜点亮桥灯和萤火虫 |
+| 熔岩洞窟 | 高低石台、发光裂隙和余烬，低台可挡移动，直线光束可从上方通过 |
+| 极光冰湖 | 镜面冰面，晴天可见飘雪，实际天气由战斗规则决定 |
+| 沙漠遗迹 | 对称的断墙掩体、砂岩柱和沙丘，黄昏有长阴影 |
+| 海滨浮台 | 海面环绕木栈桥，水面和平台均可通行 |
+
+昼夜可固定为黎明、正午、黄昏、深夜。选择「循环」后，从黎明开始，每 30 秒到达下一阶段，120 秒一轮。按有效战斗帧计时，暂停时停止，录像快进时同步加速。旧录像缺少地图字段时使用开阔的联盟道馆，保留原昼夜设置。
+
+地图使用相同的 20 × 20 米边界。[掩体坐标](../../data/arenas/layouts.json) 以毫米为单位，构建时嵌入 Core。修改后须重新构建服务端和客户端。直线攻击按离脚下 0.8 米的中心射线裁切，十万伏特的指示条和放电路径也会缩短。波导弹保留追踪，地震保留范围判定。跳上石台可从高处攻击。地表的熔岩、冰纹、水流和环境飘雪只影响画面。
+
+### 六图验收
+
+在仓库根目录完成构建后运行下列命令。第一条按选队实际输入切图，以双打验证画面、雨天切换及完整昼夜周期，截图保存为 Godot 用户数据目录下的 `venue-*.png`。后两条在 Vulkan 窗口下按实时时间测量，分别测常规和雨天，每图至少预热 60 帧，雨天另等到降雨过渡完成，再采样 240 帧。平均帧率须达到 60 FPS，帧间隔 p95 须在 16.67 毫秒内。
+
+```powershell
+godot --path src/PokeFight.Client --fixed-fps 60 --quit-after 1080 -- --venue-test --capture
+godot --path src/PokeFight.Client --disable-vsync --quit-after 16000 -- --venue-test --benchmark
+godot --path src/PokeFight.Client --disable-vsync --quit-after 16000 -- --venue-test --benchmark --rain
 ```
 
 ## 双打上手
@@ -47,7 +74,7 @@ dotnet run --project src/PokeFight.Server --no-launch-profile -- --urls http://1
 ```
 
 1. 在「编辑队伍」选中一个队伍栏位，通过英文名或图鉴编号检索物种。修改特性、携带物、性格、太晶属性、1–4 招和 IV / EV 后，先点「应用并保存成员」再切换。也可以全选右侧文本、粘贴六人 Showdown 英文队伍并点「导入文本」。复制按钮导出已保存的整队。保存在本机 `user://team.txt`，导入失败不会覆盖原队。
-2. 选择单打 6 选 3、单打 6 选 6、单人双打或四人 2v2，配置自己的三个训练家道具。快速匹配按赛制分池，采用白天、无天气、普通场地、3 倍耐久、允许背包。私人房主先配置规则再创建房间，其余玩家输入六位码加入。天气和场地是开局环境，受战斗特性、技能和时限影响。
+2. 选择单打 6 选 3、单打 6 选 6、单人双打或四人 2v2，配置自己的三个训练家道具。快速匹配按赛制分池，采用联盟道馆、正午、无天气、普通场地、3 倍耐久、允许背包。私人房主先配置规则再创建房间，其余玩家输入六位码加入。天气和场地是开局环境，受战斗特性、技能和时限影响。
 3. 45 秒内按 1–6 或点选成员，第一位首发，重复点选撤销，Enter 锁定。超时按原队顺序补齐。预览期间公布对方候选物种和就绪状态，四人房另显示队友的三只候选。对战操作同单机，己方状态栏始终在左上方，场上圆环颜色与状态栏对应。M 静音，Esc 离开并关闭房间，结算后 Enter 返回大厅。
 
 联机统一 50 级，导入的等级仅用于文本往返。个体值、努力值与性格参与计算。太晶属性开局尚未生效，战斗中手动激活。对应的超级石、属性纯晶与匹配物种的专属纯晶排在携带物列表前面。对可超极巨化的成员勾选「超极巨」，或在 Showdown 文本中加一行 `Gigantamax: Yes`。请选基础形态与普通配招，直接导入 Mega、超极巨、无极巨化形态或变身专用招式会被拒绝。编辑器根据当前图鉴、学习面和特性列表校验，未实现完整的历代赛事合法性规则。可选条目中部分特性和携带物尚无专属效果。导入会忽略亲密度、球种、极巨等级等附加字段。
@@ -75,6 +102,7 @@ dotnet run --project src/PokeFight.Server --no-launch-profile -- --urls http://1
 
 ```powershell
 ./src/PokeFight.Tests/OnlineSmoke.ps1 -Godot $godotPath -Graphics
+./src/PokeFight.Tests/OnlineSmoke.ps1 -Godot $godotPath -Map Ruins
 ./src/PokeFight.Tests/OnlineSmoke.ps1 -Godot $godotPath -Quick
 ./src/PokeFight.Tests/OnlineSmoke.ps1 -Godot $godotPath -Impaired -Graphics
 ./src/PokeFight.Tests/OnlineSmoke.ps1 -Godot $godotPath -Doubles
@@ -84,7 +112,7 @@ dotnet run --project src/PokeFight.Server --no-launch-profile -- --urls http://1
 
 `-Doubles` 启动两客户端单人双打，`-Four` 启动真 2v2 四客户端，两者都用私人房并核验每端的完赛录像。单机 `--doubles-test` 用键盘事件验证选队、帮手、地震跳躲、切控、姿态、广域防守和换人。输出 `DOUBLES PASS` 表示通过，截图保存在 `user://doubles-*.png`。
 
-默认是私人房 6 选 3，带 `-Quick` 时为 6 选 6 快速匹配。将 `$godotPath` 设为 Godot 4.8 (.NET) 控制台版可执行文件路径。去掉 `-Graphics` 即使用无界面客户端。
+私人房脚本可用 `-Map` 指定 `League`、`Creek`、`Caldera`、`Glacier`、`Ruins` 或 `Harbor`。默认是私人房 6 选 3，带 `-Quick` 时为 6 选 6 快速匹配。将 `$godotPath` 设为 Godot 4.8 (.NET) 控制台版可执行文件路径。去掉 `-Graphics` 即使用无界面客户端。
 
 `-Impaired` 需要 PATH 中可用的 `python`（Python 3），使用独立的私人房间场景，不能与 `-Quick` 合用。回环中继对每个客户端的上下行 UDP 各增加 30 毫秒延迟，每 100 包固定丢 1 包。实际 RTT 还包含进程调度和轮询时间。脚本使用大乱斗规则，验证房主 Mega 进化、客方太晶化、移动、预测与确认闪避、用 Z 招式触发突袭防反、补位后的极巨化和沙暴结算，检查连续移动阶段每渲染帧位移不超过 0.65 米、停步后显示与权威位置的误差不超过 0.10 米，并从双方录像各自播至终局。日志、录像和截图仅保存在输出的临时目录。
 

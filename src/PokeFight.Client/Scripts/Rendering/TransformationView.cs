@@ -78,7 +78,7 @@ internal sealed class TransformationView
     }
     public void Hide() { _started = -2; _column.Hide(); _crown.Hide(); _aura.Hide(); _shine.LightEnergy = 0; }
     public void Start(bool mega, float time) { _started = time; _mega = mega; _burst.SetShaderParameter("mega", mega); }
-    public void Update(PokemonEntity u, ShaderMaterial sprite, Vector3 p, float height, float time)
+    public void Update(PokemonEntity u, ShaderMaterial sprite, Vector3 p, float height, float time, Vector3 footing)
     {
         string? type = u.Build.TeraType;
         if (_type != type)
@@ -105,7 +105,7 @@ internal sealed class TransformationView
             _burst.SetShaderParameter("phase", age / 1.15f);
         }
         float pulse = Mathf.Sin(time * 5);
-        if (u.IsMega) _aura.Show(p, 1.19f + .08f * pulse, new("e789ff"), 3); else _aura.Hide();
+        if (u.IsMega) _aura.Show(footing, 1.19f + .08f * pulse, new("e789ff"), 3); else _aura.Hide();
         _shine.LightColor = type != null ? _gem.AlbedoColor : new("bb80ff");
         _shine.Position = p + new Vector3(0, 1.55f, .65f);
         _shine.LightEnergy = (_column.Visible ? (_mega ? 1.6f : 1.3f) * Mathf.Sin(Mathf.Pi * age / 1.15f) : 0) + (type != null || u.IsMega ? .7f + .22f * pulse : 0);

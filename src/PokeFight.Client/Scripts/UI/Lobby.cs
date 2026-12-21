@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
+using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Combat;
 using PokeFight.Core.Formulas;
 using PokeFight.Core.Net;
@@ -163,13 +164,14 @@ public partial class Main
         string SoundLabel() => _muted ? "开启声音" : "静音";
         mute = ActionButton(SoundLabel(), 1092, 358, 111, () => { ToggleSound(); mute!.Text = SoundLabel(); }, false, 36);
         SelectBox(["允许背包", "禁用背包"], _rules.Items ? 0 : 1, 621, 407, 180, i => _rules = _rules with { Items = i == 0 });
-        SelectBox(["白天", "夜晚"], _rules.Night ? 1 : 0, 815, 407, 150, i => _rules = _rules with { Night = i == 1 });
+        SelectBox(ArenaStage.Times, (int)_rules.Lighting, 815, 407, 150, i => _rules = _rules with { Night = i == 1, Time = i == 1 ? DayPhase.Noon : (DayPhase)i });
         SelectBox(Enumerable.Range(1, 5).Select(i => $"耐久  × {i}"), _rules.Durability / 100 - 1, 980, 407, 223, i => _rules = _rules with { Durability = (i + 1) * 100 });
         SelectBox(Skies, (int)_rules.Weather, 621, 465, 180, i => _rules = _rules with { Weather = (Weather)i });
         SelectBox(Grounds, (int)_rules.Terrain, 815, 465, 150, i => _rules = _rules with { Terrain = (Terrain)i });
-        ActionButton("创建私人房间", 980, 462, 223, () => ConnectRoom("create"), true);
         Caption("我的训练家背包    /    Z · X · C", 621, 528, 310);
         SelectBox(ModeLabels, Array.IndexOf(Modes, _rules.Gimmicks), 980, 520, 223, i => _rules = _rules with { Gimmicks = Modes[i] });
+        SelectBox(ArenaStage.Names, (int)_rules.Map, 815, 357, 245, i => _rules = _rules with { Map = (ArenaId)i });
+        ActionButton("创建私人房间", 980, 462, 223, () => ConnectRoom("create"), true);
         for (int i = 0; i < 3; i++)
         {
             int slot = i;
@@ -177,7 +179,7 @@ public partial class Main
             for (int index = 1; index < Pool.Length; index++)
                 if (TrainerIcon(Pool[index]) is { } icon) bag.SetItemIcon(index, icon);
         }
-        Caption(message == "" ? "快速匹配按赛制分池。四人房前两位同队，每人从队伍前三只里选两只。加入时采用房主规则。" : message, 55, 668, 1170, 16, message == "" ? Soft : Yellow);
+        Caption(message == "" ? "快速匹配采用标准道馆，按赛制分池。四人房前两位同队，每人从队伍前三只里选两只。加入时采用房主规则。" : message, 55, 668, 1170, 16, message == "" ? Soft : Yellow);
         GD.Print($"Lobby · icon={_assets.ImageFor("icons", "absol") != null} held={_assets.ImageFor("items", "lifeorb") != null} music={_music.Stream != null}");
     }
 
@@ -193,7 +195,7 @@ public partial class Main
             Gimmick.Dynamax => "仅极巨化",
             _ => rules.MaxGimmicksPerPlayer switch { 1 => "四选一", 4 => "大乱斗", _ => "四选二" }
         };
-        return $"{(r.FourPlayers ? "2v2" : r.Count == 4 ? "单人双打" : "单打")} 6 选 {r.Count}  /  {(r.Items ? "允许背包" : "禁用背包")}  /  {(r.Night ? "夜晚" : "白天")}  /  {Skies[(int)r.Weather]}  /  {Grounds[(int)r.Terrain]}  /  耐久 ×{r.Durability / 100}  /  {label}";
+        return $"{(r.FourPlayers ? "2v2" : r.Count == 4 ? "单人双打" : "单打")} 6选{r.Count}  ·  {ArenaStage.Names[(int)r.Map]}  ·  {ArenaStage.Times[(int)r.Lighting]}  ·  {Skies[(int)r.Weather]}  ·  {Grounds[(int)r.Terrain]}  ·  {(r.Items ? "背包" : "禁背包")}  ·  耐久×{r.Durability / 100}  ·  {label}";
     }
     private void Waiting(Notice notice)
     {

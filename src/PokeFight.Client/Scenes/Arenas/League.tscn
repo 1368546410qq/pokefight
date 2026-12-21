@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[sub_resource type="PlaneMesh" id="Field"]
+size = Vector2(100, 100)
+
+[node name="League" type="Node3D"]
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Field")
+
+[node name="Spot1" type="OmniLight3D" parent="."]
+position = Vector3(-7, 1, -6)
+light_color = Color(0.15, 0.88, 1, 1)
+omni_range = 3.8
+
+[node name="Spot2" type="OmniLight3D" parent="."]
+position = Vector3(7, 1, -6)
+light_color = Color(1, 0.25, 0.13, 1)
+omni_range = 3.8
+
+[node name="Spot3" type="OmniLight3D" parent="."]
+position = Vector3(-7, 1, 6)
+light_color = Color(0.15, 0.88, 1, 1)
+omni_range = 3.8
+
+[node name="Spot4" type="OmniLight3D" parent="."]
+position = Vector3(7, 1, 6)
+light_color = Color(1, 0.25, 0.13, 1)
+omni_range = 3.8

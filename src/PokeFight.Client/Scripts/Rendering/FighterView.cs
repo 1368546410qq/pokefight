@@ -10,7 +10,7 @@ namespace PokeFight.Client;
 
 internal sealed class FighterView
 {
-    private readonly MeshInstance3D _body;
+    private readonly MeshInstance3D _body, _reflection;
     private readonly ShaderMaterial _material;
     private readonly OmniLight3D _light;
     private readonly Decal _marker, _wheel, _shadow, _guard, _wind;
@@ -26,7 +26,7 @@ internal sealed class FighterView
     public void Hide()
     {
         Transformation.Hide(); PowerView.Hide();
-        _body.Visible = false;
+        _body.Visible = _reflection.Visible = false;
         _light.LightEnergy = 0;
         _marker.Hide(); _wheel.Hide(); _shadow.Hide(); _guard.Hide(); _wind.Hide();
     }
@@ -60,6 +60,16 @@ internal sealed class FighterView
             CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided
         };
         root.AddChild(_body);
+        // Upright proxy keeps a tilted camera-facing sprite from going edge-on below the plane.
+        _reflection = new MeshInstance3D
+        {
+            Visible = false,
+            Layers = 2,
+            Mesh = _body.Mesh,
+            MaterialOverride = _material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        };
+        root.AddChild(_reflection);
         _light = new OmniLight3D { OmniRange = 4.2f, LightEnergy = 0 };
         root.AddChild(_light);
         _shadow = new(root);
@@ -69,7 +79,7 @@ internal sealed class FighterView
         _wheel = new(root);
     }
 
-    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side, Vector3 p, bool predictedDodge, int slot)
+    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side, Vector3 p, bool predictedDodge, int slot, BattleWorld world)
     {
         _body.Visible = true;
         var cast = unit.Skills.Cast;
@@ -95,8 +105,12 @@ internal sealed class FighterView
         h *= scale * (1 - .78f * red);
         _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
         _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
-        PowerView.Update(unit, p, time);
-        Transformation.Update(unit, _material, p, h, time);
+        _reflection.Visible = true;
+        _reflection.Scale = new(_body.Scale.X, h * 1.22f, 1);
+        _reflection.Position = p + Vector3.Up * (h * .61f + .07f + bob);
+        var footing = p with { Y = world.GroundHeight(unit) * .001f };
+        PowerView.Update(unit, p, time, footing);
+        Transformation.Update(unit, _material, p, h, time, footing);
         _material.SetShaderParameter("facing", (rival.Position.X >= unit.Position.X ? 1f : -1f) * (clip.External ? -1 : 1));
         _material.SetShaderParameter("flash_white", Flash);
         Color status = unit.Build.Status switch
@@ -109,12 +123,12 @@ internal sealed class FighterView
             _ => Colors.White
         };
         _material.SetShaderParameter("status_tint", status.Lerp(new Color("ff3737"), red));
-        if (side.WideGuard + side.QuickGuard > 0) _guard.Show(p, 1.68f, side.WideGuard > 0 ? new("54ebff") : new("ffcb66"), 3);
-        else if (unit.HelpingTicks > 0 || unit.Skills.FollowMeTicks > 0) _guard.Show(p, 1.3f + .1f * Mathf.Sin(time * 7), unit.HelpingTicks > 0 ? new("ffe273") : new("ff86de"), 4);
+        if (side.WideGuard + side.QuickGuard > 0) _guard.Show(footing, 1.68f, side.WideGuard > 0 ? new("54ebff") : new("ffcb66"), 3);
+        else if (unit.HelpingTicks > 0 || unit.Skills.FollowMeTicks > 0) _guard.Show(footing, 1.3f + .1f * Mathf.Sin(time * 7), unit.HelpingTicks > 0 ? new("ffe273") : new("ff86de"), 4);
         else if (side.AuroraVeil + side.LightScreen + side.Reflect > 0)
-            _guard.Show(p, 1.42f + .05f * Mathf.Sin(time * 3), side.AuroraVeil > 0 ? new("7cffe0") : side.Reflect > 0 ? new("ffab8a") : new("a2caff"), 3);
+            _guard.Show(footing, 1.42f + .05f * Mathf.Sin(time * 3), side.AuroraVeil > 0 ? new("7cffe0") : side.Reflect > 0 ? new("ffab8a") : new("a2caff"), 3);
         else _guard.Hide();
-        if (side.Tailwind > 0) _wind.Show(p, 1.7f, new("9bffec"), 6, progress: time);
+        if (side.Tailwind > 0) _wind.Show(footing, 1.7f, new("9bffec"), 6, progress: time);
         else _wind.Hide();
         var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable || predictedDodge ? Colors.White : _color;
         bool channeling = team.Bag.Remaining > 0 && team.Bag.User == slot;
@@ -122,8 +136,8 @@ internal sealed class FighterView
         _light.Position = p + new Vector3(0, 1.25f, .45f);
         _light.LightColor = tint.Lerp(Colors.Red, red);
         _light.LightEnergy = red * 4 + Power * 3 + (channeling ? 2f : 0f) + (counter || guard ? 1.7f : 0);
-        _shadow.Show(p, .91f * scale, new("111635"), 5);
-        _marker.Show(p, channeling ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f * scale, tint, 3);
+        _shadow.Show(footing, .91f * scale, new("111635"), 5);
+        _marker.Show(footing, channeling ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f * scale, tint, 3);
         _wheel.Hide();
         if (cast == null || counter || guard || cast.Released && !(unit.Skills.HighAir || cast.Move.Id == "thunder")) return;
         var wheel = cast.Wheel;
@@ -132,7 +146,7 @@ internal sealed class FighterView
             (float)(wheel.Shape.Radius * unit.Build.Stages.AimScaleAgainst(rival.Build.Stages));
         if (wheel.Shape.Mode == "self_ring") radius = Mathf.Min(radius, (float)wheel.Range / 1000);
         _wheel.Show(new(wheel.Center.X * .001f, 0, wheel.Center.Z * .001f), radius, _color, mode,
-            (float)wheel.Range / 1000, -Mathf.Atan2((float)wheel.Z, (float)wheel.X), Mathf.Min(1, (float)cast.Elapsed / cast.ChargeTicks));
+            (float)world.ClearRange(wheel) / 1000, -Mathf.Atan2((float)wheel.Z, (float)wheel.X), Mathf.Min(1, (float)cast.Elapsed / cast.ChargeTicks));
     }
 
     internal sealed class Decal
@@ -155,7 +169,7 @@ internal sealed class FighterView
         {
             _plane.Visible = true;
             float extent = 2 * Mathf.Max(radius, range) + .025f;
-            _plane.Position = new(at.X, .17f, at.Z);
+            _plane.Position = new(at.X, .17f + at.Y, at.Z);
             _plane.Rotation = new(0, angle, 0);
             _plane.Scale = new(extent, 1, extent);
             _shader.SetShaderParameter("extent", extent);

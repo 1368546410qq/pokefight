@@ -5,11 +5,22 @@ namespace PokeFight.Core.Combat;
 
 public sealed partial class BattleWorld
 {
+    public double ClearRange(CastWheel wheel) => wheel.Shape.Mode == "line_skillshot"
+        ? _arena.ClearRange(wheel.Origin, wheel.X, wheel.Z, wheel.Range) : wheel.Range;
+
+    private bool BehindCover(PokemonEntity source, PokemonEntity other, MoveTimeline cast)
+    {
+        var wheel = cast.Wheel;
+        if (wheel.Shape.Mode != "line_skillshot") return false;
+        double clear = ClearRange(wheel);
+        return clear < wheel.Range && wheel.Forward(ContactPoint(source, other, cast)) >= clear;
+    }
+
     private IEnumerable<PokemonEntity> Candidates(PokemonEntity source, MoveTimeline cast)
     {
         foreach (var other in _units)
             if (source != other && (source.Team != other.Team || cast.Move.Realtime.Doubles.FriendlyFire) &&
-                ContactAllowed(source, other, cast) && cast.Wheel.Contains(ContactPoint(source, other, cast),
+                ContactAllowed(source, other, cast) && !BehindCover(source, other, cast) && cast.Wheel.Contains(ContactPoint(source, other, cast),
                     source.Build.Stages.AimScaleAgainst(other.Build.Stages), ExtraRadius(source, other, cast))) yield return other;
     }
 
@@ -41,7 +52,7 @@ public sealed partial class BattleWorld
             var rod = _units.Where(u => u != source && u.Build.Ability == (move.Base.Type == "Electric" ? "lightningrod" : "stormdrain") && u.Reachable(move) &&
                 CastWheel.Distance(source.Position, u.Position) <= Math.Min(10000, wheel.Range))
                 .MinBy(u => CastWheel.Distance(source.Position, u.Position));
-            if (rod != null) return rod;
+            if (rod != null) return BehindCover(source, rod, cast) ? null : rod;
         }
         if (move.Id == "thunder" && wheel.Shape.AutoLock && cast.Released && cast.Elapsed > cast.ChargeTicks)
             return cast.LockedTarget;

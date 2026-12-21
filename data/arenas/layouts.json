@@ -1,0 +1,23 @@
+{
+  "League": [],
+  "Creek": [
+    { "MinX": -2800, "MaxX": -1600, "MinZ": 2050, "MaxZ": 3150, "Height": 920 },
+    { "MinX": 1600, "MaxX": 2800, "MinZ": -3150, "MaxZ": -2050, "Height": 920 },
+    { "MinX": -7000, "MaxX": -5500, "MinZ": -2700, "MaxZ": -1500, "Height": 960 },
+    { "MinX": 5500, "MaxX": 7000, "MinZ": 1500, "MaxZ": 2700, "Height": 960 }
+  ],
+  "Caldera": [
+    { "MinX": -2300, "MaxX": 400, "MinZ": -4300, "MaxZ": -2500, "Height": 720 },
+    { "MinX": -400, "MaxX": 2300, "MinZ": 2500, "MaxZ": 4300, "Height": 720 },
+    { "MinX": -8100, "MaxX": -6050, "MinZ": 1150, "MaxZ": 3500, "Height": 1220 },
+    { "MinX": 6050, "MaxX": 8100, "MinZ": -3500, "MaxZ": -1150, "Height": 1220 }
+  ],
+  "Glacier": [],
+  "Ruins": [
+    { "MinX": -3700, "MaxX": -1500, "MinZ": -3700, "MaxZ": -2800, "Height": 1150 },
+    { "MinX": 1500, "MaxX": 3700, "MinZ": 2800, "MaxZ": 3700, "Height": 1150 },
+    { "MinX": -6800, "MaxX": -5750, "MinZ": 1000, "MaxZ": 3500, "Height": 940 },
+    { "MinX": 5750, "MaxX": 6800, "MinZ": -3500, "MaxZ": -1000, "Height": 940 }
+  ],
+  "Harbor": []
+}

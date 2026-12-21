@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[sub_resource type="PlaneMesh" id="Field"]
+size = Vector2(100, 100)
+
+[node name="Glacier" type="Node3D"]
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Field")
+
+[node name="Crystal1" type="OmniLight3D" parent="."]
+position = Vector3(-6, 1, -5)
+light_color = Color(0.23, 0.9, 1, 1)
+omni_range = 3.8
+
+[node name="Crystal2" type="OmniLight3D" parent="."]
+position = Vector3(6, 1, -5)
+light_color = Color(0.23, 0.9, 1, 1)
+omni_range = 3.8
+
+[node name="Crystal3" type="OmniLight3D" parent="."]
+position = Vector3(-6, 1, 5)
+light_color = Color(0.23, 0.9, 1, 1)
+omni_range = 3.8
+
+[node name="Crystal4" type="OmniLight3D" parent="."]
+position = Vector3(6, 1, 5)
+light_color = Color(0.23, 0.9, 1, 1)
+omni_range = 3.8

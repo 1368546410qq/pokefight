@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Godot;
+using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Combat;
 using PokeFight.Core.Net;
 using PokeFight.Core.Formulas;
@@ -21,7 +22,7 @@ public partial class Main
     private float _largestStep;
     private float _settledError = float.PositiveInfinity;
     private Vector3? _prior, _priorEnemy;
-    private bool _doubleTest, _fourTest, _helpSeen, _controlSeen;
+    private bool _doubleTest, _fourTest, _helpSeen, _controlSeen, _ordered;
     private int _moveMask, _castMask;
     private int ExpectedSeat => _testRole switch { "host" => 0, "ally" => 2, "rival" => 3, _ => 1 };
     private bool _quick, _attacked, _switched, _hit, _passed, _usedBag;
@@ -54,7 +55,7 @@ public partial class Main
         if (_passed) { if (Time.GetTicksMsec() >= _completeAt) GetTree().Quit(); return; }
         if (_stage == 0 && elapsed > 550)
         {
-            Snap("lobby"); ClickButton("编辑队伍   /   Showdown"); _stage = 1;
+            ClickButton("编辑队伍   /   Showdown"); _stage = 1;
         }
         else if (_stage == 1 && elapsed > 1150)
         {
@@ -67,12 +68,27 @@ public partial class Main
                 options[i].EmitSignal(OptionButton.SignalName.ItemSelected, indices[i]);
             }
             if (_rules != (_quick ? new RoomRules(6) : new RoomRules(3, false, true, Weather.Rain, Terrain.Electric, 200))) FailCheck("rules UI");
+            if (!_quick)
+            {
+                var args = OS.GetCmdlineUserArgs();
+                int m = Array.IndexOf(args, "--map");
+                int map = (int)(m >= 0 ? Enum.Parse<ArenaId>(args[m + 1]) :
+                    _fourTest ? ArenaId.Glacier : _doubleTest ? ArenaId.Caldera : _testPort > 0 ? ArenaId.Harbor : ArenaId.Creek);
+                options[7].Select(map); options[7].EmitSignal(OptionButton.SignalName.ItemSelected, map);
+                if ((int)_rules.Map != map) FailCheck("arena UI");
+                if (_testPort > 0)
+                {
+                    options[2].Select(4); options[2].EmitSignal(OptionButton.SignalName.ItemSelected, 4);
+                    if (_rules.Lighting != DayPhase.Cycle) FailCheck("cycle UI");
+                }
+            }
             if (_doubleTest)
             {
                 int format = _fourTest ? 3 : 2;
                 options[0].Select(format); options[0].EmitSignal(OptionButton.SignalName.ItemSelected, format);
                 if (_rules.Count != 4 || _rules.FourPlayers != _fourTest) FailCheck("doubles UI");
-                _rules = _rules with { Weather = Weather.Sandstorm, Terrain = Terrain.None };
+                options[4].Select((int)Weather.Sandstorm); options[4].EmitSignal(OptionButton.SignalName.ItemSelected, (int)Weather.Sandstorm);
+                options[5].Select(0); options[5].EmitSignal(OptionButton.SignalName.ItemSelected, 0);
                 string set = (ExpectedSeat & 1) == 0 ? "Ampharos\nAbility: Static\n- Thunderbolt\n- Helping Hand" : "Shedinja\nAbility: Wonder Guard\n- Shadow Ball";
                 _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat(set, 6)));
             }
@@ -81,7 +97,8 @@ public partial class Main
                 options[6].Select(1);
                 options[6].EmitSignal(OptionButton.SignalName.ItemSelected, 1);
                 if (_rules.Gimmicks != GimmickRuleSet.FreeForAll) FailCheck("free battle UI");
-                _rules = _rules with { Weather = Weather.Sandstorm, Terrain = Terrain.None };
+                options[4].Select((int)Weather.Sandstorm); options[4].EmitSignal(OptionButton.SignalName.ItemSelected, (int)Weather.Sandstorm);
+                options[5].Select(0); options[5].EmitSignal(OptionButton.SignalName.ItemSelected, 0);
                 if (_testRole == "host") _roster[0] = _roster[0] with { Item = "absolite" };
                 if (_testRole == "guest") _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat("Shedinja @ Ghostium Z\nAbility: Wonder Guard\n- Shadow Ball", 6)));
             }
@@ -89,6 +106,7 @@ public partial class Main
         }
         else if (_stage == 2 && elapsed > 1600)
         {
+            Snap("lobby");
             if (_quick) ClickButton("快速匹配   ·   标准规则");
             else if (_testRole == "host") ClickButton("创建私人房间");
             else
@@ -136,14 +154,24 @@ public partial class Main
             _expectedTick = World.Tick; Press(Key.P); Press(Key.Tab); Press(Key.Tab); return;
         }
         if (World.Phase != BattlePhase.Active) return;
-        if (!_attacked)
+        if (!_ordered)
         {
-            Press(Key.W); Press(Key.Q); _attacked = true;
             Press(Key.B);
             _Input(new InputEventKey { Keycode = Key.Key2, Pressed = true, ShiftPressed = true });
             if (_fourTest) { Press(Key.Tab); if (LocalSide != ExpectedSeat) FailCheck("seat stolen"); }
+            _ordered = true;
         }
-        if (++_motionStage == 8) { Press(Key.Q, false); Press(Key.W, false); }
+        // Wait for Helping Hand to resolve before the attack can consume it or Tab changes the AI owner.
+        if (!_fourTest && !_helpSeen) return;
+        if (!_attacked)
+        {
+            Press(Key.W); Press(Key.Q); _attacked = true;
+        }
+        // Heavy first-frame compilation can batch several inputs into a single server tick.
+        // Release movement only after the authoritative frames show this seat moving.
+        if (++_motionStage == 8) Press(Key.Q, false);
+        if ((_moveMask & (1 << PlayerSeat)) == 0) { Press(Key.W); return; }
+        Press(Key.W, false);
         if (_motionStage >= 15 && !_switched) { Snap("battle"); Press(Key.Tab); _switched = true; }
     }
     // Measure every rendered pair, including frames with zero or several physics steps.
@@ -166,7 +194,7 @@ public partial class Main
     private bool _captured;
     private void CheckPlayback()
     {
-        if (!Watching) { FailCheck("replay stopped early"); return; }
+        if (!Watching || Field.Map != _rules.Map || Field.Time != _rules.Lighting) { FailCheck("replay arena"); return; }
         if (!_captured && _playback!.Played >= 42) { Snap("playback"); _captured = true; }
         if (!Finished) return;
         if (World.Tick != _expectedTick || World.Winner != 0 || _playback!.Played != _playback.Total) { FailCheck("replay divergence"); return; }
@@ -192,7 +220,7 @@ public partial class Main
             { FailCheck($"z={_zReleased} max={_maxSeen} transformed={_transformed} blink={_blink} dodge={_dodge} predict={_predicted} walk={_walking} delay={_delayObserved} maxStep={_largestStep} settled={_settledError}"); return; }
             _expectedTick = World.Tick;
             Snap("result"); Press(Key.P);
-            if (_playback == null) { FailCheck("playback did not open"); return; }
+            if (_playback == null || Field.Map != _rules.Map || Field.Time != _rules.Lighting) { FailCheck("playback did not open"); return; }
             Press(Key.Space); ReplayTick();
             if (_playback.Played != 0) { FailCheck("pause"); return; }
             var initial = Lens.Position;
@@ -236,7 +264,7 @@ public partial class Main
             if (_quick) { Press(Key.Key4); Press(Key.Key5); Press(Key.Key6); }
             _selectTime = Time.GetTicksMsec(); _stage = 4;
         }
-        if (n.Kind == "start" && (World.Weather != _rules.Weather || World.Terrain != _rules.Terrain || Field.Night != _rules.Night ||
+        if (n.Kind == "start" && (World.Weather != _rules.Weather || World.Terrain != _rules.Terrain || Field.Time != _rules.Lighting || Field.Map != _rules.Map ||
             BagEnabled != _rules.Items || World.TeamSize != _rules.Count)) FailCheck("rules not applied");
         if (n.Kind == "frames" && _doubleTest)
         {

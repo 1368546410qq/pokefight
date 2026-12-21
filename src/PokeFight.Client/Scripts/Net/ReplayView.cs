@@ -58,7 +58,7 @@ public partial class Main
         {
             var playback = new ReplayPlayer(File.OpenRead(path), _data);
             _playback?.Dispose(); _playback = playback;
-            if (!Online) { _offlineBag = BagEnabled; _offlineNight = Field.Night; }
+            if (!Online) _offlineBag = BagEnabled;
             Online = false; ClosePage(); Frozen = false; _speed = 1;
             BindMatch(playback.World, playback.Start, playback.Side);
         }
@@ -69,7 +69,7 @@ public partial class Main
         if (_playback != null || Online)
         {
             _playback?.Dispose(); _playback = null; Online = false; LocalSide = 0;
-            BagEnabled = _offlineBag; Field.Night = _offlineNight; _cry.Stop(); ResetBattle();
+            BagEnabled = _offlineBag; _cry.Stop(); ResetBattle();
         }
         if (reason != "") Lobby(reason); else ReplayList();
     }
@@ -110,8 +110,8 @@ public partial class Main
     private void BindMatch(BattleWorld world, MatchStart start, int side)
     {
         World = world; ResetControl(side);
-        BagEnabled = World.TrainerItemsEnabled; Field.Night = start.Setup.Rules.Night;
-        Field.Climate.Bind(World);
+        BagEnabled = World.TrainerItemsEnabled;
+        Field.Bind(World, start.Setup.Rules.Map, start.Setup.Rules.Lighting);
         FrameBattle(0, true);
         _switch = _pivot = null; _controls = new(); ResetItemInput(); _hud.Clear();
         Array.Fill(_waveAges, 2);

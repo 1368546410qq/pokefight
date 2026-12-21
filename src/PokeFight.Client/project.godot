@@ -27,6 +27,9 @@ project/solution_directory="res://../.."
 
 [rendering]
 
-lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size=1024
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 camera/depth_of_field/depth_of_field_bokeh_quality=0
+environment/volumetric_fog/volume_size=48
+environment/volumetric_fog/volume_depth=48
+environment/volumetric_fog/use_filter=false

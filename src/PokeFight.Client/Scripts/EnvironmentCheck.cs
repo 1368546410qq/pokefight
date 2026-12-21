@@ -53,10 +53,10 @@ internal sealed class EnvironmentCheck
                     Sample(Weather.Rain); w.Weather = Weather.Snow; w.Terrain = Terrain.Psychic; break;
                 case 180:
                     Require(view.Weight(Weather.Rain) is > .4f and < .6f && view.Weight(Weather.Snow) is > .4f and < .6f, "crossfade"); break;
-                case 235: Sample(Weather.Snow); w.Weather = Weather.Sandstorm; w.Terrain = Terrain.Electric; break;
+                case 235: Require(view.Wetness is > .5f and < 1, "lingering puddles"); Sample(Weather.Snow); w.Weather = Weather.Sandstorm; w.Terrain = Terrain.Electric; break;
                 case 335: Sample(Weather.Sandstorm); w.Weather = Weather.Sun; w.Terrain = Terrain.Grassy; break;
                 case 435: Sample(Weather.Sun); w.Weather = Weather.StrongWinds; w.Terrain = Terrain.Misty; break;
-                case 535: Sample(Weather.StrongWinds); w.Weather = Weather.Clear; w.Terrain = Terrain.None; Tap(Key.F1); break;
+                case 535: Require(view.Wetness == 0, "dry after sun"); Sample(Weather.StrongWinds); w.Weather = Weather.Clear; w.Terrain = Terrain.None; Tap(Key.F1); break;
                 case 585: Tap(Key.Q); break;
                 case 635:
                     Sample(Weather.Clear);

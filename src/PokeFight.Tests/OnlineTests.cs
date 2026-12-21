@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using PokeFight.Core.Combat;
 using PokeFight.Core.Formulas;
+using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Net;
 using PokeFight.Core.Teams;
 using PokeFight.Server.Lobby;
@@ -58,22 +59,30 @@ public class OnlineTests
         var a = new Player(_a.Add);
         foreach (var cmd in new[] { Create with { Team = "Absol\n- Protect" }, Create with { Bag = [0,0,0,0] },
             Create with { Bag = [(TrainerItem)999] }, Create with { Rules = new(5) }, Create with { Rules = new(3, FourPlayers:true) }, Create with { Rules = new(Durability: -1) },
+            Create with { Rules = new(Map: (ArenaId)99) }, Create with { Rules = new(Time: (DayPhase)42) },
             Create with { Rules = new(Terrain: (Terrain)42) } }) _lobby.Receive(a, cmd);
         Assert.All(_a, n => Assert.Equal("error", n.Kind));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Command>("""{"kind":"input","hp":999,"side":1}""", MatchProtocol.Json));
     }
 
-    [Fact]
-    public void RoomRulesAndPrivateSelectionAreEnforced()
+    [Theory]
+    [InlineData(ArenaId.League, DayPhase.Noon)]
+    [InlineData(ArenaId.Creek, DayPhase.Cycle)]
+    [InlineData(ArenaId.Caldera, DayPhase.Night)]
+    [InlineData(ArenaId.Glacier, DayPhase.Dawn)]
+    [InlineData(ArenaId.Ruins, DayPhase.Dusk)]
+    [InlineData(ArenaId.Harbor, DayPhase.Cycle)]
+    public void RoomRulesAndPrivateSelectionAreEnforced(ArenaId map, DayPhase time)
     {
         var a = new Player(_a.Add); var b = new Player(_b.Add);
-        _lobby.Receive(a, Wire(Create));
+        var request = Create with { Rules = Create.Rules! with { Night = false, Map = map, Time = time } };
+        _lobby.Receive(a, Wire(request));
         var join = Create with { Kind = "join", Code = _a.Single().Code, Rules = new(6) };
         _lobby.Receive(a, join);
         Assert.Equal("error", _a.Last().Kind);
         _lobby.Receive(b, join);
         Assert.Equal(1, _b.Single().Side);
-        Assert.Equal(Create.Rules, _b.Single().Rules);
+        Assert.Equal(request.Rules, _b.Single().Rules);
         _lobby.Receive(a, new("pick", Picks: [1, 1, 2], Confirm: true));
         Assert.Equal("error", _a.Last().Kind);
         _lobby.Receive(a, new("pick", Picks: [2, 0, 1], Confirm: true));
@@ -83,7 +92,8 @@ public class OnlineTests
         Assert.Equal("error", _a.Last().Kind);
         _lobby.Receive(b, new("pick", Picks: [0, 1, 2], Confirm: true));
         var start = Wire(_b.Last());
-        var world = start.Start!.Begin(Data);
+        Assert.Equal(request.Rules, start.Start!.Setup.Rules);
+        var world = start.Start.Begin(Data);
         Assert.Equal("greninja", world.Units[0].Build.Species.Id);
         Assert.False(world.TrainerItemsEnabled);
         Assert.Equal(start.State, MatchState.Read(world));

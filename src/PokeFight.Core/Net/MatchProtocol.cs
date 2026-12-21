@@ -19,11 +19,14 @@ public static class MatchProtocol
 }
 
 public sealed record RoomRules(int Count = 3, bool Items = true, bool Night = false,
-    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, int Durability = 300, GimmickRuleSet? Gimmicks = null, bool FourPlayers = false)
+    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, int Durability = 300, GimmickRuleSet? Gimmicks = null, bool FourPlayers = false,
+    ArenaId Map = ArenaId.League, DayPhase Time = DayPhase.Noon)
 {
+    [JsonIgnore] public DayPhase Lighting => Night ? DayPhase.Night : Time;
     [JsonIgnore] public int Players => FourPlayers ? 4 : 2;
     [JsonIgnore] public int Picks => FourPlayers ? 2 : Count;
     public bool Valid() => Count is 3 or 4 or 6 && (!FourPlayers || Count == 4) && Durability is 100 or 200 or 300 or 400 or 500 &&
+        Enum.IsDefined(Map) && Enum.IsDefined(Time) && (!Night || Time == DayPhase.Noon) &&
         Enum.IsDefined(Weather) && Enum.IsDefined(Terrain) && Gimmicks?.Valid() != false;
 }
 
@@ -39,9 +42,9 @@ public sealed record MatchSetup(RoomRules Rules, uint Seed, TeamSet[][] Teams, T
 {
     public BattleWorld Preview(DataRegistry data)
     {
-        var world = new BattleWorld(data, new Arena(10000), Rules.Durability, Seed, Rules.Items, Rules.Gimmicks)
-        { Weather = Rules.Weather, Terrain = Rules.Terrain };
         if (!Rules.Valid() || Teams.Length != Rules.Players || Bags.Length != Rules.Players) throw new ArgumentException("Invalid match setup");
+        var world = new BattleWorld(data, ArenaMaps.Get(Rules.Map), Rules.Durability, Seed, Rules.Items, Rules.Gimmicks)
+        { Weather = Rules.Weather, Terrain = Rules.Terrain };
         world.BeginPreview(Teams.Select(team => team.Select(x => x.ToMember(data)).ToArray()).ToArray(), Rules.Count);
         if (Rules.Items) for (int i = 0; i < Teams.Length; i++) world.ConfigureBag(i, Bags[i]);
         return world;

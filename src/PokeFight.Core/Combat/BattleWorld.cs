@@ -31,6 +31,7 @@ public sealed partial class BattleWorld
     private readonly DataRegistry _data;
     private readonly DamageFormula _formula;
     private readonly Arena _arena;
+    public int GroundHeight(PokemonEntity unit) => _arena.Floor(unit.Position.X, unit.Position.Z, unit.Radius);
     internal Arena MovementArena => _arena;
     private readonly int _durabilityPercent;
     private uint _seed;

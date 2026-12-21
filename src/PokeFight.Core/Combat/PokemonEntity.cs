@@ -183,7 +183,12 @@ public sealed class PokemonEntity
         Position = new(x, Position.Y, z);
     }
 
-    internal void Dash(Arena arena, AimPoint point) => Move(arena, point.X - Position.X, point.Z - Position.Z);
+    internal void Dash(Arena arena, AimPoint point)
+    {
+        int dx = point.X - Position.X, dz = point.Z - Position.Z;
+        double fraction = arena.DashFraction(Position, dx, dz, Radius);
+        Move(arena, (int)Math.Round(dx * fraction), (int)Math.Round(dz * fraction));
+    }
 
     internal void TakeDamage(int damage) => Hp = Math.Max(0, Hp - damage);
 

@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[sub_resource type="PlaneMesh" id="Field"]
+size = Vector2(100, 100)
+
+[node name="Harbor" type="Node3D"]
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Field")
+
+[node name="Buoy1" type="OmniLight3D" parent="."]
+position = Vector3(-7, 1.1, -5.8)
+light_color = Color(1, 0.78, 0.42, 1)
+omni_range = 3.8
+
+[node name="Buoy2" type="OmniLight3D" parent="."]
+position = Vector3(7, 1.1, -5.8)
+light_color = Color(1, 0.78, 0.42, 1)
+omni_range = 3.8
+
+[node name="Buoy3" type="OmniLight3D" parent="."]
+position = Vector3(-7, 1.1, 5.8)
+light_color = Color(1, 0.78, 0.42, 1)
+omni_range = 3.8
+
+[node name="Buoy4" type="OmniLight3D" parent="."]
+position = Vector3(7, 1.1, 5.8)
+light_color = Color(1, 0.78, 0.42, 1)
+omni_range = 3.8

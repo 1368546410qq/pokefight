@@ -9,6 +9,7 @@ namespace PokeFight.Client;
 
 internal partial class BattleHud
 {
+    internal static readonly Rect2 MapButton = new(232, 47, 145, 46), TimeButton = new(383, 47, 89, 46);
     internal static readonly Rect2 RuleButton = new(253, 117, 222, 36), FactorButton = new(487, 117, 282, 36);
     internal static readonly Rect2 OnlineButton = new(784, 117, 222, 36);
     internal static readonly Rect2 Three = new(478, 47, 150, 46), Four = new(790, 47, 184, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
@@ -141,7 +142,8 @@ internal partial class BattleHud
         Box(0, 0, 1280, 720, new("0713239a"));
         Plate(54, 28, 1172, 676, new("0b192df0"));
         Text("出战阵容", 76, 82, 33, Colors.White);
-        Text(Game.Mode == 4 ? "风铃溪   /   双打" : "风铃溪   /   单打", 246, 79, 16, Frost);
+        Button(MapButton, "A  " + Game.Field.Name, new("21566b"), Frost);
+        Button(TimeButton, "N  " + Game.Field.TimeLabel, new("283e55"), Gold);
         foreach (int n in new[] { 3, 6 }) Button(n == 3 ? Three : Six, $"6 选 {n}", Game.Mode == n ? Main.Sides[0] : new("263951"), Game.Mode == n ? Ink : Frost);
         Button(Four, "D   双打  6 选 4", Game.Mode == 4 ? Main.Sides[0] : new("263951"), Game.Mode == 4 ? Ink : Frost);
         int seconds = (world.PauseTicks + 59) / 60;

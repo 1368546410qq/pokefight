@@ -11,7 +11,7 @@ public partial class Main
 {
     internal int LocalSide { get; private set; }
     internal bool Online { get; private set; }
-    private bool _offlineBag, _offlineNight;
+    private bool _offlineBag;
     private WebSocketPeer? _socket;
     private Command? _pendingJoin;
     private ulong _since;
@@ -83,7 +83,7 @@ public partial class Main
         DisconnectRoom(); _selecting = false; _recording = null;
         if (Online)
         {
-            LocalSide = 0; Online = false; BagEnabled = _offlineBag; Field.Night = _offlineNight;
+            LocalSide = 0; Online = false; BagEnabled = _offlineBag;
             _cry.Stop(); ResetBattle();
         }
         if (_testRole != null)
@@ -150,7 +150,7 @@ public partial class Main
             case "start":
                 var start = n.Start!;
                 _selecting = false; ClosePage();
-                _offlineBag = BagEnabled; _offlineNight = Field.Night;
+                _offlineBag = BagEnabled;
                 Online = true; _recording = new(start, n.Side); _lastReplay = null;
                 BindMatch(start.Begin(_data), start, n.Side);
                 _prediction = new Prediction(World, LocalSide); _offset = Vector3.Zero;
@@ -159,7 +159,7 @@ public partial class Main
                     _remote[side] = new(); _remote[side].Push(World.Tick, World.Units[side].Position);
                     _display[side] = Point(World.Units[side]);
                 }
-                GD.Print($"Online · side={LocalSide} size={World.TeamSize} items={BagEnabled} night={Field.Night} sky={World.Weather} field={World.Terrain} cry={_cry.Stream != null}");
+                GD.Print($"Online · side={LocalSide} size={World.TeamSize} items={BagEnabled} night={Field.Night} map={Field.Map} time={Field.Time} sky={World.Weather} field={World.Terrain} cry={_cry.Stream != null}");
                 break;
             case "frames":
                 for (int i = 0; i < n.Frames!.Length; i++)

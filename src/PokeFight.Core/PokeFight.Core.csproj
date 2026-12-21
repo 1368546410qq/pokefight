@@ -4,4 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../data/arenas/layouts.json" LogicalName="arenas.layouts.json" />
+  </ItemGroup>
 </Project>

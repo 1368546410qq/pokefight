@@ -4,6 +4,7 @@ param(
     [switch]$Quick,
     [switch]$Doubles,
     [switch]$Four,
+    [ValidateSet("League","Creek","Caldera","Glacier","Ruins","Harbor")] [string]$Map,
     [switch]$Impaired
 )
 $ErrorActionPreference = 'Stop'
@@ -46,6 +47,7 @@ try {
         $options += @('--','--online-test',$role,('"' + $folder + '"'),"ws://127.0.0.1:$portNumber/ws")
         if ($Graphics) { $options += '--capture' }
         if ($Impaired) { $options += @('--relay', $ports[$jobs.Count-1]) }
+        if ($Map -and !$Quick) { $options += @('--map', $Map) }
         if ($Quick) { $options += '--quick' }
         if ($Four) { $options += '--four' } elseif ($Doubles) { $options += '--doubles' }
         $jobs += Start-MatchProcess $role $Godot $options

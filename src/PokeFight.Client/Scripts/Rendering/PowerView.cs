@@ -37,7 +37,7 @@ internal sealed class PowerView
         }
     }
     public void Hide() => _root.Hide();
-    public void Update(PokemonEntity u, Vector3 p, float time)
+    public void Update(PokemonEntity u, Vector3 p, float time, Vector3 footing)
     {
         _root.Visible = u.IsDynamaxed;
         if (!_root.Visible) return;
@@ -52,7 +52,7 @@ internal sealed class PowerView
             cloud.RotationDegrees = new(-39, 0, Mathf.Sin(angle) * 9);
         }
         float radius = age < .85f ? 1 + age * 8 : 2.65f + .18f * pulse;
-        _wave.Show(p, radius, new("ff3060"), age < .85f ? 4 : 3);
+        _wave.Show(footing, radius, new("ff3060"), age < .85f ? 4 : 3);
     }
 }
 
