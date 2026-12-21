@@ -203,10 +203,10 @@ internal partial class BattleHud
             Icon(item, x + 61, 641, tint);
             Text(Label(item), x + 47, 678, 16, ready || usingItem ? Colors.White : new("a0aec2"), true);
         }
-        for (int side = 0; side < 2; side++)
+        for (int side = 0; side < world.Units.Count; side++)
         {
             var b = world.Teams[side].Bag;
-            if (b.Remaining == 0) continue;
+            if (b.Remaining == 0 || b.User != side) continue;
             float t = 1 - b.Remaining / (float)b.ActiveItem.Timing().Channel;
             Vector2 foot = Screen(Game.DisplayPoint(side));
             Vector2 point = Screen(Game.DisplayPoint(side) + Vector3.Up * 2.8f);

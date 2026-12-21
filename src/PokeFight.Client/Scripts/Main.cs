@@ -22,13 +22,14 @@ public partial class Main : Node3D
     private RivalBrain _ai = new();
     private DataRegistry _data = null!;
     private BattleHud _hud = null!;
-    private readonly FighterView.Decal[] _waves = new FighterView.Decal[2];
-    private readonly Vector3[] _wavePoints = new Vector3[2];
-    private readonly float[] _waveAges = [2, 2];
-    private readonly OmniLight3D[] _orbs = new OmniLight3D[2];
+    private readonly FighterView.Decal[] _waves = new FighterView.Decal[4];
+    private readonly Vector3[] _wavePoints = new Vector3[4];
+    private readonly float[] _waveAges = [2, 2, 2, 2];
+    private readonly OmniLight3D[] _orbs = new OmniLight3D[4];
     private ArenaCheck? _check;
     private TeamCheck? _teamCheck;
     private ItemCheck? _itemCheck;
+    private DoublesCheck? _doublesCheck;
     private PowerCheck? _powerCheck;
     private GimmickCheck? _gimmickCheck;
     private EnvironmentCheck? _environmentCheck;
@@ -41,16 +42,17 @@ public partial class Main : Node3D
         _assets = new AssetManifest(string.IsNullOrWhiteSpace(pack) ? Path.Combine(repo, "external_assets") : pack, _data);
         Lens = GetNode<Camera3D>("BattleCamera");
         Field = new Meadow(this, Lens);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 4; i++)
         {
             _waves[i] = new(this);
-            _orbs[i] = new OmniLight3D { LightColor = Sides[i], OmniRange = 2.6f, LightEnergy = 2, Visible = false };
+            _orbs[i] = new OmniLight3D { LightColor = Sides[i & 1], OmniRange = 2.6f, LightEnergy = 2, Visible = false };
             AddChild(_orbs[i]);
         }
         _hud = new BattleHud { Game = this };
         GetNode<CanvasLayer>("HUD").AddChild(_hud);
         ResetBattle();
-        Fighters = [new(this, _assets, World.Teams[0].Roster[0], Sides[0]), new(this, _assets, World.Teams[1].Roster[0], Sides[1])];
+        Fighters = new FighterView[4];
+        for (int i = 0; i < 4; i++) Fighters[i] = new(this, _assets, World.Teams[i & 1].Roster[i / 2], Sides[i & 1]);
         int external = 0;
         foreach (var team in World.Teams) foreach (var u in team.Roster) if (Clip(u).External) external++;
         GD.Print($"Preview · external sprites {external}/12");
@@ -60,12 +62,14 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--environment-test")) _environmentCheck = new EnvironmentCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--gimmick-test")) _gimmickCheck = new GimmickCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--power-test")) _powerCheck = new PowerCheck(this);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--doubles-test")) _doublesCheck = new(this);
         InitLobby();
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
 
     internal void ResetBattle()
     {
+        ResetControl(0);
         Setup(Mode);
         _ai = new();
         _controls = new();
@@ -80,7 +84,7 @@ public partial class Main : Node3D
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut) { _controls = new(); _trigger = Gimmick.None; }
+        if (what == NotificationApplicationFocusOut) { _controls = new(); _orderSkill = null; _trigger = Gimmick.None; }
     }
 
     public override void _Input(InputEvent ev)
@@ -112,7 +116,7 @@ public partial class Main : Node3D
             }
         }
         if (Frozen || Finished) return;
-        if (World.Phase == BattlePhase.Active && (GimmickInput(ev) || BattleItems(ev))) return;
+        if (World.Phase == BattlePhase.Active && (DoublesInput(ev) || GimmickInput(ev) || BattleItems(ev))) return;
         BenchInput(ev);
         if (World.Phase == BattlePhase.Active) _controls.Receive(ev);
     }
@@ -121,6 +125,7 @@ public partial class Main : Node3D
     {
         if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
         if (_page != null || Online) { NetworkTick(); return; }
+        if (_doublesCheck != null) { _doublesCheck.Step(delta); return; }
         if (_powerCheck != null) { _powerCheck.Step(delta); return; }
         if (_gimmickCheck != null) { _gimmickCheck.Step(delta); return; }
         if (_itemCheck != null) { _itemCheck.Step(delta); return; }
@@ -133,17 +138,19 @@ public partial class Main : Node3D
         if (Frozen || Finished) return;
         if (Preview) { World.Step(); if (!Preview) ResetItemInput(); return; }
         _check?.BeforeTick();
-        var before = Point(World.Units[0]);
-        World.Step([ReadPlayer(), _ai.Decide(World)]);
+        var before = Point(World.Units[LocalSide]);
+        World.Step([ReadPlayer(), World.Doubles ? _doubleRival.Decide(World, World.Controlled(1), default) : _ai.Decide(World)]);
+        FollowControl();
         RenderStep(delta, before);
     }
 
     private FrameInput ReadPlayer()
     {
         var player = World.Units[LocalSide];
-        var rival = World.Units[1 - LocalSide];
+        var rival = Rival(LocalSide);
         var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival) : default;
-        input = input with { GimmickTrigger = _trigger, SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
+        input = input with { PartnerLead = LocalSide != PlayerSeat, PartnerSkill = _orderSkill, Stance = Stance, GimmickTrigger = _trigger, SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
+        _orderSkill = null;
         _trigger = Gimmick.None;
         _item = null; _target = 0;
         _switch = _pivot = null;
@@ -178,7 +185,7 @@ public partial class Main : Node3D
             if (ev.Action is "hit" or "blink" or "launch" or "apply_damage") Fighters[ev.Slot].Power = 1;
             _hud.Feedback(ev, before);
         }
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 4; i++)
         {
             _waveAges[i] += (float)delta;
             if (_waveAges[i] < .34f) _waves[i].Show(_wavePoints[i], Mathf.Min(9, _waveAges[i] * 28), new("ffbd4e"), 4);
@@ -196,10 +203,12 @@ public partial class Main : Node3D
         float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
         if (Watching) ReplayCamera((float)delta);
         UpdateMotion(delta);
-        Field.Giant = World.Units[0].IsDynamaxed || World.Units[1].IsDynamaxed;
-        Field.Finisher = _hud.Zoom;
-        Field.Update(DisplayPoint(0), DisplayPoint(1), dt);
-        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging);
+        FrameBattle(dt);
+        for (int i = 0; i < World.Units.Count; i++)
+        {
+            if (World.Doubles && World.Units[i].Hp == 0) { Fighters[i].Hide(); continue; }
+            Fighters[i].Update(World.Units[i], Rival(i), World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i & 1), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging, i);
+        }
         _hud.QueueRedraw();
         _check?.Rendered();
         _environmentCheck?.Rendered();

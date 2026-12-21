@@ -171,7 +171,7 @@ internal sealed class Meadow
     private static readonly Vector3 ViewAxis = new(0, .62932f, .77715f);
     public float Finisher { get; set; }
     public bool Giant { get; set; }
-    public void Update(Vector3 a, Vector3 b, float dt, bool reset = false)
+    public void Update(Vector3 a, Vector3 b, float dt, bool reset = false, bool doubles = false)
     {
         _night = Mathf.MoveToward(_night, Night ? 1 : 0, dt * .6f);
         _sun.RotationDegrees = new(Mathf.Lerp(-50, -24, _night), -38, 0);
@@ -185,6 +185,7 @@ internal sealed class Meadow
         var span = (a - b).Abs();
         var focus = (a + b) * .5f + Vector3.Up * .5f;
         float distance = Mathf.Max(16.8f, Mathf.Max(span.X * 1.13f + 5, span.Z * 1.95f + span.Y * 1.8f + 9));
+        if (doubles) distance = Mathf.Max(distance, Mathf.Max(span.X * 1.45f + 7, span.Z * 2.14f + span.Y * 1.8f + 10));
         if (!reset && Giant) { focus += Vector3.Up * 1.35f; distance += 4.2f; }
         if (!reset && Finisher > 0)
         {

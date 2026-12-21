@@ -115,7 +115,7 @@ public class PowerMoveTests
         var w = new BattleWorld(Data);
         w.Spawn(Build()); var t = w.Spawn(Build(), 3000);
         w.Step([default, giant ? Max : default], [new(0, 1, "fakeout"), new(0, 1, "extremespeed")]);
-        Assert.Equal(giant ? 0 : 24, t.Skills.StunTicks);
+        Assert.Equal(giant ? 0 : 48, t.Skills.StunTicks);
         Assert.Equal(giant ? 3000 : 3300, t.Position.X);
     }
 

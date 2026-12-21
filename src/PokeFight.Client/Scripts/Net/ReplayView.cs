@@ -24,7 +24,7 @@ public partial class Main
         try
         {
             Directory.CreateDirectory(ReplayFolder);
-            var name = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff") + $"_6v{World.TeamSize}_P{LocalSide + 1}.pfr";
+            var name = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff") + $"_6v{World.TeamSize}_P{PlayerSeat + 1}.pfr";
             var path = Path.Combine(ReplayFolder, name);
             using (var output = File.Create(path + ".tmp")) _recording!.Save(output);
             File.Move(path + ".tmp", path);
@@ -83,7 +83,7 @@ public partial class Main
             case Key.Escape: case Key.Enter when Finished: StopWatching(); break;
             case Key.Space when !Finished: Frozen = !Frozen; break;
             case Key.Tab: _speed = _speed == 4 ? 1 : _speed * 2; break;
-            case Key.Home: Field.Update(Point(World.Units[0]), Point(World.Units[1]), 0, true); break;
+            case Key.Home: FrameBattle(0, true); break;
             case Key.M: ToggleSound(); break;
         }
     }
@@ -101,7 +101,7 @@ public partial class Main
             for (int i = 0; i < _speed && !Finished; i++)
             {
                 var before = Point(World.Units[LocalSide]);
-                _playback!.Step();
+                _playback!.Step(); FollowControl();
                 RenderStep(BattleWorld.DeltaSeconds, before);
             }
         }
@@ -109,10 +109,10 @@ public partial class Main
     }
     private void BindMatch(BattleWorld world, MatchStart start, int side)
     {
-        World = world; LocalSide = side;
+        World = world; ResetControl(side);
         BagEnabled = World.TrainerItemsEnabled; Field.Night = start.Setup.Rules.Night;
         Field.Climate.Bind(World);
-        Field.Update(Point(World.Units[0]), Point(World.Units[1]), 0, true);
+        FrameBattle(0, true);
         _switch = _pivot = null; _controls = new(); ResetItemInput(); _hud.Clear();
         Array.Fill(_waveAges, 2);
         foreach (var wave in _waves) wave.Hide();

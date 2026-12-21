@@ -9,7 +9,7 @@ namespace PokeFight.Core.Combat;
 // Axes use -1000..1000. Jump and Dodge are sampled as held buttons and fire on the rising edge.
 public readonly record struct FrameInput(int X = 0, int Z = 0, bool Sprint = false, bool Jump = false, bool Dodge = false,
     int? Skill = null, AimPoint? Aim = null, bool Hold = false, int? SwitchTo = null, int? PivotTo = null,
-    int? ItemSlot = null, int ItemTarget = 0, Gimmick GimmickTrigger = Gimmick.None);
+    int? ItemSlot = null, int ItemTarget = 0, Gimmick GimmickTrigger = Gimmick.None, bool PartnerLead = false, int? PartnerSkill = null, PartnerStance Stance = PartnerStance.Balanced);
 
 public sealed class PokemonEntity
 {
@@ -34,6 +34,8 @@ public sealed class PokemonEntity
     public bool IsMega => BeforeMega != null;
     public string PlannedTera => Build.PlannedTera ?? (BeforeMega ?? Build).Species.Types[0];
     public int Team { get; }
+    public long EnteredAt { get; internal set; }
+    public int HelpingTicks { get; internal set; }
     public SkillState Skills { get; private set; }
     internal PokemonEntity MovementCopy()
     {
@@ -143,6 +145,7 @@ public sealed class PokemonEntity
     {
         EndMax();
         ClearZ();
+        HelpingTicks = 0;
         Deployment++;
         Skills.ResetOnExit();
         DireHitActive = false;

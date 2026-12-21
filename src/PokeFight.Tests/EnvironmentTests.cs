@@ -54,7 +54,7 @@ public class EnvironmentTests
     {
         var w = Field("psychicterrain"); var u = w.Units[1];
         w.Step([], [new(0, 1, "fakeout")]); Assert.Equal(u.MaxHp, u.Hp); Assert.Equal(0, u.Skills.StunTicks);
-        w.Step([default, new(Jump: true)], [new(0, 1, "fakeout")]); Assert.True(u.Hp < u.MaxHp); Assert.Equal(24, u.Skills.StunTicks);
+        w.Step([default, new(Jump: true)], [new(0, 1, "fakeout")]); Assert.True(u.Hp < u.MaxHp); Assert.Equal(48, u.Skills.StunTicks);
     }
     [Fact]
     public void TrickRoomInvertsMovementAndChargeWithoutChangingPriorityTimings()

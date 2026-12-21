@@ -57,6 +57,7 @@ public sealed partial class BattleWorld
         if (_teams.Length != 0) throw new InvalidOperationException("Team roster is locked.");
         var unit = new PokemonEntity(build, _arena, x, z, _durabilityPercent,
             team ?? _units.Count, moves.Select(id => _data.Moves[id]).ToArray());
+        unit.EnteredAt = ActiveTicks;
         _units.Add(unit);
         foreach (var hook in _hooks) hook.OnSwitchIn(this, unit);
         return unit;
@@ -88,7 +89,10 @@ public sealed partial class BattleWorld
             RememberPositions();
             return;
         }
+        if (Doubles) inputs = ResolveControllers(inputs);
         ActiveTicks++;
+        foreach (var side in _sides.Values) side.AdvanceGuards();
+        foreach (var u in _units) if (u.HelpingTicks > 0) u.HelpingTicks--;
         // Resolve both players' forms before calculating movement, weather bonuses or casts.
         for (int i = 0; i < inputs.Length; i++)
             if (inputs[i].GimmickTrigger != Gimmick.None) ActivateGimmick(i, inputs[i]);
@@ -104,9 +108,11 @@ public sealed partial class BattleWorld
                 if (previous != _units[i]) continue;
             }
             var unit = _units[i];
+            if (unit.Hp == 0) continue;
             unit.EffectiveSpeed = SpeedFor(unit);
             unit.SolarCharge = Weather is Weather.Sun or Weather.HarshSun;
             input = ConditionInput(i, input);
+            if (input.Skill is int index && (uint)index < unit.Skills.Moves.Count && unit.Skills.Moves[index].Id == "fakeout" && ActiveTicks - unit.EnteredAt > 5 * TickRate) input = input with { Skill = null };
             unit.Skills.Prepare(unit, input);
             unit.Advance(input, _arena);
             if (unit.Skills.StunTicks > 0) unit.Skills.StunTicks--;

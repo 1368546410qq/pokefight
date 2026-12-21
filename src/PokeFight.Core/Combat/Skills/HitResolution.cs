@@ -12,6 +12,7 @@ public sealed partial class BattleWorld
         var target = _units[request.Target];
         var move = DamageFormula.ResolveMove(source.Build, request.Cast?.Move ?? _data.Moves[request.MoveId]);
         if (source.Hp == 0 || !target.Reachable(move) || target.InvulnerabilityRemaining > 0 || !followUp && target.SashTicks > 0) return;
+        if (move.Id == "fakeout" && request.Cast == null && ActiveTicks - source.EnteredAt > 5 * TickRate) return;
         var settings = request.Context ?? new DamageContext();
         var hit = new HitEvent(request, move, settings with
         {
@@ -42,6 +43,8 @@ public sealed partial class BattleWorld
             return;
         }
         var context = hit.Context;
+        bool helped = request.Cast?.Helped == true || source.HelpingTicks > 0;
+        if (helped) context = context with { PowerOverride = Math.Min(65535, (context.PowerOverride ?? move.Base.BasePower) * 3 / 2) };
         string? state = target.Skills.HighAir ? "high_air" : target.Skills.Burrowed ? "burrowed" : null;
         double multiplier = state == "high_air" && move.Id is "hurricane" or "smackdown" ? 2 : 1;
         foreach (var bonus in move.Realtime.Verticality.BonusAgainstStates)
@@ -67,6 +70,11 @@ public sealed partial class BattleWorld
         });
         if (move.Id == "guardianofalola") hit.Damage = Math.Max(1, (int)((long)target.Hp * 3 * hit.Context.FinalModifier4096 / (4 * 4096)));
         if (hit.Damage <= 0) return;
+        if (helped && request.Cast?.Helped != true)
+        {
+            source.HelpingTicks = 0;
+            if (request.Cast != null) request.Cast.Helped = true;
+        }
         if (request.Cast is { } released && (move.ZPowered || source.IsDynamaxed)) ApplyUpgradeHit(source, target, released);
         bool secondStrike = !followUp && request.Cast != null && move.Id is "doublekick" or "dualchop" or "doublehit" or
             "dualwingbeat" or "twineedle" or "geargrind" or "bonemerang" or "twinbeam";
@@ -92,6 +100,11 @@ public sealed partial class BattleWorld
         if (move.Id == "extremespeed" && target.Hp > 0 && !target.IsDynamaxed)
             target.Push(_arena, request.Cast?.Wheel ?? new CastWheel(move.Targeting, source.Position, new(target.Position.X, target.Position.Z)));
         Secondary(target, move, context);
+        if (move.Id == "fakeout" && target.Hp > 0 && !target.IsDynamaxed && target.Build.Ability is not ("innerfocus" or "shielddust"))
+        {
+            if (target.Skills.Cast is { Released: false }) target.Skills.Cast = null;
+            target.Skills.StunTicks = Math.Max(48, target.Skills.StunTicks);
+        }
         _events.Add(new(request.Source, move.Id, "hit", new(target.Position.X, target.Position.Z), request.Target, hit.Damage));
         foreach (var hook in _hooks) hook.OnAfterHit(this, hit);
         // A distinct second strike bypasses only the sash's residual hitbox protection.

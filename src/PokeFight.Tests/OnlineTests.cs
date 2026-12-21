@@ -57,7 +57,7 @@ public class OnlineTests
     {
         var a = new Player(_a.Add);
         foreach (var cmd in new[] { Create with { Team = "Absol\n- Protect" }, Create with { Bag = [0,0,0,0] },
-            Create with { Bag = [(TrainerItem)999] }, Create with { Rules = new(4) }, Create with { Rules = new(Durability: -1) },
+            Create with { Bag = [(TrainerItem)999] }, Create with { Rules = new(5) }, Create with { Rules = new(3, FourPlayers:true) }, Create with { Rules = new(Durability: -1) },
             Create with { Rules = new(Terrain: (Terrain)42) } }) _lobby.Receive(a, cmd);
         Assert.All(_a, n => Assert.Equal("error", n.Kind));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Command>("""{"kind":"input","hp":999,"side":1}""", MatchProtocol.Json));

@@ -12,7 +12,7 @@ internal partial class BattleHud : Control
     internal Main Game = null!;
     private static readonly Color Ink = new("101c30f2"), Frost = new("d9edec"), Gold = new("ffda65");
     private readonly SystemFont _font = new() { FontNames = ["Microsoft YaHei UI", "Noto Sans CJK SC", "PingFang SC", "Arial"], FontWeight = 650 };
-    private readonly float[] _trail = [1, 1];
+    private readonly float[] _trail = [1, 1, 1, 1];
     private sealed record Effect(string Action, Vector3 From, Vector3 To, string Message, Color Color, float Life)
     {
         public float Age;
@@ -39,7 +39,7 @@ internal partial class BattleHud : Control
             _effects.Add(new("blink", oldPosition + Vector3.Up, end, "", new("efaaff"), .34f));
             _effects.Add(new("text", at, end, "防反！", new("e9afff"), .95f));
         }
-        if (e.Action == "projectile") _effects.Add(new("orb", at, end, "", Main.Sides[e.Slot], .07f));
+        if (e.Action == "projectile") _effects.Add(new("orb", at, end, "", Main.Sides[e.Slot & 1], .07f));
         if (e.Action == "apply_damage" && e.MoveId == "thunderbolt" && Game.World.Units[e.Slot].Skills.Cast != null)
         {
             var wheel = Game.World.Units[e.Slot].Skills.Cast!.Wheel;
@@ -49,7 +49,7 @@ internal partial class BattleHud : Control
     }
     public void Update(float dt)
     {
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < Game.World.Units.Count; i++)
         {
             var unit = Game.World.Units[i];
             _trail[i] = unit.Hp == 0 ? 0 : Mathf.MoveToward(_trail[i], (float)unit.Hp / unit.MaxHp, dt * .27f);
@@ -188,7 +188,8 @@ internal partial class BattleHud : Control
             int cd = skill.Cooldown(slot);
             bool itemLocked = hero.ItemLocks(slot);
             string locked = itemLocked ? hero.Build.Item == "assaultvest" ? "突击背心" : "讲究锁定" :
-                Game.World.Teams[Game.LocalSide].Bag.Remaining > 0 ? "道具引导" :
+                move.Id == "fakeout" && Game.World.ActiveTicks - hero.EnteredAt >= 300 ? "入场超时" :
+                Game.World.Teams[Game.LocalSide].Bag is { Remaining: > 0 } bag && bag.User == Game.LocalSide ? "道具引导" :
                 hero.Conditions.Taunt > 0 && move.Base.Category == "Status" ? "挑衅" :
                 hero.Conditions.Torment > 0 && hero.Conditions.LastSlot == slot ? "禁连用" :
                 hero.Build.Gravity && move.Id is "fly" or "bounce" or "skydrop" ? "重力" :
@@ -255,7 +256,8 @@ internal partial class BattleHud : Control
                 }
             }
         }
-        Status(0); Status(1); Skills(); TeamBar(); FieldStatus();
+        if (Game.World.Doubles) DoublesStatus(); else { Status(0); Status(1); }
+        Skills(); TeamBar(); FieldStatus();
         Plate(556, 24, 168, 72, Ink);
         Text(Game.Field.Night ? "风铃溪   ·   夜" : "风铃溪   ·   昼", 640, 49, 15, Gold, true);
         long seconds = Game.World.ActiveTicks / 60;
@@ -271,7 +273,7 @@ internal partial class BattleHud : Control
         {
             Box(0, 0, 1280, 720, new("09152a88"));
             Plate(420, 285, 440, 150, Ink);
-            Text(Game.Finished ? Game.World.Winner is null ? "平局" : Game.World.Winner == Game.LocalSide ? "对战胜利" : "对战失利" : "暂停中", 640, 353, 38, Gold, true);
+            Text(Game.Finished ? Game.World.Winner is null ? "平局" : Game.World.Winner == (Game.LocalSide & 1) ? "对战胜利" : "对战失利" : "暂停中", 640, 353, 38, Gold, true);
             Text(Game.Watching ? "Enter   返回录像列表" : Game.Online ? Game.OnlineResult : Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
         }
     }

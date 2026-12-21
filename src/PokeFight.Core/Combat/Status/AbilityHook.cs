@@ -7,6 +7,9 @@ namespace PokeFight.Core.Combat;
 internal sealed class AbilityHook : IBattleEventHook
 {
     public int Priority => 100;
+    internal static bool Absorbs(PokemonEntity source, PokemonEntity target, string type) =>
+        source.Build.Ability is not ("moldbreaker" or "teravolt" or "turboblaze") &&
+        (target.Build.Ability, type) is ("lightningrod" or "voltabsorb", "Electric") or ("stormdrain" or "waterabsorb" or "dryskin", "Water");
     public void OnBeforeHit(BattleWorld world, HitEvent hit)
     {
         var attacker = world.Units[hit.Request.Source];

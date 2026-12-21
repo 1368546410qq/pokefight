@@ -69,6 +69,7 @@ public sealed class TrainerBag
     public int Cooldown { get; internal set; }
     public int Remaining { get; internal set; }
     public int ActiveSlot { get; internal set; } = -1;
+    public int User { get; internal set; }
     public int Target { get; internal set; }
     public TrainerItem ActiveItem => ActiveSlot < 0 ? None : _slots[ActiveSlot];
     internal TrainerBag() => Slots = Array.AsReadOnly(_slots);
@@ -113,7 +114,8 @@ public sealed partial class BattleWorld
     private FrameInput TrainerInput(int side, FrameInput input)
     {
         var bag = _teams[side].Bag;
-        if (bag.Cooldown > 0) bag.Cooldown--;
+        if (bag.Cooldown > 0 && side == Trainer(side)) bag.Cooldown--;
+        if (bag.Remaining > 0 && bag.User != side) return input;
         if (input.Dodge)
         {
             bag.Cancel();
@@ -121,6 +123,7 @@ public sealed partial class BattleWorld
         }
         if (input.ItemSlot is int slot && CanUseItem(side, slot, input.ItemTarget))
         {
+            bag.User = side;
             bag.ActiveSlot = slot;
             bag.Target = input.ItemTarget;
             bag.Remaining = bag.ActiveItem.Timing().Channel;
@@ -138,7 +141,7 @@ public sealed partial class BattleWorld
         {
             var team = _teams[side];
             var bag = team.Bag;
-            if (bag.Remaining == 0) continue;
+            if (bag.Remaining == 0 || bag.User != side) continue;
             if (_units[side].Hp == 0) { bag.Cancel(); continue; }
             if (--bag.Remaining > 0) continue;
             var item = bag.ActiveItem;

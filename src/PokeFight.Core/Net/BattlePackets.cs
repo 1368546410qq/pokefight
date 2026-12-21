@@ -8,7 +8,7 @@ namespace PokeFight.Core.Net;
 public readonly record struct ClientInputPacket(int Tick, FrameInput Input);
 public static class BattlePackets
 {
-    public const byte Version = 3;
+    public const byte Version = 4;
     public const int InputSize = 20;
     public const int History = 3;
     private static byte Slot(int? i) => (byte)((i ?? -1) + 1);
@@ -29,19 +29,20 @@ public static class BattlePackets
             _ => 7
         };
         w.Write((byte)((f.Sprint ? 1 : 0) | (f.Jump ? 2 : 0) | (f.Dodge ? 4 : 0) | (f.Hold ? 8 : 0) | (f.Aim.HasValue ? 16 : 0) | (action << 5)));
-        w.Write((byte)(Slot(f.Skill) | Slot(f.SwitchTo) << 4));
+        // Skill byte: [switch:4 | control:1 | move:3]. Last byte: [partner move:3 | stance:2 | bag target:3].
+        w.Write((byte)(Slot(f.Skill) | (f.PartnerLead ? 8 : 0) | Slot(f.SwitchTo) << 4));
         w.Write((byte)(Slot(f.PivotTo) | Slot(f.ItemSlot) << 4));
-        w.Write((byte)f.ItemTarget);
+        w.Write((byte)(f.ItemTarget | (int)f.Stance << 3 | Slot(f.PartnerSkill) << 5));
     }
     internal static FrameInput ReadInput(BinaryReader r)
     {
         int x = r.ReadInt16(), z = r.ReadInt16(), ax = r.ReadInt32(), az = r.ReadInt32();
         byte keys = r.ReadByte(), a = r.ReadByte(), b = r.ReadByte(), target = r.ReadByte();
-        if ((keys >> 5) is 3 or > 5 || (a & 15) > 4 || (a >> 4) is 1 or > 6 || (b & 15) > 6 || b >> 4 > 3 || target > 5 ||
+        if ((keys >> 5) is 3 or > 5 || (a & 7) > 4 || (a >> 4) is 1 or > 6 || (b & 15) > 6 || b >> 4 > 3 || (target & 7) > 5 || ((target >> 3) & 3) > 2 || (target >> 5) > 4 ||
             x is < -1000 or > 1000 || z is < -1000 or > 1000 || ax is < -100000 or > 100000 || az is < -100000 or > 100000)
             throw new InvalidDataException("Invalid input");
-        return new(x, z, (keys & 1) != 0, (keys & 2) != 0, (keys & 4) != 0, ReadSlot((byte)(a & 15)),
-            (keys & 16) != 0 ? new AimPoint(ax, az) : null, (keys & 8) != 0, ReadSlot((byte)(a >> 4)), ReadSlot((byte)(b & 15)), ReadSlot((byte)(b >> 4)), target, (keys >> 5) == 5 ? Gimmick.Dynamax : (Gimmick)(keys >> 5));
+        return new(x, z, (keys & 1) != 0, (keys & 2) != 0, (keys & 4) != 0, ReadSlot((byte)(a & 7)),
+            (keys & 16) != 0 ? new AimPoint(ax, az) : null, (keys & 8) != 0, ReadSlot((byte)(a >> 4)), ReadSlot((byte)(b & 15)), ReadSlot((byte)(b >> 4)), target & 7, (keys >> 5) == 5 ? Gimmick.Dynamax : (Gimmick)(keys >> 5), (a & 8) != 0, ReadSlot((byte)(target >> 5)), (PartnerStance)((target >> 3) & 3));
     }
 
     public static byte[] Inputs(IEnumerable<ClientInputPacket> recent)
@@ -83,6 +84,24 @@ public static class BattlePackets
             w.Write(Slot(e.Target)); w.Write(e.Damage);
         }
     }
+    internal static void WriteFrame(BinaryWriter w, FrameInput[] inputs, Rewind delay)
+    {
+        foreach (var input in inputs) WriteInput(w, input);
+        w.Write(delay.Left); w.Write(delay.Right);
+        if (inputs.Length == 4) { w.Write(delay.LeftPartner); w.Write(delay.RightPartner); }
+    }
+    internal static (FrameInput[], Rewind) ReadFrameData(BinaryReader r, int players)
+    {
+        var inputs = new FrameInput[players];
+        for (int i = 0; i < players; i++) inputs[i] = ReadInput(r);
+        byte Delay() { byte d = r.ReadByte(); return d <= Rewind.Limit ? d : throw new InvalidDataException("Invalid rewind"); }
+        return (inputs, players == 4 ? new(Delay(), Delay(), Delay(), Delay()) : new(Delay(), Delay()));
+    }
+    internal static void WritePartners(BinaryWriter w, MatchState state)
+    {
+        void Partner(UnitState u) { WriteUnit(w, u); WriteTransform(w, u); WritePower(w, u); }
+        Partner(state.LeftPartner!); Partner(state.RightPartner!); w.Write(state.DoublesHash);
+    }
     public static byte[] Snapshot(Notice packet)
     {
         using var bytes = new MemoryStream(); using var w = new BinaryWriter(bytes);
@@ -91,11 +110,14 @@ public static class BattlePackets
         WriteTransform(w, packet.State.Right);
         WritePower(w, packet.State.Left);
         WritePower(w, packet.State.Right);
-        w.Write((byte)packet.Frames!.Length);
+        int players = packet.Frames![0].Length;
+        w.Write((byte)players);
+        w.Write(packet.State.LeftPartner != null);
+        if (packet.State.LeftPartner != null) WritePartners(w, packet.State);
+        w.Write((byte)packet.Frames.Length);
         for (int i = 0; i < packet.Frames.Length; i++)
         {
-            WriteInput(w, packet.Frames[i][0]); WriteInput(w, packet.Frames[i][1]);
-            w.Write(packet.Delays![i].Left); w.Write(packet.Delays[i].Right);
+            WriteFrame(w, packet.Frames[i], packet.Delays![i]);
             WriteEvents(w, packet.Events![i]);
         }
         return bytes.ToArray();
@@ -131,13 +153,16 @@ public static class BattlePackets
         int ack = r.ReadInt32(); var state = ReadState(r);
         state = state with { Left = ReadTransform(r, state.Left), Right = ReadTransform(r, state.Right) };
         state = state with { Left = ReadPower(r, state.Left), Right = ReadPower(r, state.Right) };
+        int players = r.ReadByte(), partners = r.ReadByte();
+        if (players is not (2 or 4) || partners > 1 || players == 4 && partners == 0) throw new InvalidDataException();
+        UnitState Partner() => ReadPower(r, ReadTransform(r, ReadUnit(r)));
+        if (partners == 1) state = state with { LeftPartner = Partner(), RightPartner = Partner(), DoublesHash = r.ReadUInt64() };
         int count = r.ReadByte();
         if (ack < 0 || count is < 1 or > 2) throw new InvalidDataException();
         var frames = new FrameInput[count][]; var events = new SkillEvent[count][]; var delays = new Rewind[count];
         for (int i = 0; i < count; i++)
         {
-            frames[i] = [ReadInput(r), ReadInput(r)]; delays[i] = new(r.ReadByte(), r.ReadByte());
-            if (delays[i].Left > Rewind.Limit || delays[i].Right > Rewind.Limit) throw new InvalidDataException("Invalid rewind");
+            (frames[i], delays[i]) = ReadFrameData(r, players);
             int length = r.ReadUInt16(); if (length > 1024) throw new InvalidDataException();
             events[i] = new SkillEvent[length];
             for (int j = 0; j < length; j++) events[i][j] = new(r.ReadByte(), r.ReadString(), r.ReadString(), new(r.ReadInt32(), r.ReadInt32()), ReadSlot(r.ReadByte()), r.ReadInt32());

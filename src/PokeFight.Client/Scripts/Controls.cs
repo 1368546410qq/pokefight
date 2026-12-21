@@ -15,6 +15,7 @@ internal sealed class Controls
     private int _active;
     private bool _jump, _dodge, _right;
     private Vector2? _mouse;
+    public void ClearActions() { _pressed = null; _jump = _dodge = false; }
     public void Receive(InputEvent ev)
     {
         if (ev is InputEventMouseMotion motion) _mouse = motion.Position;

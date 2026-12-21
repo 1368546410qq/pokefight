@@ -4,24 +4,23 @@ using PokeFight.Core.Combat.Skills;
 namespace PokeFight.Core.Combat;
 
 // Server chooses the one-way delay. Replays store this decision, never a client-supplied time.
-public readonly record struct Rewind(byte Left, byte Right)
+public readonly record struct Rewind(byte Left, byte Right, byte LeftPartner = 0, byte RightPartner = 0)
 {
     public const int Limit = 12;
     public static byte FromRtt(int milliseconds) => (byte)Math.Clamp((int)Math.Round(milliseconds * .03), 0, Limit);
-    internal int For(int side) => side switch { 0 => Left, 1 => Right, _ => 0 };
+    internal int For(int side) => side switch { 0 => Left, 1 => Right, 2 => LeftPartner, 3 => RightPartner, _ => 0 };
 }
 
 public sealed partial class BattleWorld
 {
     private readonly record struct Sample(PokemonEntity Unit, int Deployment, Position Point, bool HighAir,
         bool Burrowed, bool Airborne, bool Immune, int Radius, MoveTimeline? Counter);
-    private readonly Sample[,] _history = new Sample[2, Rewind.Limit];
+    private readonly Sample[,] _history = new Sample[4, Rewind.Limit];
     private Rewind _rewind;
 
     private void RememberPositions()
     {
-        if (_units.Count != 2) return;
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < Math.Min(4, _units.Count); i++)
         {
             var u = _units[i];
             _history[i, Tick % Rewind.Limit] = new(u, u.Deployment, u.Position, u.Skills.HighAir,
@@ -31,9 +30,9 @@ public sealed partial class BattleWorld
 
     private Sample? Past(PokemonEntity source, PokemonEntity target)
     {
-        int age = _rewind.For(source.Team);
-        if (age is <= 0 or > Rewind.Limit || Tick <= age || _units.Count != 2 || (uint)target.Team >= 2) return null;
-        var sample = _history[target.Team, (Tick - age) % Rewind.Limit];
+        int age = _rewind.For(Trainer(_units.IndexOf(source)));
+        if (age is <= 0 or > Rewind.Limit || Tick <= age || _units.Count > 4) return null;
+        var sample = _history[_units.IndexOf(target), (Tick - age) % Rewind.Limit];
         return sample.Unit == target && sample.Deployment == target.Deployment ? sample : null;
     }
 

@@ -25,9 +25,14 @@ public interface IBattleEventHook
 internal sealed class GuardHook : IBattleEventHook
 {
     public int Priority => 300;
+    internal static bool TeamBlocks(SideConditions side, CompiledMoveDef move) =>
+        move.Id is not ("gmaxoneblow" or "gmaxrapidflow") &&
+        (side.WideGuard > 0 && move.Realtime.Doubles.TargetScope is "all_adjacent" or "all_enemies" || side.QuickGuard > 0 && move.Priority > 0);
     public void OnBeforeHit(BattleWorld world, HitEvent hit)
     {
-        var state = world.Units[hit.Request.Target].Skills;
+        var target = world.Units[hit.Request.Target];
+        if (TeamBlocks(world.Side(target.Team), hit.Move)) { hit.Cancelled = true; return; }
+        var state = target.Skills;
         if (state.ShieldTicks == 0 || hit.Request.Target == hit.Request.Source) return;
         if (hit.Move.Id is "gmaxoneblow" or "gmaxrapidflow") return;
         if (state.MaxGuard) { hit.Cancelled = true; return; }

@@ -30,6 +30,7 @@ public sealed class SkillState
     public int CounterTicks { get; internal set; }
     public int ShieldTicks { get; internal set; }
     public int StunTicks { get; internal set; }
+    internal bool Powder { get; set; }
     public int FollowMeTicks { get; set; }
     public bool HighAir { get; internal set; }
     public bool Burrowed { get; set; }
@@ -94,6 +95,7 @@ public sealed class SkillState
         if (CounterTicks > 0) EndCounter();
         Cast = null;
         Reserve = null;
+        Powder = false;
         PivotTicks = ShieldTicks = FollowMeTicks = StunTicks = 0;
         HighAir = Burrowed = false;
     }
@@ -115,10 +117,12 @@ public sealed class SkillState
         if (CounterTicks > 0 && --CounterTicks == 0) EndCounter(true);
         if (unit.Hp == 0 || unit.IsDodging || StunTicks > 0 || input.Skill is not int slot ||
             (uint)slot >= Moves.Count || Cooldown(slot) > 0) return;
-        if (Cast != null && !(Moves[slot].Priority >= 4 && Cast.Released && CounterTicks == 0 &&
-            !HighAir && Cast.Move.Base.BasePower <= 90 && Cast.Move.ChargeTimeSec <= .5)) return;
+        if (!CanStart(slot)) return;
         Cast = new(unit, slot, input);
     }
+
+    internal bool CanStart(int slot) => Cast == null || Moves[slot].Priority >= 4 && Cast.Released && CounterTicks == 0 &&
+            !HighAir && Cast.Move.Base.BasePower <= 90 && Cast.Move.ChargeTimeSec <= .5;
 
     internal int MovementPercent => StunTicks > 0 || HighAir ? 0 :
         Cast == null || Cast.Released && CounterTicks == 0 ? 100 :

@@ -7,6 +7,13 @@ public sealed class SideConditions
     internal bool HealReplacement { get; set; }
     internal string? ResidualType { get; set; }
     internal long ResidualStart { get; set; }
+    public int WideGuard { get; internal set; }
+    public int QuickGuard { get; internal set; }
+    internal void AdvanceGuards()
+    {
+        if (WideGuard > 0) WideGuard--;
+        if (QuickGuard > 0) QuickGuard--;
+    }
     public int Tailwind { get; internal set; }
     public int Reflect { get; internal set; }
     public int LightScreen { get; internal set; }
@@ -89,6 +96,8 @@ public sealed partial class BattleWorld
     {
         var b = source.Build;
         var side = Side(source.Team);
+        if (id == "wideguard") { side.WideGuard = 90; return; }
+        if (id == "quickguard") { side.QuickGuard = 90; return; }
         var weather = id switch
         {
             "sunnyday" or "drought" => Weather.Sun,
@@ -165,8 +174,8 @@ public sealed partial class BattleWorld
             if (side.ResidualType is not { } type) continue;
             long age = ActiveTicks - side.ResidualStart;
             if (age > 0 && age % 360 == 0 && !u.Build.HasType(type)) Residual(i, "gmax", u.MaxHp / 6);
-            if (age >= 1440) side.ResidualType = null;
         }
+        foreach (var side in _sides.Values) if (ActiveTicks - side.ResidualStart >= 1440) side.ResidualType = null;
         long weatherAge = ActiveTicks - _weatherStart, terrainAge = ActiveTicks - _terrainStart;
         bool sand = Weather == Weather.Sandstorm && weatherAge > 0 && weatherAge % 120 == 0;
         bool grass = Terrain == Terrain.Grassy && terrainAge > 0 && terrainAge % 120 == 0;

@@ -16,8 +16,9 @@ public sealed class SwitchManager
     public IReadOnlyList<PokemonEntity> Members { get; }
     public IReadOnlyList<int> Order { get; }
     public bool Confirmed { get; private set; }
-    public TrainerBag Bag { get; } = new();
-    public EntryHazards Hazards { get; } = new();
+    public TrainerBag Bag { get; internal set; } = new();
+    public IReadOnlyList<int> ActiveSlots { get; internal set; } = [];
+    public EntryHazards Hazards { get; internal set; } = new();
     public SwitchPhase Phase { get; internal set; }
     public int Remaining { get; internal set; }
     public int Cooldown { get; internal set; }
@@ -35,7 +36,7 @@ public sealed class SwitchManager
     }
     internal bool Select(int[] picks, int count, bool confirm)
     {
-        if (Confirmed || picks.Length > count || confirm && picks.Length != count || picks.Any(i => (uint)i >= 6) ||
+        if (Confirmed || picks.Length > count || confirm && picks.Length != count || picks.Any(i => (uint)i >= Roster.Count) ||
            picks.Distinct().Count() != picks.Length) return false;
         _order.Clear();
         _order.AddRange(picks);
@@ -47,6 +48,14 @@ public sealed class SwitchManager
         for (int i = 0; _order.Count < count; i++) if (!_order.Contains(i)) _order.Add(i);
         Confirmed = true;
         foreach (int i in _order) _members.Add(Roster[i]);
+    }
+    // Pick order is lead A, lead B, reserve A, reserve B. Preserve Order for replay headers.
+    internal SwitchManager SplitPartner()
+    {
+        var partner = new SwitchManager([_members[1], _members[3]]) { Bag = Bag, Confirmed = true };
+        partner.Start(2);
+        _members.RemoveAt(3); _members.RemoveAt(1);
+        return partner;
     }
     internal PokemonEntity Swap(int index)
     {

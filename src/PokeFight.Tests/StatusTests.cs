@@ -91,7 +91,7 @@ public class StatusTests
         w.Step([], [new(1, 0, "encore")]);
         w.Step(new FrameInput(Skill: 2)); Assert.Equal("tackle", u.Skills.Cast?.Move.Id);
         w.Step([], [new(1, 0, "fakeout"), new(1, 0, "confuseray")]);
-        Assert.Null(u.Skills.Cast); Assert.Equal(24, u.Skills.StunTicks); Assert.Equal(360, u.Conditions.Confusion);
+        Assert.Null(u.Skills.Cast); Assert.Equal(48, u.Skills.StunTicks); Assert.Equal(360, u.Conditions.Confusion);
         w.Run(360); Assert.Equal(0, u.Conditions.Encore); Assert.Equal(0, u.Conditions.Taunt);
     }
 
@@ -136,7 +136,7 @@ public class StatusTests
         Assert.Equal(0, u.Position.X);
         w.Step(new FrameInput(X: 1000)); Assert.True(u.Position.X > 0);
         w.Step([], [new(1, 0, "fakeout")]); var position = u.Position;
-        for (int i = 0; i < 24; i++) w.Step(new FrameInput(X: 1000));
+        for (int i = 0; i < 48; i++) w.Step(new FrameInput(X: 1000));
         Assert.Equal(position, u.Position);
         w.Step(new FrameInput(X: 1000)); Assert.NotEqual(position, u.Position);
     }

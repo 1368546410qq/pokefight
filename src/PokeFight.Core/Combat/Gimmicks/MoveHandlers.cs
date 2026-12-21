@@ -41,7 +41,7 @@ internal static class ZMoveHandler
                 Realtime = z.Realtime with
                 {
                     Targeting = z.Targeting with { Mode = "auto_lock_range", AutoLock = true, Range = 14 },
-                    Doubles = z.Realtime.Doubles with { TargetScope = "all_enemies", FriendlyFire = false }
+                    Doubles = z.Realtime.Doubles with { TargetScope = "all_enemies", FriendlyFire = false, SpreadMultiplier = .75 }
                 }
             };
         }
@@ -78,7 +78,7 @@ public sealed partial class BattleWorld
     private void ReleaseZ(int slot, PokemonEntity unit, MoveTimeline cast)
     {
         unit.ClearZ();
-        Gimmicks.Spend(unit.Team, Gimmick.ZMove);
+        Gimmicks.Spend(Trainer(slot), Gimmick.ZMove);
         _events.Add(new(slot, cast.Move.Id, "z_release", new(unit.Position.X, unit.Position.Z)));
         if (cast.Move.Base.Category != "Status" || !_data.Upgrades.TryGetValue(cast.Move.Id, out var upgrade)) return;
         if (upgrade.ZBoost.ValueKind == JsonValueKind.Object) ApplyBoosts(unit, upgrade.ZBoost);
@@ -96,7 +96,7 @@ public sealed partial class BattleWorld
             case "crit2": unit.DireHitActive = true; break;
             case "curse" when !unit.Build.HasType("Ghost"): Shift(unit, new(Atk: 1)); break;
             case "curse" or "heal": unit.Heal(unit.MaxHp); break;
-            case "redirect": unit.Skills.FollowMeTicks = 90; break;
+            case "redirect": unit.Skills.Powder = false; unit.Skills.FollowMeTicks = 3 * TickRate; break;
             case "healreplacement": Side(unit.Team).HealReplacement = true; break;
         }
     }
@@ -154,7 +154,7 @@ public sealed partial class BattleWorld
             case "gmaxstonesurge": ApplyField(source, "stealthrock"); break;
             case "gmaxsweetness":
                 if (Teams.Count == 0) Cure(source);
-                else foreach (var ally in Teams[source.Team].Members) Cure(ally);
+                else foreach (var lane in Teams[source.Team].ActiveSlots) foreach (var ally in Teams[lane].Members) Cure(ally);
                 break;
             case "gmaxvoltcrash": Inflict(target, MajorStatus.Paralysis, Terrain, Weather); break;
             case "gmaxmalodor": Inflict(target, MajorStatus.Poison, Terrain, Weather); break;

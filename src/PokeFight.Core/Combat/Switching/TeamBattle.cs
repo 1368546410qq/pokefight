@@ -9,20 +9,30 @@ public sealed partial class BattleWorld
     private SwitchManager[] _teams = [];
     public IReadOnlyList<SwitchManager> Teams => _teams;
     public int TeamSize { get; private set; }
+    public bool Doubles => TeamSize == 4;
+    public bool FourPlayers { get; private set; }
+    public int Players => FourPlayers ? 4 : 2;
+    public int Alive(int side) => _teams[side & 1].Alive + (Doubles && _teams.Length == 4 ? _teams[(side & 1) + 2].Alive : 0);
+    public int Trainer(int slot) => FourPlayers ? slot : _units[slot].Team;
     public int? Winner { get; private set; }
     public long ActiveTicks { get; private set; }
     public const int PreviewTicks = 45 * TickRate;
     public const int FaintTicks = 210, ReadyTicks = 30;
 
     public void BeginPreview(TeamMember[] left, TeamMember[] right, int count, int remainingTicks = PreviewTicks)
+        => BeginPreview([left, right], count, remainingTicks);
+
+    public void BeginPreview(TeamMember[][] rosters, int count, int remainingTicks = PreviewTicks)
     {
         if (remainingTicks is <= 0 or > PreviewTicks) throw new ArgumentOutOfRangeException(nameof(remainingTicks));
         if (_units.Count != 0 || _teams.Length != 0) throw new InvalidOperationException("Use a new world for team preview.");
-        if (count is not (3 or 6) || left.Length != 6 || right.Length != 6) throw new ArgumentException("Singles requires six candidates per side and three or six picks.");
-        SwitchManager Make(TeamMember[] roster, int side) => new(roster.Select(m => new PokemonEntity(m.Build, _arena,
+        if (count is not (3 or 4 or 6) || rosters.Length != 2 && !(count == 4 && rosters.Length == 4) || rosters.Any(r => r.Length != 6))
+            throw new ArgumentException("Expected six candidates per player and a valid format.");
+        FourPlayers = rosters.Length == 4;
+        SwitchManager Make(TeamMember[] roster, int side) => new(roster.Take(FourPlayers ? 3 : 6).Select(m => new PokemonEntity(m.Build, _arena,
             _arena.Clamp(side == 0 ? -3600 : 3600), _arena.Clamp(side == 0 ? 1250 : -550), _durabilityPercent, side,
             m.Moves.Select(id => _data.Moves[id]).ToArray())).ToArray());
-        _teams = [Make(left, 0), Make(right, 1)];
+        _teams = rosters.Select((r, i) => Make(r, i & 1)).ToArray();
         TeamSize = count;
         Phase = BattlePhase.TeamPreview;
         PauseTicks = remainingTicks;
@@ -30,41 +40,48 @@ public sealed partial class BattleWorld
 
     public bool ConfirmTeam(int side, int[] picks, bool confirm = true)
     {
-        if (Phase != BattlePhase.TeamPreview || (uint)side >= _teams.Length || !_teams[side].Select(picks, TeamSize, confirm)) return false;
+        if (Phase != BattlePhase.TeamPreview || (uint)side >= _teams.Length || !_teams[side].Select(picks, FourPlayers ? 2 : TeamSize, confirm)) return false;
         if (_teams.All(t => t.Confirmed)) StartTeams();
         return true;
     }
 
     private void StartTeams()
     {
-        foreach (var team in _teams)
+        foreach (var team in _teams) team.Start(FourPlayers ? 2 : TeamSize);
+        if (Doubles && !FourPlayers) _teams = [_teams[0], _teams[1], _teams[0].SplitPartner(), _teams[1].SplitPartner()];
+        for (int i = 0; i < _teams.Length; i++)
         {
-            team.Start(TeamSize);
-            _units.Add(team.Members[0]);
+            var team = _teams[i];
+            team.ActiveSlots = Doubles ? [i & 1, (i & 1) + 2] : [i];
+            team.Hazards = _teams[i & 1].Hazards;
+            var lead = team.Members[0];
+            if (Doubles) lead.Place(_arena, new((i & 1) == 0 ? -3400 : 3400, i < 2 ? 2050 : -2050));
+            _units.Add(lead);
         }
         Phase = BattlePhase.Active;
         PauseTicks = 0;
-        for (int i = 0; i < 2; i++) Enter(i);
+        for (int i = 0; i < _teams.Length; i++) Enter(i);
     }
 
     private void Enter(int side)
     {
         var unit = _units[side];
+        unit.EnteredAt = ActiveTicks;
         foreach (var hook in _hooks) hook.OnSwitchIn(this, unit);
     }
 
     private void AdvancePause(ReadOnlySpan<FrameInput> inputs)
     {
-        if (Phase == BattlePhase.FaintSwitchPause)
+        if (Phase == BattlePhase.FaintSwitchPause && !Doubles)
             for (int i = 0; i < inputs.Length && i < _teams.Length; i++)
                 if (_units[i].Hp == 0 && inputs[i].SwitchTo is int index && _teams[i].Available(index)) _teams[i].Selected = index;
         if (--PauseTicks > 0) return;
         if (_teams.Length == 0 || Phase == BattlePhase.SwitchReady) { Phase = BattlePhase.Active; return; }
         if (Phase == BattlePhase.TeamPreview) { StartTeams(); return; }
         // Replace both fainted units before running either team's entry hooks.
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < _teams.Length; i++)
         {
-            if (_units[i].Hp > 0) continue;
+            if (_units[i].Hp > 0 || _teams[i].FirstReserve < 0) continue;
             var team = _teams[i];
             Replace(i, team.Available(team.Selected) ? team.Selected : team.FirstReserve, "faint");
         }
@@ -78,16 +95,18 @@ public sealed partial class BattleWorld
     {
         foreach (var unit in _units) if (unit.Hp == 0) EndTransformations(unit);
         if (_teams.Length == 0 || _units.All(u => u.Hp > 0)) return;
-        if (_teams[0].Alive == 0 || _teams[1].Alive == 0)
+        if (Alive(0) == 0 || Alive(1) == 0)
         {
             Phase = BattlePhase.Finished;
             PauseTicks = 0;
-            Winner = _teams[0].Alive == 0 ? (_teams[1].Alive == 0 ? null : 1) : 0;
+            Winner = Alive(0) == 0 ? (Alive(1) == 0 ? null : 1) : 0;
             return;
         }
+        if (Doubles && !FourPlayers) for (int side = 0; side < 2; side++) if (_teams[_control[side]].Alive == 0) _control[side] ^= 2;
+        if (!_teams.Any(t => t.Members[0].Hp == 0 && t.FirstReserve > 0)) return;
         Phase = BattlePhase.FaintSwitchPause;
         PauseTicks = FaintTicks;
-        for (int i = 0; i < 2; i++) if (_units[i].Hp == 0)
+        for (int i = 0; i < _teams.Length; i++) if (_units[i].Hp == 0)
         {
             var team = _teams[i];
             team.Selected = team.FirstReserve;
@@ -98,9 +117,8 @@ public sealed partial class BattleWorld
 
     private bool ShadowTrapped(int side)
     {
-        var rival = _units[1 - side];
         var b = _units[side].Build;
-        return rival.Hp > 0 && rival.Build.Ability == "shadowtag" && b.Ability != "shadowtag" &&
+        return _units.Any(rival => rival.Team != _units[side].Team && rival.Hp > 0 && rival.Build.Ability == "shadowtag") && b.Ability != "shadowtag" &&
             b.Item != "shedshell" && !b.HasType("Ghost");
     }
 
@@ -108,14 +126,13 @@ public sealed partial class BattleWorld
     {
         var unit = _units[side];
         if (unit.Build.Item == "shedshell" || unit.Build.HasType("Ghost")) return false;
-        var rival = _units[1 - side];
-        return unit.Conditions.Trapped || unit.BoundTicks > 0 || rival.Hp > 0 && rival.Build.Ability switch
+        return unit.Conditions.Trapped || unit.BoundTicks > 0 || _units.Any(rival => rival.Team != unit.Team && rival.Hp > 0 && rival.Build.Ability switch
         {
             "shadowtag" => ShadowTrapped(side),
             "arenatrap" => !unit.IsAirborne,
             "magnetpull" => unit.Build.HasType("Steel"),
             _ => false
-        };
+        });
     }
 
     public bool CanRecall(int side)
@@ -171,7 +188,7 @@ public sealed partial class BattleWorld
 
     private void Replace(int side, int index, string reason)
     {
-        _teams[side].Bag.Cancel();
+        if (_teams[side].Bag.User == side) _teams[side].Bag.Cancel();
         var old = _units[side];
         var next = _teams[side].Swap(index);
         var point = new AimPoint(old.Position.X, old.Position.Z);
@@ -184,12 +201,14 @@ public sealed partial class BattleWorld
         {
             // Intercept homing attacks with the incoming defender during deployment.
             foreach (var shot in _shots) shot.Retarget(old, next);
-            var cast = _units[1 - side].Skills.Cast;
-            if (cast?.LockedTarget == old) cast.LockedTarget = next;
+            foreach (var other in _units) if (other.Skills.Cast is { } cast && cast.LockedTarget == old) cast.LockedTarget = next;
         }
         old.LeaveField();
-        _units[1 - side].BoundTicks = 0;
-        _units[1 - side].Conditions.Trapped = _units[1 - side].Conditions.Infatuated = false;
+        foreach (var enemy in _units.Where(u => u.Team != old.Team))
+        {
+            enemy.BoundTicks = 0;
+            enemy.Conditions.Trapped = enemy.Conditions.Infatuated = false;
+        }
         next.Build = next.Build with { Gravity = GravityTicks > 0 };
         next.Place(_arena, point);
         _units[side] = next;

@@ -102,7 +102,7 @@ public sealed partial class BattleWorld
         }
         if (u.Build.Status != MajorStatus.Sleep) return;
         var candidates = Enumerable.Range(0, u.Skills.Moves.Count)
-            .Where(i => u.Skills.Moves[i].Id is not ("sleeptalk" or "rest") && u.Skills.Cooldown(i) == 0).ToArray();
+            .Where(i => u.Skills.Moves[i].Id is not ("sleeptalk" or "rest") && (u.Skills.Moves[i].Id != "fakeout" || ActiveTicks - u.EnteredAt <= 5 * TickRate) && u.Skills.Cooldown(i) == 0).ToArray();
         if (candidates.Length == 0) return;
         int slot = candidates[NextRandom((uint)candidates.Length)];
         u.Skills.Cast = new(u, slot, new(Skill: slot, Aim: cast.Aim));

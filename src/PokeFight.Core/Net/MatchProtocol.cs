@@ -19,9 +19,11 @@ public static class MatchProtocol
 }
 
 public sealed record RoomRules(int Count = 3, bool Items = true, bool Night = false,
-    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, int Durability = 300, GimmickRuleSet? Gimmicks = null)
+    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, int Durability = 300, GimmickRuleSet? Gimmicks = null, bool FourPlayers = false)
 {
-    public bool Valid() => Count is 3 or 6 && Durability is 100 or 200 or 300 or 400 or 500 &&
+    [JsonIgnore] public int Players => FourPlayers ? 4 : 2;
+    [JsonIgnore] public int Picks => FourPlayers ? 2 : Count;
+    public bool Valid() => Count is 3 or 4 or 6 && (!FourPlayers || Count == 4) && Durability is 100 or 200 or 300 or 400 or 500 &&
         Enum.IsDefined(Weather) && Enum.IsDefined(Terrain) && Gimmicks?.Valid() != false;
 }
 
@@ -31,7 +33,7 @@ public sealed record Command(string Kind, string? Team = null, TrainerItem[]? Ba
 public sealed record Notice(string Kind, string? Message = null, string? Code = null, int Side = 0,
     RoomRules? Rules = null, string[]? Opponent = null, int Remaining = 0, bool Ready = false,
     MatchStart? Start = null, FrameInput[][]? Frames = null, SkillEvent[][]? Events = null, MatchState? State = null,
-    int Ack = 0, Rewind[]? Delays = null, int Port = 0, string? Ticket = null);
+    int Ack = 0, Rewind[]? Delays = null, int Port = 0, string? Ticket = null, string[]? Ally = null);
 
 public sealed record MatchSetup(RoomRules Rules, uint Seed, TeamSet[][] Teams, TrainerItem[][] Bags)
 {
@@ -39,9 +41,9 @@ public sealed record MatchSetup(RoomRules Rules, uint Seed, TeamSet[][] Teams, T
     {
         var world = new BattleWorld(data, new Arena(10000), Rules.Durability, Seed, Rules.Items, Rules.Gimmicks)
         { Weather = Rules.Weather, Terrain = Rules.Terrain };
-        world.BeginPreview(Teams[0].Select(x => x.ToMember(data)).ToArray(),
-            Teams[1].Select(x => x.ToMember(data)).ToArray(), Rules.Count);
-        if (Rules.Items) for (int i = 0; i < 2; i++) world.ConfigureBag(i, Bags[i]);
+        if (!Rules.Valid() || Teams.Length != Rules.Players || Bags.Length != Rules.Players) throw new ArgumentException("Invalid match setup");
+        world.BeginPreview(Teams.Select(team => team.Select(x => x.ToMember(data)).ToArray()).ToArray(), Rules.Count);
+        if (Rules.Items) for (int i = 0; i < Teams.Length; i++) world.ConfigureBag(i, Bags[i]);
         return world;
     }
 }
@@ -52,8 +54,8 @@ public sealed record MatchStart(MatchSetup Setup, int[][] Picks, int Elapsed)
     {
         var world = Setup.Preview(data);
         for (int i = 0; i < Math.Min(Elapsed, BattleWorld.PreviewTicks - 1); i++) world.Step();
-        world.ConfirmTeam(0, Picks[0]);
-        world.ConfirmTeam(1, Picks[1], Elapsed != BattleWorld.PreviewTicks);
+        for (int i = 0; i < world.Players; i++)
+            if (!world.ConfirmTeam(i, Picks[i], i < world.Players - 1 || Elapsed != BattleWorld.PreviewTicks)) throw new ArgumentException("Invalid picks");
         if (Elapsed == BattleWorld.PreviewTicks) world.Step();
         return world;
     }
@@ -67,13 +69,25 @@ public sealed record UnitState(string Species, int X, int Y, int Z, int Hp, int 
         var u = w.Units[side];
         int Cd(int i) => i < u.Skills.Moves.Count ? u.Skills.Cooldown(i) : 0;
         return new(u.Build.Species.Id, u.Position.X, u.Position.Y, u.Position.Z, u.Hp, u.Stamina, u.Build.Status,
-            w.Teams[side].Alive, w.Teams[side].Cooldown, w.Teams[side].Bag.Cooldown, Cd(0), Cd(1), Cd(2), Cd(3), w.Gimmicks.Used(side), u.Build.TeraType ?? "", u.ZReady, u.DynamaxTicks, u.IsGigantamax, u.MaxHp, u.Skills.MaxGuard);
+            w.Teams[side].Alive, w.Teams[side].Cooldown, w.Teams[side].Bag.Cooldown, Cd(0), Cd(1), Cd(2), Cd(3), w.Gimmicks.Used(w.Trainer(side)), u.Build.TeraType ?? "", u.ZReady, u.DynamaxTicks, u.IsGigantamax, u.MaxHp, u.Skills.MaxGuard);
     }
 }
 
 public sealed record MatchState(long Tick, BattlePhase Phase, [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? Winner, Weather Weather, Terrain Terrain,
-    UnitState Left, UnitState Right)
+    UnitState Left, UnitState Right, UnitState? LeftPartner = null, UnitState? RightPartner = null, ulong DoublesHash = 0)
 {
     public static MatchState Read(BattleWorld w) => new(w.Tick, w.Phase, w.Winner, w.Weather, w.Terrain,
-        UnitState.Read(w, 0), UnitState.Read(w, 1));
+        UnitState.Read(w, 0), UnitState.Read(w, 1), w.Doubles ? UnitState.Read(w, 2) : null, w.Doubles ? UnitState.Read(w, 3) : null, w.Doubles ? ControlHash(w) : 0);
+    private static ulong ControlHash(BattleWorld w)
+    {
+        ulong hash = 14695981039346656037;
+        void Mix(int value) => hash = unchecked((hash ^ (uint)value) * 1099511628211);
+        for (int i = 0; i < 2; i++)
+        {
+            Mix(w.Controlled(i)); Mix((int)w.Partner(i).Stance); Mix(w.Partner(i).Pending?.Slot ?? -1);
+            Mix(w.Side(i).QuickGuard); Mix(w.Side(i).WideGuard);
+        }
+        foreach (var u in w.Units) { Mix(u.HelpingTicks); Mix(u.Skills.FollowMeTicks); Mix(u.Skills.StunTicks); }
+        return hash;
+    }
 }

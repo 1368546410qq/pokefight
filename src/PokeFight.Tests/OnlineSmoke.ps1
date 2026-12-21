@@ -2,6 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Godot,
     [switch]$Graphics,
     [switch]$Quick,
+    [switch]$Doubles,
+    [switch]$Four,
     [switch]$Impaired
 )
 $ErrorActionPreference = 'Stop'
@@ -10,6 +12,9 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) ("pokefight-" + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $folder | Out-Null
 Write-Host "Online smoke logs $folder"
 $jobs = @()
+$roles = @('host','guest')
+if ($Four) { $roles = @('host','ally','guest','rival') }
+if (($Four -or $Doubles) -and ($Quick -or $Impaired)) {throw 'Doubles smoke uses private rooms with fixed team order'}
 $relay = $null
 if ($Quick -and $Impaired) {throw 'The impaired scenario requires private room rules'}
 function Start-MatchProcess([string]$name, [string]$exe, [string[]]$options) {
@@ -35,26 +40,28 @@ try {
         } until (Test-Path "$folder/ports")
         $ports = (Get-Content -Raw "$folder/ports").Split(' ')
     }
-    foreach ($role in @('host','guest')) {
+    foreach ($role in $roles) {
         $options = @('--path','src/PokeFight.Client','--max-fps','60','--log-file',('"' + $folder + '/' + $role + '.godot.log"'))
         if (!$Graphics) { $options += '--headless' }
         $options += @('--','--online-test',$role,('"' + $folder + '"'),"ws://127.0.0.1:$portNumber/ws")
         if ($Graphics) { $options += '--capture' }
         if ($Impaired) { $options += @('--relay', $ports[$jobs.Count-1]) }
         if ($Quick) { $options += '--quick' }
+        if ($Four) { $options += '--four' } elseif ($Doubles) { $options += '--doubles' }
         $jobs += Start-MatchProcess $role $Godot $options
     }
     $limit = (Get-Date).AddSeconds(55)
-    while (!$jobs[1].HasExited -or !$jobs[2].HasExited) {
+    while (@($jobs | Select-Object -Skip 1 | Where-Object { !$_.HasExited }).Count -gt 0) {
         Start-Sleep -Milliseconds 250
         if ((Get-Date) -gt $limit -or $server.HasExited) { throw 'Online test timed out or server stopped' }
-        if (($jobs[1].HasExited -and $jobs[1].ExitCode) -or ($jobs[2].HasExited -and $jobs[2].ExitCode)) { throw 'Godot client failed' }
+        if ($jobs | Where-Object { $_.HasExited -and $_.ExitCode }) { throw 'Godot client failed' }
     }
-    foreach ($role in @('host','guest')) {
+    foreach ($role in $roles) {
         $log = Get-Content -Path "$folder/$role.log","$folder/$role.err","$folder/$role.godot.log"
         $log | Select-String 'ONLINE PASS|Online ·|Lobby ·|UDP RTT|Replay saved' | Sort-Object -Unique
         if (!($log -match "ONLINE PASS role=$role") -or $log -match 'ERROR:|ONLINE FAIL') { throw "$role did not pass" }
     }
+    if (($Four -or $Doubles) -and @(Get-ChildItem "$folder/*.pfr").Count -ne $roles.Count) {throw 'Missing doubles replays'}
     if ($Impaired) {
         $stats=Get-Content "$folder/relay.log" -Tail 1
         $stats

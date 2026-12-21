@@ -51,14 +51,14 @@ public sealed partial class BattleWorld
     {
         if (Phase != BattlePhase.Active || (uint)slot >= _units.Count) return false;
         var unit = _units[slot];
-        if (!Gimmicks.Available(unit.Team, kind) || unit.Hp == 0 || unit.IsDodging || unit.Skills.Cast != null ||
+        if (!Gimmicks.Available(Trainer(slot), kind) || unit.Hp == 0 || unit.IsDodging || unit.Skills.Cast != null ||
             unit.Skills.StunTicks > 0 || unit.Skills.PivotTicks > 0 || unit.Build.Status is MajorStatus.Freeze or MajorStatus.Sleep ||
             _teams.Length > 0 && (_teams[slot].Phase != SwitchPhase.Ready || _teams[slot].Bag.Remaining > 0)) return false;
         return kind switch
         {
             Gimmick.Mega => !unit.IsDynamaxed && !unit.ZReady && MegaForm(unit) != null,
             Gimmick.Terastallize => TeraHandler.CanActivate(_data, unit),
-            Gimmick.ZMove => !unit.IsMega && !unit.IsDynamaxed && (unit.ZReady || !_units.Any(ally => ally.Team == unit.Team && ally.ZReady) && ZMoveHandler.Eligible(_data, unit)),
+            Gimmick.ZMove => !unit.IsMega && !unit.IsDynamaxed && (unit.ZReady || (FourPlayers || !_units.Any(ally => ally.Team == unit.Team && ally.ZReady)) && ZMoveHandler.Eligible(_data, unit)),
             Gimmick.Dynamax => !unit.IsMega && !unit.IsDynamaxed && !unit.ZReady && !unit.Build.Species.CannotDynamax,
             _ => false
         };
@@ -75,9 +75,9 @@ public sealed partial class BattleWorld
             _events.Add(new(slot, u.Build.Item, u.ZReady ? "z_ready" : "z_cancel", new(u.Position.X, u.Position.Z)));
             return;
         }
-        Gimmicks.Spend(u.Team, kind);
-        if (!Gimmicks.Available(u.Team, Gimmick.ZMove))
-            foreach (var ally in _units) if (ally.Team == u.Team) ally.ClearZ();
+        Gimmicks.Spend(Trainer(slot), kind);
+        if (!Gimmicks.Available(Trainer(slot), Gimmick.ZMove))
+            foreach (var ally in _units) if (FourPlayers ? ally == u : ally.Team == u.Team) ally.ClearZ();
         if (kind == Gimmick.Dynamax)
         {
             u.Grow(DynamaxHandler.Map(_data, u), _arena);

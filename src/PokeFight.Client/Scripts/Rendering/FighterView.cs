@@ -69,7 +69,7 @@ internal sealed class FighterView
         _wheel = new(root);
     }
 
-    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side, Vector3 p, bool predictedDodge)
+    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side, Vector3 p, bool predictedDodge, int slot)
     {
         _body.Visible = true;
         var cast = unit.Skills.Cast;
@@ -109,18 +109,21 @@ internal sealed class FighterView
             _ => Colors.White
         };
         _material.SetShaderParameter("status_tint", status.Lerp(new Color("ff3737"), red));
-        if (side.AuroraVeil + side.LightScreen + side.Reflect > 0)
+        if (side.WideGuard + side.QuickGuard > 0) _guard.Show(p, 1.68f, side.WideGuard > 0 ? new("54ebff") : new("ffcb66"), 3);
+        else if (unit.HelpingTicks > 0 || unit.Skills.FollowMeTicks > 0) _guard.Show(p, 1.3f + .1f * Mathf.Sin(time * 7), unit.HelpingTicks > 0 ? new("ffe273") : new("ff86de"), 4);
+        else if (side.AuroraVeil + side.LightScreen + side.Reflect > 0)
             _guard.Show(p, 1.42f + .05f * Mathf.Sin(time * 3), side.AuroraVeil > 0 ? new("7cffe0") : side.Reflect > 0 ? new("ffab8a") : new("a2caff"), 3);
         else _guard.Hide();
         if (side.Tailwind > 0) _wind.Show(p, 1.7f, new("9bffec"), 6, progress: time);
         else _wind.Hide();
         var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable || predictedDodge ? Colors.White : _color;
-        if (team.Bag.Remaining > 0) tint = team.Bag.ActiveItem.Revives() ? new("ffd559") : new("58ffb1");
+        bool channeling = team.Bag.Remaining > 0 && team.Bag.User == slot;
+        if (channeling) tint = team.Bag.ActiveItem.Revives() ? new("ffd559") : new("58ffb1");
         _light.Position = p + new Vector3(0, 1.25f, .45f);
         _light.LightColor = tint.Lerp(Colors.Red, red);
-        _light.LightEnergy = red * 4 + Power * 3 + (team.Bag.Remaining > 0 ? 2f : 0f) + (counter || guard ? 1.7f : 0);
+        _light.LightEnergy = red * 4 + Power * 3 + (channeling ? 2f : 0f) + (counter || guard ? 1.7f : 0);
         _shadow.Show(p, .91f * scale, new("111635"), 5);
-        _marker.Show(p, team.Bag.Remaining > 0 ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f * scale, tint, 3);
+        _marker.Show(p, channeling ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f * scale, tint, 3);
         _wheel.Hide();
         if (cast == null || counter || guard || cast.Released && !(unit.Skills.HighAir || cast.Move.Id == "thunder")) return;
         var wheel = cast.Wheel;

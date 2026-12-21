@@ -9,7 +9,7 @@ using File = System.IO.File;
 
 namespace PokeFight.Client;
 
-// Two independent Godot processes. Only the room code and completion signals use the test directory.
+// Independent Godot processes. Only the room code and completion signals use the test directory.
 public partial class Main
 {
     private string? _testRole;
@@ -21,6 +21,9 @@ public partial class Main
     private float _largestStep;
     private float _settledError = float.PositiveInfinity;
     private Vector3? _prior, _priorEnemy;
+    private bool _doubleTest, _fourTest, _helpSeen, _controlSeen;
+    private int _moveMask, _castMask;
+    private int ExpectedSeat => _testRole switch { "host" => 0, "ally" => 2, "rival" => 3, _ => 1 };
     private bool _quick, _attacked, _switched, _hit, _passed, _usedBag;
     private string TestFile(string name) => Path.Combine(_folder, name);
     private void InitOnlineCheck(string[] args)
@@ -28,6 +31,7 @@ public partial class Main
         int pos = Array.IndexOf(args, "--online-test");
         _testRole = args[pos + 1]; _folder = args[pos + 2]; _address = args[pos + 3];
         if (Array.IndexOf(args, "--relay") is int relay && relay >= 0) _testPort = int.Parse(args[relay + 1]);
+        _fourTest = args.Contains("--four"); _doubleTest = _fourTest || args.Contains("--doubles");
         _quick = args.Contains("--quick"); _started = Time.GetTicksMsec();
         Lobby();
     }
@@ -63,6 +67,15 @@ public partial class Main
                 options[i].EmitSignal(OptionButton.SignalName.ItemSelected, indices[i]);
             }
             if (_rules != (_quick ? new RoomRules(6) : new RoomRules(3, false, true, Weather.Rain, Terrain.Electric, 200))) FailCheck("rules UI");
+            if (_doubleTest)
+            {
+                int format = _fourTest ? 3 : 2;
+                options[0].Select(format); options[0].EmitSignal(OptionButton.SignalName.ItemSelected, format);
+                if (_rules.Count != 4 || _rules.FourPlayers != _fourTest) FailCheck("doubles UI");
+                _rules = _rules with { Weather = Weather.Sandstorm, Terrain = Terrain.None };
+                string set = (ExpectedSeat & 1) == 0 ? "Ampharos\nAbility: Static\n- Thunderbolt\n- Helping Hand" : "Shedinja\nAbility: Wonder Guard\n- Shadow Ball";
+                _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat(set, 6)));
+            }
             if (_testPort > 0)
             {
                 options[6].Select(1);
@@ -80,6 +93,7 @@ public partial class Main
             else if (_testRole == "host") ClickButton("创建私人房间");
             else
             {
+                if (_fourTest && ExpectedSeat is 1 or 3 && !File.Exists(TestFile(ExpectedSeat == 1 ? "ally.ready" : "guest.ready"))) return;
                 if (!File.Exists(TestFile("code"))) return;
                 _code = File.ReadAllText(TestFile("code")); if (_code.Length != 6) return;
                 ClickButton("加入私人房间");
@@ -92,6 +106,7 @@ public partial class Main
         }
         else if (Online && !_passed)
         {
+            if (_doubleTest) { DoublesOnlineCheck(); return; }
             if (_testPort > 0) { ImpairedCheck(); return; }
             if (!_attacked) { Press(Key.Q); _attacked = true; }
             if (World.ActiveTicks > 20) Press(Key.Q, false);
@@ -110,6 +125,26 @@ public partial class Main
                 _passed = true; _completeAt = Time.GetTicksMsec() + 300;
             }
         }
+    }
+    private void DoublesOnlineCheck()
+    {
+        if (_lastReplay != null)
+        {
+            int mask = (1 << World.Players) - 1;
+            if (_moveMask != mask || _castMask != mask || !_fourTest && !(_helpSeen && _controlSeen) || World.Winner != 0)
+            { FailCheck($"movement={_moveMask} casts={_castMask} help={_helpSeen} control={_controlSeen} winner={World.Winner}"); return; }
+            _expectedTick = World.Tick; Press(Key.P); Press(Key.Tab); Press(Key.Tab); return;
+        }
+        if (World.Phase != BattlePhase.Active) return;
+        if (!_attacked)
+        {
+            Press(Key.W); Press(Key.Q); _attacked = true;
+            Press(Key.B);
+            _Input(new InputEventKey { Keycode = Key.Key2, Pressed = true, ShiftPressed = true });
+            if (_fourTest) { Press(Key.Tab); if (LocalSide != ExpectedSeat) FailCheck("seat stolen"); }
+        }
+        if (++_motionStage == 8) { Press(Key.Q, false); Press(Key.W, false); }
+        if (_motionStage >= 15 && !_switched) { Snap("battle"); Press(Key.Tab); _switched = true; }
     }
     // Measure every rendered pair, including frames with zero or several physics steps.
     private void MeasureMotion()
@@ -136,6 +171,12 @@ public partial class Main
         if (!Finished) return;
         if (World.Tick != _expectedTick || World.Winner != 0 || _playback!.Played != _playback.Total) { FailCheck("replay divergence"); return; }
         int frames = _playback.Played;
+        if (_doubleTest)
+        {
+            if (PlayerSeat != ExpectedSeat || World.FourPlayers != _fourTest || World.Units.Count != 4) { FailCheck("replay seats"); return; }
+            GD.Print($"ONLINE PASS role={_testRole} side={PlayerSeat} players={World.Players} movement={_moveMask} casts={_castMask} ticks={frames} winner=0 replay=verified");
+            _passed = true; GetTree().Quit(); return;
+        }
         Press(Key.Enter);
         ClickButton("播放选中录像");
         if (_playback?.Total != frames || _playback.Played != 0) { FailCheck("replay library"); return; }
@@ -182,16 +223,32 @@ public partial class Main
     private ulong _selectTime;
     private void ObserveCheck(Notice n)
     {
-        if (n.Kind == "waiting" && !_quick) File.WriteAllText(TestFile("code"), n.Code);
+        if (n.Kind == "waiting" && !_quick)
+        {
+            if (_testRole == "host" && !File.Exists(TestFile("code"))) File.WriteAllText(TestFile("code"), n.Code);
+            if (_fourTest) File.WriteAllText(TestFile(_testRole + ".ready"), "ok");
+        }
         if (n.Kind == "preview")
         {
-            if (!_quick && (_testRole == "host" ? 0 : 1) != n.Side || n.Rules != _rules) { FailCheck("wrong side or rules"); return; }
-            Press(Key.Key1); Press(Key.Key2); Press(Key.Key3);
+            if (!_quick && ExpectedSeat != n.Side || n.Rules != _rules) { FailCheck("wrong side or rules"); return; }
+            Press(Key.Key1); Press(Key.Key2); if (!_fourTest) Press(Key.Key3);
+            if (_doubleTest && !_fourTest) Press(Key.Key4);
             if (_quick) { Press(Key.Key4); Press(Key.Key5); Press(Key.Key6); }
             _selectTime = Time.GetTicksMsec(); _stage = 4;
         }
         if (n.Kind == "start" && (World.Weather != _rules.Weather || World.Terrain != _rules.Terrain || Field.Night != _rules.Night ||
             BagEnabled != _rules.Items || World.TeamSize != _rules.Count)) FailCheck("rules not applied");
+        if (n.Kind == "frames" && _doubleTest)
+        {
+            foreach (var frame in n.Frames!) for (int i = 0; i < frame.Length; i++)
+            {
+                if (frame[i].Z < 0 && World.Units[i].Position.Z != (i < 2 ? 2050 : -2050)) _moveMask |= 1 << i;
+                if (_fourTest && (frame[i].PartnerLead || frame[i].PartnerSkill != null || frame[i].Stance != default)) FailCheck("unexpected AI command");
+            }
+            foreach (var e in n.Events!.SelectMany(events => events)) if (e.Action == "play_telegraph" && e.Slot < World.Players && e.MoveId != "helpinghand") _castMask |= 1 << e.Slot;
+            _helpSeen |= World.Units[0].HelpingTicks > 0;
+            _controlSeen |= World.Controlled(PlayerSeat) == (PlayerSeat ^ 2) && World.Partner(PlayerSeat).Stance == PartnerStance.DefensiveDodge;
+        }
         if (n.Kind == "frames" && _testPort > 0)
         {
             _zReleased |= n.Events!.Any(events => events.Any(e => e is { Action: "z_release", Slot: 1 }));

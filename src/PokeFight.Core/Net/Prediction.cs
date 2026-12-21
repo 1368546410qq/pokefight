@@ -9,7 +9,12 @@ namespace PokeFight.Core.Net;
 public sealed class Prediction
 {
     private readonly BattleWorld _world;
-    private readonly int _side;
+    private int _side;
+    public void SelectSlot(int slot)
+    {
+        if (slot == _side) return;
+        _pending.Clear(); _side = slot; _owner = _world.Units[slot]; Motion = _owner.MovementCopy();
+    }
     private PokemonEntity _owner;
     private readonly List<(ClientInputPacket Sample, Position End)> _pending = [];
     private int _sequence, _confirmed;
@@ -30,10 +35,10 @@ public sealed class Prediction
     }
     private void Advance(FrameInput input)
     {
-        if (_world.Phase != BattlePhase.Active) return;
+        if (Motion.Hp == 0 || _world.Phase != BattlePhase.Active) return;
         var team = _world.Teams[_side];
         if (team.Phase != SwitchPhase.Ready || Motion.Build.Status is MajorStatus.Sleep or MajorStatus.Freeze) input = default;
-        if (team.Bag.Remaining > 0 && !input.Dodge) input = new(X: input.X * 2 / 5, Z: input.Z * 2 / 5);
+        if (team.Bag.Remaining > 0 && team.Bag.User == _side && !input.Dodge) input = new(X: input.X * 2 / 5, Z: input.Z * 2 / 5);
         Motion.Skills.Prepare(Motion, input);
         Motion.Advance(input, _world.MovementArena);
         if (Motion.Skills.StunTicks > 0) Motion.Skills.StunTicks--;

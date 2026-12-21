@@ -15,13 +15,15 @@ public sealed class Player(Action<Notice> publish)
 public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : BackgroundService
 {
     private sealed record Entry(Player Player, TeamSet[] Team, TrainerItem[] Bag);
-    private sealed class Room(string code, RoomRules rules, Entry host, bool quick)
+    private sealed class Room(string code, RoomRules rules, bool quick)
     {
         public string Code => code;
         public RoomRules Rules => rules;
         public bool Quick => quick;
-        public Entry Host => host;
-        public Entry? Guest;
+        public List<Entry> Entries { get; } = [];
+        public bool Full => Entries.Count == Rules.Players;
+        // Consecutive joiners team up. The simulation alternates sides by slot.
+        public int Slot(Player player) => Entries.FindIndex(e => e.Player == player) switch { 1 when Rules.FourPlayers => 2, 2 => 1, var index => index };
         public Match? Game;
     }
 
@@ -47,7 +49,7 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
         lock (_gate)
         {
             if (_joined.TryGetValue(player, out var room) && room.Game != null)
-                room.Game.Receive(room.Host.Player == player ? 0 : 1, cmd);
+                room.Game.Receive(room.Slot(player), cmd);
         }
     }
 
@@ -58,31 +60,35 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
         Room? room = null;
         if (cmd.Kind == "join")
         {
-            if (cmd.Code == null || !_rooms.TryGetValue(cmd.Code, out room) || room.Quick || room.Guest != null)
+            if (cmd.Code == null || !_rooms.TryGetValue(cmd.Code, out room) || room.Quick || room.Full)
             { player.Send(new("error", "房间不存在或已满")); return; }
         }
         else
         {
             if (cmd.Rules == null || !cmd.Rules.Valid()) { player.Send(new("error", "房间规则不合法")); return; }
             bool quick = cmd.Kind == "quick";
-            var rules = quick ? new RoomRules(cmd.Rules.Count) : cmd.Rules;
-            if (quick) room = _rooms.Values.FirstOrDefault(r => r.Quick && r.Guest == null && r.Rules == rules);
+            var rules = quick ? new RoomRules(cmd.Rules.Count, FourPlayers: cmd.Rules.FourPlayers) : cmd.Rules;
+            if (quick) room = _rooms.Values.FirstOrDefault(r => r.Quick && !r.Full && r.Rules == rules);
             if (room == null)
             {
                 string code;
                 do { code = Random.Shared.Next(100000, 1000000).ToString(); } while (_rooms.ContainsKey(code));
-                room = new(code, rules, entrant, quick);
+                room = new(code, rules, quick);
                 _rooms.Add(code, room);
-                _joined.Add(player, room);
-                player.Send(new("waiting", Code: quick ? null : code, Rules: rules));
-                return;
+
             }
         }
-        room.Guest = entrant;
+        room.Entries.Add(entrant);
         _joined.Add(player, room);
+        if (!room.Full)
+        {
+            foreach (var e in room.Entries) e.Player.Send(new("waiting", Code: room.Quick ? null : room.Code, Rules: room.Rules, Side: room.Slot(e.Player), Remaining: room.Rules.Players - room.Entries.Count));
+            return;
+        }
+        var seats = room.Entries.OrderBy(e => room.Slot(e.Player)).ToArray();
         var setup = new MatchSetup(room.Rules, (uint)Random.Shared.Next(1, int.MaxValue),
-            [room.Host.Team, entrant.Team], [room.Host.Bag, entrant.Bag]);
-        room.Game = new(data, setup, (side, notice) => (side == 0 ? room.Host.Player : player).Send(notice));
+            seats.Select(e => e.Team).ToArray(), seats.Select(e => e.Bag).ToArray());
+        room.Game = new(data, setup, (side, notice) => seats[side].Player.Send(notice));
         room.Game.Preview();
     }
 
@@ -91,7 +97,7 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
         lock (_gate)
         {
             if (!_joined.TryGetValue(player, out var room) || room.Game == null) return;
-            foreach (var sample in samples) room.Game.Input(room.Host.Player == player ? 0 : 1, sample, rtt);
+            foreach (var sample in samples) room.Game.Input(room.Slot(player), sample, rtt);
         }
     }
 
@@ -100,8 +106,7 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
         lock (_gate)
         {
             if (!_joined.TryGetValue(player, out var room)) return;
-            if (room.Guest != null)
-                (room.Host.Player == player ? room.Guest.Player : room.Host.Player).Send(new("left", "对方已离开，房间已关闭"));
+            foreach (var e in room.Entries) if (e.Player != player) e.Player.Send(new("left", "有玩家离开，房间已关闭"));
             Remove(room);
         }
     }
@@ -109,8 +114,7 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
     private void Remove(Room room)
     {
         _rooms.Remove(room.Code);
-        _joined.Remove(room.Host.Player);
-        if (room.Guest != null) _joined.Remove(room.Guest.Player);
+        foreach (var e in room.Entries) _joined.Remove(e.Player);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -136,8 +140,7 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
                         catch (Exception e)
                         {
                             logger.LogError(e, "Simulation failed in room {Code}", room.Code);
-                            room.Host.Player.Send(new("left", "对局异常终止"));
-                            room.Guest!.Player.Send(new("left", "对局异常终止"));
+                            foreach (var entry in room.Entries) entry.Player.Send(new("left", "对局异常终止"));
                             Remove(room);
                         }
                     }

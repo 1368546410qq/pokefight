@@ -11,7 +11,7 @@ internal partial class BattleHud
 {
     internal static readonly Rect2 RuleButton = new(253, 117, 222, 36), FactorButton = new(487, 117, 282, 36);
     internal static readonly Rect2 OnlineButton = new(784, 117, 222, 36);
-    internal static readonly Rect2 Three = new(478, 47, 150, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
+    internal static readonly Rect2 Three = new(478, 47, 150, 46), Four = new(790, 47, 184, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
     internal static readonly Rect2 Loadout = new(480, 333, 320, 42);
     private static Rect2 Card(int i, int side = 0) => new(76 + i * 190, side == 0 ? 383 : 160, 178, side == 0 ? 192 : 155);
     private static Rect2 Reserve(int i) => new(30, 209 + (i - 1) * 72, 184, 65);
@@ -49,6 +49,14 @@ internal partial class BattleHud
     };
     private static string MoveName(CompiledMoveDef move) => move.Id switch
     {
+        "helpinghand" => "帮手",
+        "followme" => "看我嘛",
+        "ragepowder" => "愤怒粉",
+        "wideguard" => "广域防守",
+        "quickguard" => "快速防守",
+        "fakeout" => "击掌奇袭",
+        "surf" => "冲浪",
+        "discharge" => "放电",
         "terablast" => "太晶爆发",
         "suckerpunch" => "突袭",
         "aurasphere" => "波导弹",
@@ -133,9 +141,9 @@ internal partial class BattleHud
         Box(0, 0, 1280, 720, new("0713239a"));
         Plate(54, 28, 1172, 676, new("0b192df0"));
         Text("出战阵容", 76, 82, 33, Colors.White);
-        Text("风铃溪   /   单打", 246, 79, 16, Frost);
+        Text(Game.Mode == 4 ? "风铃溪   /   双打" : "风铃溪   /   单打", 246, 79, 16, Frost);
         foreach (int n in new[] { 3, 6 }) Button(n == 3 ? Three : Six, $"6 选 {n}", Game.Mode == n ? Main.Sides[0] : new("263951"), Game.Mode == n ? Ink : Frost);
-        Text("Tab  切换赛制", 802, 76, 15, Frost);
+        Button(Four, "D   双打  6 选 4", Game.Mode == 4 ? Main.Sides[0] : new("263951"), Game.Mode == 4 ? Ink : Frost);
         int seconds = (world.PauseTicks + 59) / 60;
         Text("选队剩余", 1016, 77, 17, Frost);
         Text($"00:{seconds:00}", 1148, 82, 32, seconds <= 10 ? Main.Sides[1] : Gold, true);
@@ -146,7 +154,7 @@ internal partial class BattleHud
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);
         Button(Loadout, Game.ClimateTeam ? "环境配招   /   T 切回常规" : "常规配招   /   T 切换环境配招", new("283e55"), Frost);
-        Text("己方卡片   /   滚轮选太晶属性   ·   中键切换太晶爆发", 831, 363, 15, Gold);
+        Text(Game.Mode == 4 ? "前两只首发   ·   第三、四只分别替补" : "己方卡片   /   滚轮选太晶属性   ·   中键切换太晶爆发", 831, 363, 15, Gold);
         for (int side = 1; side >= 0; side--)
             for (int i = 0; i < 6; i++)
             {
@@ -163,7 +171,7 @@ internal partial class BattleHud
                     Text($"{i + 1}", x + 14, y + 26, 17, Frost);
                     var tera = Element(u.PlannedTera);
                     Text("晶·" + tera.Name, x + 36, y + 25, 14, tera.Tint);
-                    if (rank > 0) Button(new(x + 97, y, 81, 34), rank == 1 ? "首发" : $"#{rank}", accent, Ink);
+                    if (rank > 0) Button(new(x + 97, y, 81, 34), Game.Mode == 4 ? (rank <= 2 ? $"首发 {rank}" : $"替补 {rank - 2}") : rank == 1 ? "首发" : $"#{rank}", accent, Ink);
                 }
                 Portrait(u, x + 89, y + h - 104, side == 1 ? 86 : 100);
                 Text(SpeciesName(u), x + 89, y + h - 39, 20, Colors.White, true);
@@ -188,17 +196,18 @@ internal partial class BattleHud
         var w = Game.World;
         var team = w.Teams[Game.LocalSide];
         var hero = w.Units[Game.LocalSide];
-        bool choose = Game.Choosing && hero.Hp == 0;
+        bool choose = Game.Choosing && hero.Hp == 0 && team.Alive > 0 && !w.Doubles;
         for (int side = 0; side < 2; side++)
         {
             var t = w.Teams[side ^ Game.LocalSide];
             var h = t.Hazards;
             var info = (h.Rocks ? "  隐形岩" : "") + (h.Spikes > 0 ? $"  撒菱×{h.Spikes}" : "") + (h.ToxicSpikes > 0 ? $"  毒菱×{h.ToxicSpikes}" : "") + (h.Web ? "  黏黏网" : "");
-            Text($"{(side == 0 ? "我方" : "对方")}  {t.Alive}/{w.TeamSize}" + info, side == 0 ? 34 : 836, 136, 16, Colors.White, outline: true);
+            Text($"{(side == 0 ? "我方" : "对方")}  {w.Alive(side ^ Game.LocalSide)}/{w.TeamSize}" + info, side == 0 ? 34 : 836, 136, 16, Colors.White, outline: true);
         }
         string prompt = w.Phase switch
         {
             BattlePhase.Finished => "对战结束",
+            BattlePhase.FaintSwitchPause when w.Doubles => "自动补位",
             BattlePhase.FaintSwitchPause => choose && !Game.Watching ? "选择补位" : "等待补位",
             BattlePhase.SwitchReady => "准备中",
             _ when Game.PendingRevive >= 0 => "选择复活目标",
@@ -230,12 +239,12 @@ internal partial class BattleHud
             Text(reviving ? team.Bag.Target == i ? "复活中" : "可复活" : marked ? team.Selected == i ? "出战" : "预选" : Condition(u), x + 66, y + 57, 13, Gold);
             Text($"{u.Hp}/{u.MaxHp}", x + 135, y + 57, 13, Frost, true);
         }
-        string hint = choose ? "点击或按对应 F 键补位" : "Ctrl + F1–F5  预选替补";
+        string hint = choose ? "点击或按对应 F 键补位" : w.Doubles ? "Ctrl + F1  预选替补" : "Ctrl + F1–F5  预选替补";
         if (Game.PendingRevive >= 0) hint = "选择倒下成员 · 再按道具取消";
         if (!Game.Watching && !Game.Finished && (choose || team.Alive > 1 || Game.PendingRevive >= 0)) Text(hint, 32, 221 + 72 * (team.Members.Count - 1), 15, Colors.White, outline: true);
         if (Game.Choosing || w.Phase == BattlePhase.SwitchReady || hero.Skills.PivotTicks > 0)
         {
-            string label = w.Phase == BattlePhase.SwitchReady ? "准备继续" : choose ? Game.Watching ? "我方正在补位" : "选择补位成员" : Game.Choosing ? "对方正在补位" : "游击 · 超时自动换人";
+            string label = w.Phase == BattlePhase.SwitchReady ? "准备继续" : choose ? Game.Watching ? "我方正在补位" : "选择补位成员" : Game.Choosing ? w.Doubles ? "替补自动登场" : "等待补位" : "游击 · 超时自动换人";
             int ticks = w.Phase == BattlePhase.Active ? hero.Skills.PivotTicks : w.PauseTicks;
             Plate(465, 155, 350, 62, Ink);
             Text($"{label}    {ticks / 60f:F1}s", 640, 195, 23, Gold, true);

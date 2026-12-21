@@ -18,9 +18,9 @@ public partial class Main
     private bool _waiting;
     private BattleLink? _link;
     private Prediction? _prediction;
-    private RemoteMotion _remote = new();
+    private readonly RemoteMotion[] _remote = [new(), new(), new(), new()];
     private MatchState? _result;
-    private readonly Vector3[] _display = new Vector3[2];
+    private readonly Vector3[] _display = new Vector3[4];
     private Vector3 _offset;
     private int _testPort;
     internal Vector3 DisplayPoint(int side) => _prediction == null ? Point(World.Units[side]) : _display[side];
@@ -34,8 +34,11 @@ public partial class Main
         // Allow the full 300 mm/tick dash plus catch-up, capped at two dash steps per render.
         float advance = Mathf.Clamp((float)delta * 24f, .3f, .6f);
         _display[LocalSide] = _display[LocalSide].MoveToward(Point(_prediction.Motion) + _offset, advance);
-        var p = _remote.Sample(delta);
-        _display[1 - LocalSide] = _display[1 - LocalSide].MoveToward(new Vector3(p.X, p.Y, p.Z) * .001f, advance);
+        for (int i = 0; i < World.Units.Count; i++) if (i != LocalSide)
+        {
+            var p = _remote[i].Sample(delta);
+            _display[i] = _display[i].MoveToward(new Vector3(p.X, p.Y, p.Z) * .001f, advance);
+        }
         MeasureMotion();
     }
     private void Reconcile(Notice n)
@@ -43,7 +46,7 @@ public partial class Main
         bool Jumped(int side) => n.Events!.Any(events => events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash"));
         var before = Point(_prediction!.Motion);
         _prediction.Confirm(n.Ack);
-        for (int side = 0; side < 2; side++)
+        for (int side = 0; side < World.Units.Count; side++)
             if (Jumped(side)) _display[side] = Point(World.Units[side]);
         _offset = Jumped(LocalSide) ? Vector3.Zero : (_offset + before - Point(_prediction.Motion)).LimitLength(1.5f);
     }
@@ -83,7 +86,13 @@ public partial class Main
             LocalSide = 0; Online = false; BagEnabled = _offlineBag; Field.Night = _offlineNight;
             _cry.Stop(); ResetBattle();
         }
-        if (_testRole != null) { FailCheck(reason); return; }
+        if (_testRole != null)
+        {
+            // The other client may exit during the short grace period after both checks passed.
+            if (_passed) GetTree().Quit();
+            else FailCheck(reason);
+            return;
+        }
         Lobby(reason);
     }
     private void NetworkTick()
@@ -144,9 +153,12 @@ public partial class Main
                 _offlineBag = BagEnabled; _offlineNight = Field.Night;
                 Online = true; _recording = new(start, n.Side); _lastReplay = null;
                 BindMatch(start.Begin(_data), start, n.Side);
-                _prediction = new Prediction(World, LocalSide); _remote = new RemoteMotion(); _offset = Vector3.Zero;
-                _remote.Push(World.Tick, World.Units[1 - LocalSide].Position);
-                for (int side = 0; side < 2; side++) _display[side] = Point(World.Units[side]);
+                _prediction = new Prediction(World, LocalSide); _offset = Vector3.Zero;
+                for (int side = 0; side < World.Units.Count; side++)
+                {
+                    _remote[side] = new(); _remote[side].Push(World.Tick, World.Units[side].Position);
+                    _display[side] = Point(World.Units[side]);
+                }
                 GD.Print($"Online · side={LocalSide} size={World.TeamSize} items={BagEnabled} night={Field.Night} sky={World.Weather} field={World.Terrain} cry={_cry.Stream != null}");
                 break;
             case "frames":
@@ -154,7 +166,8 @@ public partial class Main
                 {
                     var before = Point(World.Units[LocalSide]);
                     World.Step(n.Frames[i], rewind: n.Delays![i]);
-                    _remote.Push(World.Tick, World.Units[1 - LocalSide].Position, World.Events.Any(e => e.Slot != LocalSide && e.Action is "blink" or "switch" or "land" or "dash"));
+                    FollowControl();
+                    for (int side = 0; side < World.Units.Count; side++) _remote[side].Push(World.Tick, World.Units[side].Position, World.Events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash"));
                     if (!World.Events.SequenceEqual(n.Events![i])) { LeaveOnline($"第 {World.Tick} 帧事件与服务器不一致"); return; }
                     _recording!.Append(World, n.Frames[i], n.Delays[i]);
                     RenderStep(BattleWorld.DeltaSeconds, before);

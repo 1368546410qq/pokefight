@@ -35,7 +35,8 @@ public sealed partial class BattleWorld
                     shape = shape with { Mode = "auto_lock_range", AutoLock = true, ScatterRadius = 0 };
                 if (move.Id == "hurricane" && Weather is Weather.Sun or Weather.HarshSun)
                     shape = shape with { Radius = shape.Radius * .5 };
-                cast.Wheel = Wheel(shape, unit.Position, cast.Aim);
+                var bait = Redirect(unit, cast);
+                cast.Wheel = Wheel(shape, unit.Position, bait == null ? cast.Aim : new(bait.Position.X, bait.Position.Z));
                 if (shape.Mode is "line_skillshot" or "cone_sector" or "auto_lock_range") unit.Face(cast.Wheel);
             }
             if (released)
@@ -136,7 +137,8 @@ public sealed partial class BattleWorld
                 if (cast.Move.Realtime.Doubles.TargetScope is "all_adjacent" or "all_enemies")
                 {
                     var targets = Candidates(unit, cast).ToArray();
-                    foreach (var other in targets) Strike(slot, other, cast, targets.Length);
+                    int count = SpreadCount(unit, cast, targets);
+                    foreach (var other in targets) Strike(slot, other, cast, count);
                 }
                 else if (SelectTarget(unit, cast) is { } selected) Strike(slot, selected, cast);
                 break;
@@ -173,8 +175,13 @@ public sealed partial class BattleWorld
             case "apply_status" when cast.Move.Id == "batonpass":
                 Pivot(slot, cast.Move.Id);
                 break;
-            case "apply_status" when cast.Move.Id == "followme":
-                state.FollowMeTicks = 90;
+            case "apply_status" when cast.Move.Id == "helpinghand":
+                var ally = _units.FirstOrDefault(t => t != unit && t.Team == unit.Team && t.Hp > 0);
+                if (ally != null) { ally.HelpingTicks = 4 * TickRate; cast.LockedTarget = ally; }
+                break;
+            case "apply_status" when cast.Move.Id is "followme" or "ragepowder":
+                state.Powder = cast.Move.Id == "ragepowder";
+                state.FollowMeTicks = 3 * TickRate;
                 break;
             case "apply_status":
                 if (cast.Move.Realtime.Doubles.TargetScope == "all_enemies")

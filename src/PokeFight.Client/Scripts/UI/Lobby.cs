@@ -138,7 +138,7 @@ public partial class Main
     private static readonly GimmickRuleSet?[] Modes = [null, GimmickRuleSet.FreeForAll, new(1), new(1, Gimmick.Mega), new(1, Gimmick.Terastallize), new(1, Gimmick.ZMove), new(1, Gimmick.Dynamax), new(1, Gimmick.None)];
     private void Lobby(string message = "")
     {
-        Page("联机大厅", "POKEFIGHT     /     单打联赛      ·      Lv. 50", "返回单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
+        Page("联机大厅", "POKEFIGHT     /     单打与双打      ·      Lv. 50", "返回单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
         ActionButton("对战录像", 845, 29, 173, ReplayList);
         PanelAt(50, 100, 1180, 222);
         Caption("出战队伍", 76, 117, 220, 20, Colors.White);
@@ -153,7 +153,7 @@ public partial class Main
         PanelAt(50, 342, 524, 312); PanelAt(595, 342, 635, 312);
         Caption("连接服务器", 76, 359, 300, 20, Colors.White);
         Place(new LineEdit { Text = _address, PlaceholderText = "ws://主机地址:5000/ws" }, 76, 406, 472, 40).TextChanged += t => _address = t.Trim();
-        SelectBox(["6 选 3", "6 选 6"], _rules.Count == 3 ? 0 : 1, 76, 464, 157, i => _rules = _rules with { Count = i == 0 ? 3 : 6 });
+        SelectBox(["6 选 3", "6 选 6", "单人双打", "四人 2v2"], _rules.FourPlayers ? 3 : _rules.Count == 4 ? 2 : _rules.Count == 3 ? 0 : 1, 76, 464, 157, i => _rules = _rules with { Count = i == 0 ? 3 : i == 1 ? 6 : 4, FourPlayers = i == 3 });
         ActionButton("快速匹配   ·   标准规则", 248, 462, 300, () => ConnectRoom("quick"), true);
         Caption("已有房间码？", 76, 528, 350);
         Place(new LineEdit { Text = _code, MaxLength = 6, PlaceholderText = "六位房间码" }, 76, 572, 223, 42).TextChanged += t => _code = t.Trim();
@@ -177,7 +177,7 @@ public partial class Main
             for (int index = 1; index < Pool.Length; index++)
                 if (TrainerIcon(Pool[index]) is { } icon) bag.SetItemIcon(index, icon);
         }
-        Caption(message == "" ? "快速匹配按赛制分池，默认白天、普通场地、允许背包、3 倍耐久。加入时采用房主规则。" : message, 55, 668, 1170, 16, message == "" ? Soft : Yellow);
+        Caption(message == "" ? "快速匹配按赛制分池。四人房前两位同队，每人从队伍前三只里选两只。加入时采用房主规则。" : message, 55, 668, 1170, 16, message == "" ? Soft : Yellow);
         GD.Print($"Lobby · icon={_assets.ImageFor("icons", "absol") != null} held={_assets.ImageFor("items", "lifeorb") != null} music={_music.Stream != null}");
     }
 
@@ -193,13 +193,14 @@ public partial class Main
             Gimmick.Dynamax => "仅极巨化",
             _ => rules.MaxGimmicksPerPlayer switch { 1 => "四选一", 4 => "大乱斗", _ => "四选二" }
         };
-        return $"6 选 {r.Count}  /  {(r.Items ? "允许背包" : "禁用背包")}  /  {(r.Night ? "夜晚" : "白天")}  /  {Skies[(int)r.Weather]}  /  {Grounds[(int)r.Terrain]}  /  耐久 ×{r.Durability / 100}  /  {label}";
+        return $"{(r.FourPlayers ? "2v2" : r.Count == 4 ? "单人双打" : "单打")} 6 选 {r.Count}  /  {(r.Items ? "允许背包" : "禁用背包")}  /  {(r.Night ? "夜晚" : "白天")}  /  {Skies[(int)r.Weather]}  /  {Grounds[(int)r.Terrain]}  /  耐久 ×{r.Durability / 100}  /  {label}";
     }
     private void Waiting(Notice notice)
     {
         Page(notice.Code == null ? "快速匹配" : "私人房间", Summary(notice.Rules!), "取消并返回", () => LeaveOnline());
         PanelAt(280, 166, 720, 360);
-        Caption(notice.Code == null ? "正在寻找同赛制的对手" : "分享此房间码给对手", 300, 216, 680, 22, Soft, true);
+        if (notice.Rules!.FourPlayers) Caption($"{((notice.Side & 1) == 0 ? "青队" : "红队")}    ·    还需 {notice.Remaining} 人    /    前两位同队，后两位同队", 300, 465, 680, 17, Yellow, true);
+        Caption(notice.Code == null ? "正在寻找同赛制的对手" : "分享此房间码给其他玩家", 300, 216, 680, 22, Soft, true);
         Caption(notice.Code ?? "匹配中…", 300, 287, 680, 52, Aqua, true);
         if (notice.Code != null) ActionButton("复制房间码", 510, 404, 260, () => DisplayServer.ClipboardSet(notice.Code), true);
     }
@@ -213,24 +214,26 @@ public partial class Main
     private void TeamSelect(Notice n)
     {
         Page("选择出战顺序", Summary(n.Rules!), "退出房间", () => LeaveOnline());
-        _selecting = true; _confirmed = false; _order.Clear(); _count = n.Rules!.Count;
+        _selecting = true; _confirmed = false; _order.Clear(); _count = n.Rules!.Picks;
         PanelAt(50, 101, 1180, 218); PanelAt(50, 341, 1180, 320);
-        _ready = Caption("对方正在选队", 78, 113, 450, 18, Soft);
+        _ready = Caption("其余玩家正在选队", 78, 113, 450, 18, Soft);
         _clock = Caption("", 967, 111, 230, 21, Yellow, true);
-        Caption("我的阵容    /    第一位将首发", 78, 352, 600, 19, Aqua);
+        if (n.Rules.FourPlayers) Caption("搭档的候选阵容", 650, 352, 480, 19, Soft);
+        Caption(n.Rules.FourPlayers ? "我的阵容   /   三选二，第一位首发" : _count == 4 ? "我的阵容   /   前两位首发，后两位分别替补" : "我的阵容    /    第一位将首发", 78, 352, 600, 19, Aqua);
         for (int i = 0; i < 6; i++)
         {
             int slot = i, x = 73 + i * 190;
-            string rival = n.Opponent![i], mine = _roster[i].Species;
+            string rival = n.Opponent![i], mine = i >= 3 && n.Ally != null ? n.Ally[i - 3] : _roster[i].Species;
             Picture(PortraitOf(rival), x + 22, 151, 125, 104);
             Caption(_data.Species[rival].Name, x, 264, 174, 17, Soft, true);
             Picture(PortraitOf(mine), x + 22, 390, 125, 98);
+            if (n.Rules.FourPlayers && i >= 3) { Caption(_data.Species[mine].Name, x, 499, 170, 17, Soft, true); continue; }
             Picture(_assets.ImageFor("items", _roster[i].Item), x + 134, 455, 32, 32);
             _cards[i] = ActionButton("", x, 495, 170, () => PickOnline(slot));
             _cards[i].MouseEntered += () => Describe(slot);
         }
         _details = Caption("", 77, 566, 825, 16, Soft);
-        Caption("1–6 选队   ·   再次点击撤回   ·   超时自动补齐", 77, 604, 830, 15);
+        Caption(n.Rules.FourPlayers ? "1–3 选队   ·   再次点击撤回   ·   超时自动补齐" : "1–6 选队   ·   再次点击撤回   ·   超时自动补齐", 77, 604, 830, 15);
         _lock = ActionButton("", 921, 576, 279, ConfirmOnline, true, 52);
         UpdateChoices(); Describe(0); Clock(n);
     }
@@ -241,12 +244,12 @@ public partial class Main
     }
     private void Clock(Notice n)
     {
-        _ready.Text = n.Ready ? "对方已锁定" : "对方正在选队";
+        _ready.Text = n.Ready ? "其余玩家已锁定" : "其余玩家正在选队";
         _clock.Text = $"选队剩余    {(n.Remaining + 59) / 60} s";
     }
     private void PickOnline(int slot)
     {
-        if (_confirmed) return;
+        if (_confirmed || _count == 2 && slot >= 3) return;
         if (!_order.Remove(slot) && _order.Count < _count) _order.Add(slot);
         Describe(slot); UpdateChoices(); Send(new("pick", Picks: _order.ToArray()));
     }
@@ -254,6 +257,7 @@ public partial class Main
     {
         for (int i = 0; i < 6; i++)
         {
+            if (_count == 2 && i >= 3) break;
             int rank = _order.IndexOf(i) + 1;
             _cards[i].Text = (rank > 0 ? $"#{rank}  " : "") + _data.Species[_roster[i].Species].Name;
             _cards[i].AddThemeStyleboxOverride("normal", Tile(rank == 1 ? new("8a6220") : rank > 0 ? new("13776f") : new("25435e")));

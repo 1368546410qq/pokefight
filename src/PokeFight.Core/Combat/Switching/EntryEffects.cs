@@ -15,7 +15,7 @@ public sealed partial class BattleWorld
         }
         int hp = unit.Hp;
         if (_teams.Length != 0) _teams[unit.Team].Hazards.Apply(unit, _formula, Terrain, Weather);
-        if (unit.Hp < hp) _events.Add(new(unit.Team, "hazards", "hazard", new(unit.Position.X, unit.Position.Z), unit.Team, hp - unit.Hp));
+        if (unit.Hp < hp) { int slot = _units.IndexOf(unit); _events.Add(new(slot, "hazards", "hazard", new(unit.Position.X, unit.Position.Z), slot, hp - unit.Hp)); }
         if (unit.Hp == 0) return;
         CheckHeld(unit);
         ApplyEntryAbility(unit);

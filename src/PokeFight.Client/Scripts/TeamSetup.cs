@@ -55,6 +55,13 @@ public partial class Main
             Member("tentacruel","toxicspikes","rapidspin","aurasphere","protect"),
             Member("charizard","fly","earthquake","defog","aurasphere",item:"heavydutyboots")
         ];
+        if (count == 4 && !ClimateTeam)
+        {
+            players[0] = Member("absol", "earthquake", "aurasphere", "fakeout", "protect");
+            players[1] = Member("scizor", "helpinghand", "wideguard", "followme", "aurasphere");
+            players[2] = Member("greninja", "surf", "quickguard", "fakeout", "aurasphere");
+            players[3] = Member("galvantula", "discharge", "ragepowder", "thunderbolt", "protect");
+        }
         for (int i = 0; i < players.Length; i++) if (_blast[i]) players[i].Moves[3] = "terablast";
         World.BeginPreview(players, [
             Member("arcanine","aurasphere","thunderbolt","earthquake","protect","intimidate"),
@@ -124,6 +131,7 @@ public partial class Main
             if (index >= 0) Pick(index);
             else if (key.Keycode is Key.P or Key.Y) ChangePreset(key.Keycode == Key.P);
             else if (key.Keycode == Key.T) ToggleLoadout();
+            else if (key.Keycode == Key.D && Mode != 4) Setup(4);
             else if (key.Keycode == Key.Tab) Setup(Mode == 3 ? 6 : 3);
             else if (key.Keycode == Key.Enter) World.ConfirmTeam(0, picks.ToArray());
             else if (key.Keycode == Key.Backspace && picks.Count > 0) Pick(picks[^1]);
@@ -139,6 +147,7 @@ public partial class Main
             else if (BattleHud.Loadout.HasPoint(point)) ToggleLoadout();
             else if (BattleHud.Confirm.HasPoint(point)) World.ConfirmTeam(0, picks.ToArray());
             else if (BattleHud.Three.HasPoint(point) && Mode != 3) Setup(3);
+            else if (BattleHud.Four.HasPoint(point) && Mode != 4) Setup(4);
             else if (BattleHud.Six.HasPoint(point) && Mode != 6) Setup(6);
         }
     }
@@ -159,8 +168,9 @@ public partial class Main
 
     private void SyncFighters()
     {
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < Fighters.Length; i++)
         {
+            if (i >= World.Units.Count) { Fighters[i].Hide(); continue; }
             var unit = World.Units[i];
             Fighters[i].Bind(_assets, unit);
         }

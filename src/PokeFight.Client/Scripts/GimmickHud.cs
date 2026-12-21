@@ -38,15 +38,15 @@ internal partial class BattleHud
         var tera = Element(unit.PlannedTera);
         void Tile(Rect2 rect, Gimmick kind, string title, string key, Color tint, bool active, bool eligible)
         {
-            bool spent = (world.Gimmicks.Used(slot) & kind) != 0;
+            bool spent = (world.Gimmicks.Used(world.Trainer(slot)) & kind) != 0;
             bool ready = world.CanActivate(slot, kind);
-            string state = active ? "已激活" : spent ? "本局已用" : !world.Gimmicks.Available(slot, kind) ? "已锁定" :
+            string state = active ? "已激活" : spent ? "本局已用" : !world.Gimmicks.Available(world.Trainer(slot), kind) ? "已锁定" :
                 !eligible ? kind == Gimmick.Mega ? "无对应超级石" : "仅保存" : !ready ? "暂不可用" : Game.Watching ? "可用" : $"按 {key} 激活";
             if (kind == Gimmick.ZMove && unit.ZReady) state = Game.Watching ? "待发" : "待发 · J 取消";
-            if (kind == Gimmick.ZMove && !active && !spent && world.Gimmicks.Available(slot, kind) && !ready)
+            if (kind == Gimmick.ZMove && !active && !spent && world.Gimmicks.Available(world.Trainer(slot), kind) && !ready)
                 state = unit.IsDynamaxed || unit.IsMega ? "形态互斥" : !world.MatchesZ(unit) ? "无匹配纯晶或招式" : "暂不可用";
             if (kind == Gimmick.Dynamax && active) state = $"{unit.DynamaxTicks / 60f:F1} s";
-            if (kind == Gimmick.Dynamax && !spent && world.Gimmicks.Available(slot, kind) && (unit.IsMega || unit.ZReady)) state = unit.ZReady ? "先取消 Z 待发" : "形态互斥";
+            if (kind == Gimmick.Dynamax && !spent && world.Gimmicks.Available(world.Trainer(slot), kind) && (unit.IsMega || unit.ZReady)) state = unit.ZReady ? "先取消 Z 待发" : "形态互斥";
             if (kind == Gimmick.Dynamax && unit.Build.Species.CannotDynamax) state = "无法极巨化";
             float x = rect.Position.X, y = rect.Position.Y;
             Color accent = active || ready ? tint : new("99adc1");

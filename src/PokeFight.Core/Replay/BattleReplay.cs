@@ -9,7 +9,7 @@ using static PokeFight.Core.Net.BattlePackets;
 
 namespace PokeFight.Core.Replay;
 
-// PFR1 stores the initial setup, authoritative input pairs and measured rewind for every simulation step.
+// PFR1 stores the initial setup, authoritative trainer inputs and measured rewind for every simulation step.
 // A short per-tick digest detects incompatible data or divergent playback including intermediate events.
 public sealed class ReplayRecorder(MatchStart start, int side)
 {
@@ -23,8 +23,9 @@ public sealed class ReplayRecorder(MatchStart start, int side)
         using var writer = new BinaryWriter(buffer);
         var state = MatchState.Read(world);
         WriteState(writer, state);
+        if (world.Doubles) WritePartners(writer, state);
         // Leave the digest of pre-transformation PFR1 recordings unchanged.
-        if ((state.Left.Used | state.Right.Used) != Gimmick.None)
+        if (world.Doubles || (state.Left.Used | state.Right.Used) != Gimmick.None)
         {
             WriteTransform(writer, state.Left);
             WriteTransform(writer, state.Right);
@@ -35,7 +36,7 @@ public sealed class ReplayRecorder(MatchStart start, int side)
                 writer.Write(member.IsMega);
             }
         }
-        if (state.Left.ZReady || state.Right.ZReady || ((state.Left.Used | state.Right.Used) & (Gimmick.ZMove | Gimmick.Dynamax)) != 0)
+        if (world.Doubles || state.Left.ZReady || state.Right.ZReady || ((state.Left.Used | state.Right.Used) & (Gimmick.ZMove | Gimmick.Dynamax)) != 0)
         {
             writer.Write(world.GravityTicks);
             WritePower(writer, state.Left);
@@ -71,9 +72,9 @@ public sealed class ReplayRecorder(MatchStart start, int side)
     }
     public void Append(BattleWorld world, FrameInput[] pair, Rewind rewind)
     {
-        if (_finished || world.Tick != start.Elapsed + _count + 1 || pair.Length != 2) throw new InvalidOperationException("Non-contiguous replay");
+        if (_finished || world.Tick != start.Elapsed + _count + 1 || pair.Length != world.Players) throw new InvalidOperationException("Non-contiguous replay");
         using var w = new BinaryWriter(_frames, System.Text.Encoding.UTF8, true);
-        WriteInput(w, pair[0]); WriteInput(w, pair[1]); w.Write(rewind.Left); w.Write(rewind.Right);
+        WriteFrame(w, pair, rewind);
         w.Write(Fingerprint(world));
         _count++; _finished = world.Phase == BattlePhase.Finished;
     }
@@ -104,11 +105,11 @@ public sealed class ReplayPlayer : IDisposable
         {
             if (_reader.ReadInt32() != ReplayRecorder.Magic) throw new InvalidDataException("录像版本不兼容");
             Side = _reader.ReadInt32(); int length = _reader.ReadInt32();
-            if (Side is < 0 or > 1 || length is <= 0 or > 131072) throw new InvalidDataException();
+            if (Side is < 0 or > 3 || length is <= 0 or > 131072) throw new InvalidDataException();
             Start = JsonSerializer.Deserialize<MatchStart>(_reader.ReadBytes(length), MatchProtocol.Json) ?? throw new InvalidDataException();
             Total = _reader.ReadInt32();
-            if (Total <= 0 || Start.Setup is not { Rules: not null, Teams.Length: 2, Bags.Length: 2 } || Start.Picks is not { Length: 2 } || Start.Elapsed is < 0 or > BattleWorld.PreviewTicks || !Start.Setup.Rules.Valid() ||
-                Start.Picks.Any(p => p == null || p.Length != Start.Setup.Rules.Count || p.Any(i => (uint)i >= 6) || p.Distinct().Count() != p.Length) ||
+            if (Total <= 0 || Start.Setup is not { Rules: { } rules, Teams: not null, Bags: not null } || Start.Picks == null || Side >= rules.Players || Start.Picks.Length != rules.Players || Start.Setup.Teams.Length != rules.Players || Start.Setup.Bags.Length != rules.Players || Start.Elapsed is < 0 or > BattleWorld.PreviewTicks || !Start.Setup.Rules.Valid() ||
+                Start.Picks.Any(p => p == null || p.Length != rules.Picks || p.Any(i => (uint)i >= (rules.FourPlayers ? 3 : 6)) || p.Distinct().Count() != p.Length) ||
                 Start.Setup.Bags.Any(b => b == null || b.Length > 3 || b.Any(i => !Enum.IsDefined(i))))
                 throw new InvalidDataException("录像阵容无效");
             var codec = new Teams.Showdown(data);
@@ -134,9 +135,7 @@ public sealed class ReplayPlayer : IDisposable
     }
     private bool ReadFrame()
     {
-        FrameInput[] pair = [ReadInput(_reader), ReadInput(_reader)];
-        var rewind = new Rewind(_reader.ReadByte(), _reader.ReadByte());
-        if (rewind.Left > Rewind.Limit || rewind.Right > Rewind.Limit) throw new InvalidDataException();
+        var (pair, rewind) = ReadFrameData(_reader, World.Players);
         World.Step(pair, rewind: rewind); Played++;
         if (ReplayRecorder.Fingerprint(World) != _reader.ReadUInt64() || (Played == Total) != (World.Phase == BattlePhase.Finished))
             throw new InvalidDataException($"第 {Played} 帧不同步，请检查录像及数据版本");

@@ -13,10 +13,28 @@ public sealed partial class BattleWorld
                     source.Build.Stages.AimScaleAgainst(other.Build.Stages), ExtraRadius(source, other, cast))) yield return other;
     }
 
+    private PokemonEntity? Redirect(PokemonEntity source, MoveTimeline cast)
+    {
+        if (cast.Move.Realtime.Doubles.TargetScope != "single_enemy" && !(cast.Move.Realtime.Doubles.TargetScope == "all_enemies" && cast.Move.Targeting.Mode is "cone_sector" or "line_skillshot" or "ground_circle")) return null;
+        var b = source.Build;
+        return _units.Where(t => t.Team != source.Team && t.Skills.FollowMeTicks > 0 && t.Reachable(cast.Move) &&
+            (!t.Skills.Powder || !(b.HasType("Grass") || b.Ability == "overcoat" || b.Item == "safetygoggles")) &&
+            CastWheel.Distance(t.Position, source.Position) <= cast.Move.Targeting.Range * 1000).MaxBy(t => t.Skills.FollowMeTicks);
+    }
+
+    private int SpreadCount(PokemonEntity source, MoveTimeline cast, IEnumerable<PokemonEntity> candidates)
+    {
+        var move = Formulas.DamageFormula.ResolveMove(source.Build, cast.Move);
+        return Math.Max(1, candidates.Count(t => !t.IsInvulnerable && t.Skills.ShieldTicks == 0 &&
+            !(t.Team != source.Team && CounterAvailable(source, t)) && !GuardHook.TeamBlocks(Side(t.Team), move) && !AbilityHook.Absorbs(source, t, move.Base.Type) &&
+            CanDamage(source, t, new(default, move, new(Terrain: Terrain, Weather: Weather)))));
+    }
+
     private PokemonEntity? SelectTarget(PokemonEntity source, MoveTimeline cast)
     {
         var wheel = cast.Wheel;
         var move = Formulas.DamageFormula.ResolveMove(source.Build, cast.Move);
+        if (wheel.Shape.AutoLock && Redirect(source, cast) is { } forced) return forced;
         if (move.Base.Type is "Electric" or "Water" && move.Realtime.Doubles.TargetScope == "single_enemy" &&
             source.Build.Ability is not ("moldbreaker" or "teravolt" or "turboblaze"))
         {
@@ -31,8 +49,7 @@ public sealed partial class BattleWorld
         if (wheel.Shape.AutoLock)
         {
             // Stable ordering keeps spawn order for exact ties.
-            return targets.OrderByDescending(u => u.Skills.FollowMeTicks > 0)
-                .ThenByDescending(u => wheel.Forward(u.Position) / Math.Max(1, CastWheel.Distance(wheel.Origin, u.Position)))
+            return targets.OrderByDescending(u => wheel.Forward(u.Position) / Math.Max(1, CastWheel.Distance(wheel.Origin, u.Position)))
                 .ThenBy(u => CastWheel.Distance(wheel.Origin, u.Position)).FirstOrDefault();
         }
         if (wheel.Shape.Mode == "ground_circle")
@@ -85,11 +102,10 @@ public sealed partial class BattleWorld
             {
                 if (unit == source || _passed.Contains(unit) || CastWheel.Distance(wheel.Origin, world.ContactPoint(source, unit, cast)) > radius + world.ExtraRadius(source, unit, cast)) continue;
                 _passed.Add(unit);
-                if (!world.ContactAllowed(source, unit, cast) || unit.IsInvulnerable || unit.Skills.ShieldTicks > 0 ||
+                if (!world.ContactAllowed(source, unit, cast) || GuardHook.TeamBlocks(world.Side(unit.Team), cast.Move) || unit.IsInvulnerable || unit.Skills.ShieldTicks > 0 ||
                     !wheel.Contains(world.ContactPoint(source, unit, cast), source.Build.Stages.AimScaleAgainst(unit.Build.Stages), world.ExtraRadius(source, unit, cast))) continue;
                 // Lock the spread modifier at first contact for the entire expanding wave.
-                if (_spread == 0) _spread = Math.Max(1, world.Candidates(source, cast)
-                    .Count(t => !t.IsInvulnerable && t.Skills.ShieldTicks == 0));
+                if (_spread == 0) _spread = world.SpreadCount(source, cast, world.Candidates(source, cast).Where(t => t == unit || !_passed.Contains(t)));
                 world.Strike(slot, unit, cast, _spread);
             }
             return radius >= wheel.Range;
