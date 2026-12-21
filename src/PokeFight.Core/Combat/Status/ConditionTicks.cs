@@ -45,8 +45,9 @@ public sealed partial class BattleWorld
         PeriodicStatus(slot);
         int? index = input.Skill;
         if (index != null && c.Encore > 0) index = c.EncoreSlot;
-        if (index is int k && ((uint)k >= u.Skills.Moves.Count || c.Disable > 0 && c.DisabledSlot == k ||
+        if (index is int k && ((uint)k >= u.Skills.Moves.Count || u.ItemLocks(k) || c.Disable > 0 && c.DisabledSlot == k ||
             c.Taunt > 0 && u.Skills.Moves[k].Base.Category == "Status")) index = null;
+        if (c.HealBlock > 0) c.HealBlock--;
         if (c.Encore > 0) c.Encore--;
         if (c.Taunt > 0) c.Taunt--;
         if (c.Disable > 0) c.Disable--;
@@ -83,9 +84,10 @@ public sealed partial class BattleWorld
     {
         if (cast.Move.Id == "rest")
         {
-            if (u.Hp >= u.MaxHp || !CanInflict(u, MajorStatus.Sleep, Terrain, Weather)) return;
+            if (u.Conditions.HealBlock > 0 || u.Hp >= u.MaxHp || !CanInflict(u, MajorStatus.Sleep, Terrain, Weather)) return;
             Cure(u);
             Inflict(u, MajorStatus.Sleep, Terrain, Weather);
+            CheckHeld(u);
             u.Heal(u.MaxHp);
             return;
         }

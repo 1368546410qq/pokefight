@@ -8,7 +8,8 @@ namespace PokeFight.Core.Combat;
 
 // Axes use -1000..1000. Jump and Dodge are sampled as held buttons and fire on the rising edge.
 public readonly record struct FrameInput(int X = 0, int Z = 0, bool Sprint = false, bool Jump = false, bool Dodge = false,
-    int? Skill = null, AimPoint? Aim = null, bool Hold = false, int? SwitchTo = null, int? PivotTo = null);
+    int? Skill = null, AimPoint? Aim = null, bool Hold = false, int? SwitchTo = null, int? PivotTo = null,
+    int? ItemSlot = null, int ItemTarget = 0);
 
 public sealed class PokemonEntity
 {
@@ -45,14 +46,27 @@ public sealed class PokemonEntity
     public bool DisguiseBroken { get; internal set; }
     public int EffectiveSpeed { get; internal set; }
     internal bool SolarCharge { get; set; }
-    internal void Heal(int amount) { if (Hp > 0) Hp = Math.Min(MaxHp, Hp + amount); }
+    public bool DireHitActive { get; internal set; }
+    internal void ReviveFromBench(bool full)
+    {
+        if (Hp != 0) throw new InvalidOperationException("Expected a fainted reserve.");
+        Hp = full ? MaxHp : Math.Max(1, MaxHp / 2);
+        Build = Build with { Status = MajorStatus.None };
+        Conditions.ResetMajor(MajorStatus.None);
+    }
+    internal void Heal(int amount) { if (Hp > 0 && Conditions.HealBlock == 0) Hp = Math.Min(MaxHp, Hp + amount); }
     public int MaxHp { get; }
     public int Hp { get; private set; }
     public Position Position { get; private set; }
     public int Stamina { get; private set; } = MaxStamina;
     public int CooldownRemaining { get; private set; }
     public int InvulnerabilityRemaining { get; private set; }
-    public bool IsInvulnerable => InvulnerabilityRemaining > 0;
+    internal int SashTicks { get; set; }
+    internal int HeldTicks { get; set; }
+    public int? ChoiceSlot { get; internal set; }
+    public bool ItemLocks(int slot) => ChoiceSlot is int locked && locked != slot ||
+        Build.Item == "assaultvest" && Skills.Moves[slot].Base.Category == "Status";
+    public bool IsInvulnerable => InvulnerabilityRemaining > 0 || SashTicks > 0;
     public bool IsJumping { get; private set; }
     public bool IsAirborne => Build.Floats || IsJumping || Skills.HighAir;
     public bool IsSprinting { get; private set; }
@@ -83,6 +97,9 @@ public sealed class PokemonEntity
     internal void LeaveField()
     {
         Skills.ResetOnExit();
+        DireHitActive = false;
+        ChoiceSlot = null;
+        SashTicks = HeldTicks = 0;
         Build = Build with { Stages = default, ChangedType = null };
         if (Build.Ability == "regenerator" && Hp > 0) Hp = Math.Min(MaxHp, Hp + MaxHp / 3);
         if (Build.Ability == "naturalcure")
@@ -115,6 +132,7 @@ public sealed class PokemonEntity
     {
         if (Hp == 0) return;
         if (CooldownRemaining > 0) CooldownRemaining--;
+        if (SashTicks > 0) SashTicks--;
         if (InvulnerabilityRemaining > 0) InvulnerabilityRemaining--;
         if (_dashTicks > 0) _dashTicks--;
 

@@ -12,6 +12,7 @@ public sealed partial class BattleWorld
         if (_teams.Length != 0) _teams[unit.Team].Hazards.Apply(unit, _formula, Terrain, Weather);
         if (unit.Hp < hp) _events.Add(new(unit.Team, "hazards", "hazard", new(unit.Position.X, unit.Position.Z), unit.Team, hp - unit.Hp));
         if (unit.Hp == 0) return;
+        CheckHeld(unit);
         ApplyField(unit, unit.Build.Ability);
         if (unit.Build.Ability != "intimidate") return;
         foreach (var enemy in _units)
@@ -20,6 +21,7 @@ public sealed partial class BattleWorld
             if (enemy.Team == unit.Team || foe.Item == "clearamulet" || foe.Ability is
                 "clearbody" or "innerfocus" or "scrappy" or "oblivious" or "owntempo" or "hypercutter" or "whitesmoke") continue;
             enemy.Build = foe with { Stages = foe.Stages with { Atk = Math.Max(-6, foe.Stages.Atk - 1) } };
+            CheckHeld(enemy);
         }
     }
     private void StatusMove(int side, PokemonEntity target, string id)
@@ -30,6 +32,7 @@ public sealed partial class BattleWorld
             var stages = b.Stages with { Atk = Math.Max(-6, b.Stages.Atk - 1), Spa = Math.Max(-6, b.Stages.Spa - 1) };
             if (stages == b.Stages || b.Ability == "clearbody" || b.Item == "clearamulet") return;
             target.Build = b with { Stages = stages };
+            CheckHeld(target);
             Pivot(side, id);
         }
         else if (id == "defog")

@@ -1,6 +1,5 @@
 using PokeFight.Core.Combat.Skills;
 using PokeFight.Core.Combat.Movement;
-using PokeFight.Core.Data;
 
 namespace PokeFight.Core.Combat;
 
@@ -41,13 +40,13 @@ public sealed partial class BattleWorld
         return targets.MinBy(u => wheel.Forward(u.Position));
     }
 
-    private void Strike(int slot, PokemonEntity target, CompiledMoveDef move, int count = 1)
+    private void Strike(int slot, PokemonEntity target, MoveTimeline cast, int count = 1)
     {
         int index = _units.IndexOf(target);
-        if (index >= 0) Resolve(new(slot, index, move.Id, new(TargetsHit: count, Terrain: Terrain, Weather: Weather)));
+        if (index >= 0) Resolve(new(slot, index, cast.Move.Id, new(TargetsHit: count, Terrain: Terrain, Weather: Weather)) { Cast = cast });
     }
 
-    private sealed class Shot(int slot, PokemonEntity source, PokemonEntity target, CompiledMoveDef move,
+    private sealed class Shot(int slot, PokemonEntity source, PokemonEntity target, MoveTimeline cast,
         Position start, double speed)
     {
         public Position Position = start;
@@ -57,17 +56,17 @@ public sealed partial class BattleWorld
         }
         public bool Advance(BattleWorld world)
         {
-            if (world._units[slot] != source || !world._units.Contains(target) || !target.Reachable(move)) return true;
+            if (world._units[slot] != source || !world._units.Contains(target) || !target.Reachable(cast.Move)) return true;
             var p = target.Position;
             double d = CastWheel.Distance(Position, p);
             if (d <= speed)
             {
-                world.Strike(slot, target, move);
+                world.Strike(slot, target, cast);
                 return true;
             }
             Position = new(Position.X + (int)Math.Round((p.X - Position.X) * speed / d), 0,
                 Position.Z + (int)Math.Round((p.Z - Position.Z) * speed / d));
-            world._events.Add(new(slot, move.Id, "projectile", new(Position.X, Position.Z)));
+            world._events.Add(new(slot, cast.Move.Id, "projectile", new(Position.X, Position.Z)));
             return false;
         }
     }
@@ -91,7 +90,7 @@ public sealed partial class BattleWorld
                 // Lock the spread modifier at first contact for the entire expanding wave.
                 if (_spread == 0) _spread = Math.Max(1, world.Candidates(source, cast)
                     .Count(t => !t.IsInvulnerable && t.Skills.ShieldTicks == 0));
-                world.Strike(slot, unit, cast.Move, _spread);
+                world.Strike(slot, unit, cast, _spread);
             }
             return radius >= wheel.Range;
         }

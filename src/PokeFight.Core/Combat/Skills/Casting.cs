@@ -41,6 +41,7 @@ public sealed partial class BattleWorld
             if (released)
             {
                 unit.Conditions.LastSlot = cast.Slot;
+                if (unit.Build.Item is "choiceband" or "choicespecs" or "choicescarf") unit.ChoiceSlot ??= cast.Slot;
                 if (unit.Build.Ability is "protean" or "libero" && unit.Build.SingleType == null)
                     unit.Build = unit.Build with { ChangedType = move.Base.Type };
             }
@@ -90,7 +91,7 @@ public sealed partial class BattleWorld
                 break;
             case "launch":
                 if (SelectTarget(unit, cast) is { } target)
-                    _shots.Add(new(slot, unit, target, cast.Move, unit.Position, step.GetProperty("speed").GetDouble() * 1000 / TickRate));
+                    _shots.Add(new(slot, unit, target, cast, unit.Position, step.GetProperty("speed").GetDouble() * 1000 / TickRate));
                 break;
             case "warn":
                 if (wheel.Shape.AutoLock) cast.LockedTarget = SelectTarget(unit, cast);
@@ -116,7 +117,7 @@ public sealed partial class BattleWorld
                 var point = wheel.Along(victim == null ? wheel.Range : wheel.Forward(victim.Position));
                 unit.Dash(_arena, point);
                 if (victim != null && unit.Position.X == point.X && unit.Position.Z == point.Z)
-                    Strike(slot, victim, cast.Move);
+                    Strike(slot, victim, cast);
                 break;
             case "takeoff":
                 unit.Place(_arena, new(unit.Position.X, unit.Position.Z),
@@ -133,9 +134,9 @@ public sealed partial class BattleWorld
                 if (cast.Move.Realtime.Doubles.TargetScope is "all_adjacent" or "all_enemies")
                 {
                     var targets = Candidates(unit, cast).ToArray();
-                    foreach (var other in targets) Strike(slot, other, cast.Move, targets.Length);
+                    foreach (var other in targets) Strike(slot, other, cast, targets.Length);
                 }
-                else if (SelectTarget(unit, cast) is { } selected) Strike(slot, selected, cast.Move);
+                else if (SelectTarget(unit, cast) is { } selected) Strike(slot, selected, cast);
                 break;
             case "apply_field":
                 ApplyField(unit, cast.Move.Id);
@@ -143,11 +144,15 @@ public sealed partial class BattleWorld
             case "apply_status" when cast.Move.Id is "rest" or "sleeptalk":
                 SleepMove(unit, cast);
                 break;
+            case "apply_status" when cast.Move.Id == "shellsmash":
+                ApplyBoosts(unit, cast.Move.Base.Effects.GetProperty("boosts"));
+                break;
             case "apply_status" when cast.Move.Id == "substitute":
                 int cost = unit.MaxHp / 4;
                 if (unit.Hp > cost && unit.SubstituteHp == 0)
                 {
                     unit.TakeDamage(cost);
+                    CheckHeld(unit);
                     unit.SubstituteHp = cost;
                 }
                 break;
@@ -160,9 +165,9 @@ public sealed partial class BattleWorld
             case "apply_status":
                 if (cast.Move.Realtime.Doubles.TargetScope == "all_enemies")
                 {
-                    foreach (var other in Candidates(unit, cast).ToArray()) Strike(slot, other, cast.Move);
+                    foreach (var other in Candidates(unit, cast).ToArray()) Strike(slot, other, cast);
                 }
-                else if (wheel.Shape.Mode != "self_instant" && SelectTarget(unit, cast) is { } foe) Strike(slot, foe, cast.Move);
+                else if (wheel.Shape.Mode != "self_instant" && SelectTarget(unit, cast) is { } foe) Strike(slot, foe, cast);
                 break;
             case "end_recovery":
                 state.Cast = null;

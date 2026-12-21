@@ -16,6 +16,7 @@ public sealed class SwitchManager
     public IReadOnlyList<PokemonEntity> Members { get; }
     public IReadOnlyList<int> Order { get; }
     public bool Confirmed { get; private set; }
+    public TrainerBag Bag { get; } = new();
     public EntryHazards Hazards { get; } = new();
     public SwitchPhase Phase { get; internal set; }
     public int Remaining { get; internal set; }

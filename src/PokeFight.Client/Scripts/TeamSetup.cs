@@ -30,8 +30,9 @@ public partial class Main
 
     private void Setup(int count, int remainingTicks = BattleWorld.PreviewTicks)
     {
+        ResetItemInput();
         Mode = count;
-        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 300, seed: 7);
+        World = new BattleWorld(_data, new Arena(10000), durabilityPercent: 300, seed: 7, trainerItemsEnabled: BagEnabled);
         TeamMember Member(string id, string a, string b, string c, string d, string ability = "", string item = "") =>
             new(new Combatant(_data.Species[id], _data.Natures["hardy"]) { Ability = ability, Item = item }, a, b, c, d);
         Field.Climate.Bind(World);
@@ -58,6 +59,7 @@ public partial class Main
             Member("gengar","thunderbolt","toxicspikes","aurasphere","protect"),
             Member("blastoise","aurasphere","rapidspin","earthquake","protect")
         ], count, remainingTicks);
+        EquipItems();
         World.ConfirmTeam(1, Enumerable.Range(0, count).ToArray());
         _switch = _pivot = null;
         Hover = -1;
@@ -80,6 +82,7 @@ public partial class Main
 
     private void PreviewInput(InputEvent ev)
     {
+        if (PreviewItems(ev)) return;
         var picks = World.Teams[0].Order;
         if (ev is InputEventKey { Pressed: true, Echo: false } key)
         {

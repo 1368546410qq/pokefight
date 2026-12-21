@@ -20,6 +20,16 @@ public sealed class DamageFormula(DataRegistry data)
         return row[first] * (second == null || first == second ? 1 : row[second]);
     }
 
+    public double Effectiveness(string type, Combatant target, Weather weather)
+    {
+        var types = target.Species.Types;
+        var effectiveness = target.SingleType is string tera ? Effectiveness(type, tera)
+            : Effectiveness(type, types[0], types.Length == 2 ? types[1] : null);
+        if (weather == Weather.StrongWinds && target.HasType("Flying") && Effectiveness(type, "Flying") > 1)
+            effectiveness /= 2;
+        return effectiveness;
+    }
+
     public static double Stab(Combatant source, string type)
     {
         bool original = source.ChangedType == null && source.Species.Types.Contains(type);
@@ -47,12 +57,8 @@ public sealed class DamageFormula(DataRegistry data)
             c.Terrain == Terrain.Psychic && grounded && move.Priority > 0 ||
             c.Weather == Weather.HarshSun && m.Type == "Water" ||
             c.Weather == Weather.HeavyRain && m.Type == "Fire") return 0;
-        var types = target.Species.Types;
-        var effectiveness = target.SingleType is string tera ? Effectiveness(m.Type, tera)
-            : Effectiveness(m.Type, types[0], types.Length == 2 ? types[1] : null);
+        var effectiveness = Effectiveness(m.Type, target, c.Weather);
         if (effectiveness == 0) return 0;
-        if (c.Weather == Weather.StrongWinds && target.HasType("Flying") && Effectiveness(m.Type, "Flying") > 1)
-            effectiveness /= 2;
         if (target.Ability == "thickfat" && m.Type is "Fire" or "Ice") power = Math.Max(1, Modify(power, 2048));
 
         if (sourceGrounded && (c.Terrain, m.Type) is (Terrain.Electric, "Electric") or
@@ -71,6 +77,8 @@ public sealed class DamageFormula(DataRegistry data)
         bool choice = source.Item == (physical ? "choiceband" : "choicespecs");
         if (guts || choice) atk = Modify(atk, guts && choice ? 9216 : 6144);
         if (physical && source.Ability is "hugepower" or "purepower") atk *= 2;
+        if (!physical && target.Item == "assaultvest" || target.Item == "eviolite" && data.Evolvable.Contains(target.Species.Id))
+            def = Modify(def, 6144);
         if (physical && c.Weather == Weather.Snow && target.HasType("Ice") ||
             !physical && c.Weather == Weather.Sandstorm && target.HasType("Rock")) def = Modify(def, 6144);
 

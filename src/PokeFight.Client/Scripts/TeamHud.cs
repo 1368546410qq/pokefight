@@ -165,8 +165,9 @@ internal partial class BattleHud
         int focus = Game.Hover >= 0 ? Game.Hover : picks.Count > 0 ? picks[^1] : 0;
         var unit = world.Teams[0].Roster[focus];
         Text(SpeciesName(unit) + "    /    " + string.Join("     ", unit.Skills.Moves.Select(MoveName)), 76, 623, 19, Frost);
-        Text("点击或按 1–6 选择与取消      Backspace 撤回      超时自动补齐", 76, 663, 16, new("b4c9db"));
+        PreviewBag(unit);
         Button(Confirm, ready ? "确认出战    Enter" : $"还需选择 {Game.Mode - picks.Count} 只", ready ? Gold : new("273c53"), ready ? Ink : Frost);
+        if (Game.ItemMenu >= 0) ItemPicker();
     }
     private void TeamBar()
     {
@@ -186,6 +187,8 @@ internal partial class BattleHud
             BattlePhase.Finished => "对战结束",
             BattlePhase.FaintSwitchPause => choose ? "选择补位" : "等待补位",
             BattlePhase.SwitchReady => "准备中",
+            _ when Game.PendingRevive >= 0 => "选择复活目标",
+            _ when team.Bag.Target > 0 => $"复活中   /   F{team.Bag.Target}",
             _ when hero.Skills.PivotTicks > 0 => "游击换人",
             _ when team.Phase == SwitchPhase.Recalling => "收回中",
             _ when team.Phase == SwitchPhase.Deploying => "登场中",
@@ -201,7 +204,8 @@ internal partial class BattleHud
             var u = team.Members[i];
             var rect = Reserve(i);
             float x = rect.Position.X, y = rect.Position.Y;
-            bool marked = team.Selected == i || !choose && team.PivotChoice == i;
+            bool reviving = team.Bag.Target == i || Game.PendingRevive >= 0 && u.Hp == 0;
+            bool marked = reviving || team.Selected == i || !choose && team.PivotChoice == i;
             var tint = Element(u.Build.Species.Types[0]).Tint;
             Plate(x, y, 184, 65, marked ? new("544327") : Ink);
             Box(x, y + 5, 4, 55, tint);
@@ -209,11 +213,12 @@ internal partial class BattleHud
             Text($"F{i}", x + 65, y + 23, 15, marked ? Gold : Main.Sides[0]);
             Text(SpeciesName(u), x + 96, y + 23, 15, Frost);
             Bar(x + 66, y + 32, 106, 7, (float)u.Hp / u.MaxHp, tint);
-            Text(marked ? team.Selected == i ? "出战" : "预选" : Condition(u), x + 66, y + 57, 13, Gold);
+            Text(reviving ? team.Bag.Target == i ? "复活中" : "可复活" : marked ? team.Selected == i ? "出战" : "预选" : Condition(u), x + 66, y + 57, 13, Gold);
             Text($"{u.Hp}/{u.MaxHp}", x + 135, y + 57, 13, Frost, true);
         }
         string hint = choose ? "点击或按对应 F 键补位" : "Ctrl + F1–F5  预选替补";
-        if (!Game.Finished && (choose || team.Alive > 1)) Text(hint, 32, 221 + 72 * (team.Members.Count - 1), 15, Colors.White, outline: true);
+        if (Game.PendingRevive >= 0) hint = "选择倒下成员 · 再按道具取消";
+        if (!Game.Finished && (choose || team.Alive > 1 || Game.PendingRevive >= 0)) Text(hint, 32, 221 + 72 * (team.Members.Count - 1), 15, Colors.White, outline: true);
         if (Game.Choosing || w.Phase == BattlePhase.SwitchReady || hero.Skills.PivotTicks > 0)
         {
             string label = w.Phase == BattlePhase.SwitchReady ? "准备继续" : choose ? "选择补位成员" : Game.Choosing ? "对方正在补位" : "游击 · 超时自动换人";

@@ -6,12 +6,12 @@ namespace PokeFight.Core.Combat;
 
 public sealed partial class BattleWorld
 {
-    private void Resolve(HitRequest request)
+    private void Resolve(HitRequest request, bool followUp = false)
     {
         var source = _units[request.Source];
         var target = _units[request.Target];
         var move = _data.Moves[request.MoveId];
-        if (source.Hp == 0 || !target.Reachable(move) || target.IsInvulnerable) return;
+        if (source.Hp == 0 || !target.Reachable(move) || target.InvulnerabilityRemaining > 0 || !followUp && target.SashTicks > 0) return;
         var settings = request.Context ?? new DamageContext();
         var hit = new HitEvent(request, move, settings with
         {
@@ -35,7 +35,10 @@ public sealed partial class BattleWorld
                 move.Id == "thunderwave" && target.Build.HasType("Ground") ||
                 move.Base.Flags.Contains("powder") && (target.Build.HasType("Grass") || target.Build.Ability == "overcoat")) return;
             ApplyCondition(target, move.Base.Effects, hit.Context);
+            if (move.Base.Target is "normal" or "allAdjacentFoes" && move.Base.Effects.TryGetProperty("boosts", out var boosts))
+                ApplyBoosts(target, boosts);
             StatusMove(request.Source, target, move.Id);
+            CheckHeld(target);
             return;
         }
         var context = hit.Context;
@@ -45,7 +48,9 @@ public sealed partial class BattleWorld
             if (bonus.GetProperty("state").GetString() == state) multiplier = bonus.GetProperty("damageMultiplier").GetDouble();
         if (target.Skills.Cast is { Released: false } charging &&
             charging.Move.Realtime.ChargeRule.Interruptible == "super_armor") multiplier *= .75;
-        bool critical = context.Critical ?? NextRandom(24) == 0;
+        bool critical = context.Critical ?? (source.DireHitActive
+            ? HighCritMove(move.Id) || NextRandom(2) == 0
+            : NextRandom(24) == 0);
         var barriers = Side(target.Team);
         if (move.Id is "brickbreak" or "psychicfangs" or "ragingbull") barriers.ClearScreens();
         if (!critical && source.Team != target.Team && source.Build.Ability != "infiltrator" &&
@@ -61,12 +66,17 @@ public sealed partial class BattleWorld
             FinalModifier4096 = (int)Math.Min(65535, context.FinalModifier4096 * multiplier)
         });
         if (hit.Damage <= 0) return;
+        bool secondStrike = !followUp && request.Cast != null && move.Id is "doublekick" or "dualchop" or "doublehit" or
+            "dualwingbeat" or "twineedle" or "geargrind" or "bonemerang" or "twinbeam";
         if (target.SubstituteHp > 0)
         {
             target.SubstituteHp = Math.Max(0, target.SubstituteHp - hit.Damage);
+            LifeOrb(hit);
+            if (secondStrike) Resolve(request, followUp: true);
             if (move.Id is "uturn" or "voltswitch" or "flipturn") Pivot(request.Source, move.Id);
             return;
         }
+        BeforeItemDamage(target, hit);
         target.TakeDamage(hit.Damage);
         if (target.Skills.HighAir)
         {
@@ -80,7 +90,16 @@ public sealed partial class BattleWorld
         Secondary(target, move, context);
         _events.Add(new(request.Source, move.Id, "hit", new(target.Position.X, target.Position.Z), request.Target, hit.Damage));
         foreach (var hook in _hooks) hook.OnAfterHit(this, hit);
+        // A distinct second strike bypasses only the sash's residual hitbox protection.
+        if (secondStrike) Resolve(request, followUp: true);
     }
+
+    // The generated base table does not currently carry Showdown's critRatio field.
+    private static bool HighCritMove(string id) => id is "10000000voltthunderbolt" or "aeroblast" or "aircutter" or
+        "aquacutter" or "attackorder" or "blazekick" or "crabhammer" or "crosschop" or "crosspoison" or "drillrun" or
+        "ivycudgel" or "karatechop" or "leafblade" or "nightslash" or "poisontail" or "psychocut" or "razorleaf" or
+        "shadowclaw" or "slash" or "snipeshot" or "spacialrend" or "stoneedge" or "flowertrick" or "frostbreath" or
+        "stormthrow" or "surgingstrikes" or "wickedblow";
 
     public void Interrupt(int slot)
     {

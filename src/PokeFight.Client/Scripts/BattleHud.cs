@@ -25,6 +25,7 @@ internal partial class BattleHud : Control
     {
         Vector3 at = Main.Point(Game.World.Units[e.Slot]) + Vector3.Up;
         var end = new Vector3(e.Point.X * .001f, 1, e.Point.Z * .001f);
+        if (e.Action is "trainer" or "held") ItemFeedback(e, at, end);
         if (e.Action == "switch") _trail[e.Slot] = (float)Game.World.Units[e.Slot].Hp / Game.World.Units[e.Slot].MaxHp;
         if (e.Action is "hit" or "hazard")
             _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == 0 ? Gold : new("ff8b77"), .8f));
@@ -103,7 +104,7 @@ internal partial class BattleHud : Control
         var conditions = unit.Conditions;
         string restrictions = (conditions.Taunt > 0 ? "挑衅  " : "") + (conditions.Encore > 0 ? "再来一次  " : "") +
             (conditions.Disable > 0 ? "定身  " : "") + (conditions.Confusion > 0 ? "混乱  " : "") + (unit.BoundTicks > 0 ? "束缚  " : "") +
-            (unit.Skills.StunTicks > 0 ? "硬直  " : "") + (unit.DisguiseBroken ? "破皮  " : "");
+            (conditions.HealBlock > 0 ? "回复封锁  " : "") + (unit.Skills.StunTicks > 0 ? "硬直  " : "") + (unit.DisguiseBroken ? "破皮  " : "");
         Text(restrictions, start, 103, 13, Gold);
         var side = Game.World.Side(slot);
         string buffs = Timed("反射壁", side.Reflect) + Timed("光墙", side.LightScreen) + Timed("极光幕", side.AuroraVeil) + Timed("顺风", side.Tailwind);
@@ -160,15 +161,19 @@ internal partial class BattleHud : Control
             var category = move.Base.Category switch { "Physical" => "物理", "Special" => "特殊", _ => "变化" };
             var skill = hero.Skills;
             int cd = skill.Cooldown(slot);
-            string locked = hero.Conditions.Taunt > 0 && move.Base.Category == "Status" ? "挑衅" :
+            bool itemLocked = hero.ItemLocks(slot);
+            string locked = itemLocked ? hero.Build.Item == "assaultvest" ? "突击背心" : "讲究锁定" :
+                Game.World.Teams[0].Bag.Remaining > 0 ? "道具引导" :
+                hero.Conditions.Taunt > 0 && move.Base.Category == "Status" ? "挑衅" :
                 hero.Conditions.Disable > 0 && hero.Conditions.DisabledSlot == slot ? "定身" :
                 hero.Build.Status == MajorStatus.Sleep && move.Id is not ("snore" or "sleeptalk") ? "休眠" :
                 hero.Build.Status == MajorStatus.Freeze && !move.Base.Flags.Contains("defrost") ? "冰冻" : "";
+            if (itemLocked) hue = new("8293a7");
             Plate(x, 613, 142, 77, skill.Cast?.Slot == j ? hue.Darkened(.6f) : Ink);
             Box(x + 5, 613, 132, 4, hue);
             Plate(x + 10, 629, 36, 40, hue);
             Text("QERF"[j].ToString(), x + 28, 657, 22, Ink, true);
-            Text(MoveName(move), x + 55, 646, 19, Colors.White);
+            Text(MoveName(move), x + 55, 646, 19, itemLocked ? hue : Colors.White);
             if (locked.Length > 0) { Text(locked, x + 55, 671, 14, Main.Sides[1]); continue; }
             if (cd == 0) Text($"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
             if (cd > 0)
@@ -228,8 +233,8 @@ internal partial class BattleHud : Control
         Text($"{seconds / 60:00}:{seconds % 60:00}", 640, 83, 27, Colors.White, true);
         Text("WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
         Text("Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
-        Text("鼠标瞄准    按住蓄力 · 松开发射", 986, 652, 16, Colors.White, outline: true);
-        Text("N  昼夜      V  景深      Esc  暂停", 986, 680, 16, Colors.White, outline: true);
+        BattleBag();
+        Text("N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
         if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 508, 52, 16, Frost, true, true);
         if (Game.Frozen || Game.Finished)
         {

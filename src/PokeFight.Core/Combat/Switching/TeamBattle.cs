@@ -122,7 +122,7 @@ public sealed partial class BattleWorld
         var team = _teams[side];
         var unit = _units[side];
         return Phase == BattlePhase.Active && team.Phase == SwitchPhase.Ready && team.Cooldown == 0 &&
-            team.Alive > 1 && !Trapped(side) && !unit.IsDodging && unit.Skills.CanDodge;
+            team.Bag.Remaining == 0 && team.Alive > 1 && !Trapped(side) && !unit.IsDodging && unit.Skills.CanDodge;
     }
 
     private FrameInput SwitchInput(int side, FrameInput input)
@@ -170,6 +170,7 @@ public sealed partial class BattleWorld
 
     private void Replace(int side, int index, string reason)
     {
+        _teams[side].Bag.Cancel();
         var old = _units[side];
         var next = _teams[side].Swap(index);
         var point = new AimPoint(old.Position.X, old.Position.Z);

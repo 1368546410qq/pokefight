@@ -18,6 +18,8 @@ public sealed class MoveTimeline
     public AimPoint Aim { get; internal set; }
     public CastWheel Wheel { get; internal set; }
     internal PokemonEntity? LockedTarget { get; set; }
+    internal bool SelfBoosted { get; set; }
+    internal bool OrbPaid { get; set; }
     internal int Delay { get; set; }
     internal int DiveTicks { get; set; }
     private int _cursor;

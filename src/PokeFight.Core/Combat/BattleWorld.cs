@@ -9,14 +9,17 @@ namespace PokeFight.Core.Combat;
 public enum BattlePhase { Active, TeamPreview, FaintSwitchPause, SwitchReady, Finished }
 
 // Candidates come from the authoritative simulation, never directly from player input.
-public readonly record struct HitRequest(int Source, int Target, string MoveId, DamageContext? Context = null);
+public readonly record struct HitRequest(int Source, int Target, string MoveId, DamageContext? Context = null)
+{
+    internal MoveTimeline? Cast { get; init; }
+}
 
 public sealed partial class BattleWorld
 {
     public const int TickRate = 60;
     public const double DeltaSeconds = 1d / TickRate;
     private readonly List<SkillEvent> _events = [];
-    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbilityHook(), new SwitchHook(), new PivotHook()];
+    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbilityHook(), new HeldItemHook(), new SwitchHook(), new PivotHook()];
     public IReadOnlyList<SkillEvent> Events => _events;
 
     public void RegisterHook(IBattleEventHook hook)
@@ -35,7 +38,7 @@ public sealed partial class BattleWorld
     public BattlePhase Phase { get; private set; }
     public int PauseTicks { get; private set; }
 
-    public BattleWorld(DataRegistry data, Arena? arena = null, int durabilityPercent = 300, uint seed = 1)
+    public BattleWorld(DataRegistry data, Arena? arena = null, int durabilityPercent = 300, uint seed = 1, bool trainerItemsEnabled = true)
     {
         if (durabilityPercent is <= 0 or > 10000) throw new ArgumentOutOfRangeException(nameof(durabilityPercent));
         _data = data;
@@ -43,6 +46,7 @@ public sealed partial class BattleWorld
         _arena = arena ?? new Arena();
         _durabilityPercent = durabilityPercent;
         _seed = seed;
+        TrainerItemsEnabled = trainerItemsEnabled;
         Units = _units.AsReadOnly();
     }
 
@@ -88,7 +92,7 @@ public sealed partial class BattleWorld
             if (_teams.Length > 0)
             {
                 var previous = _units[i];
-                input = SwitchInput(i, input);
+                input = SwitchInput(i, TrainerInput(i, input));
                 // A deferred pivot already advanced the reserve's cooldowns this frame.
                 if (previous != _units[i]) continue;
             }
@@ -104,6 +108,7 @@ public sealed partial class BattleWorld
         AdvanceSkills(inputs);
         foreach (var hit in hits) Resolve(hit);
         FinishEnvironment();
+        FinishTrainerItems();
         CheckFaints();
     }
 

@@ -16,6 +16,7 @@ public sealed class DataRegistry
     };
 
     public IReadOnlyDictionary<string, Species> Species { get; }
+    internal FrozenSet<string> Evolvable { get; }
     public IReadOnlyDictionary<string, Nature> Natures { get; }
     public IReadOnlyDictionary<string, Ability> Abilities { get; }
     public IReadOnlyDictionary<string, Item> Items { get; }
@@ -56,6 +57,7 @@ public sealed class DataRegistry
         }
 
         Species = Index<Species>("pokedex", s => s.Id).ToFrozenDictionary();
+        Evolvable = Species.Values.Select(s => s.Prevo).Where(id => id.Length > 0).ToFrozenSet();
         Abilities = Index<Ability>("abilities", a => a.Id).ToFrozenDictionary();
         Items = Index<Item>("items", i => i.Id).ToFrozenDictionary();
         Natures = Index<Nature>("natures", n => n.Id).ToFrozenDictionary();

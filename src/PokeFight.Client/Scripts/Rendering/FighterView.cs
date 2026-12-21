@@ -107,11 +107,12 @@ internal sealed class FighterView
         if (side.Tailwind > 0) _wind.Show(p, 1.7f, new("9bffec"), 6, progress: time);
         else _wind.Hide();
         var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable ? Colors.White : _color;
+        if (team.Bag.Remaining > 0) tint = team.Bag.ActiveItem.Revives() ? new("ffd559") : new("58ffb1");
         _light.Position = p + new Vector3(0, 1.25f, .45f);
         _light.LightColor = tint.Lerp(Colors.Red, red);
-        _light.LightEnergy = red * 4 + Power * 3 + (counter || guard ? 1.7f : 0);
+        _light.LightEnergy = red * 4 + Power * 3 + (team.Bag.Remaining > 0 ? 2f : 0f) + (counter || guard ? 1.7f : 0);
         _shadow.Show(p, .91f, new("111635"), 5);
-        _marker.Show(p, counter ? 1.32f : guard ? 1.15f : .94f, tint, 3);
+        _marker.Show(p, team.Bag.Remaining > 0 ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f, tint, 3);
         _wheel.Hide();
         if (cast == null || counter || guard || cast.Released && !(unit.Skills.HighAir || cast.Move.Id == "thunder")) return;
         var wheel = cast.Wheel;

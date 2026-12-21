@@ -27,6 +27,7 @@ public partial class Main : Node3D
     private readonly OmniLight3D[] _orbs = new OmniLight3D[2];
     private ArenaCheck? _check;
     private TeamCheck? _teamCheck;
+    private ItemCheck? _itemCheck;
     private EnvironmentCheck? _environmentCheck;
 
     public override void _Ready()
@@ -51,6 +52,7 @@ public partial class Main : Node3D
         foreach (var team in World.Teams) foreach (var u in team.Roster) if (Clip(u).External) external++;
         GD.Print($"Preview · external sprites {external}/12");
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--arena-test")) _check = new ArenaCheck(this, _data);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--item-test")) _itemCheck = new ItemCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--team-test")) _teamCheck = new TeamCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--environment-test")) _environmentCheck = new EnvironmentCheck(this);
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
@@ -85,17 +87,19 @@ public partial class Main : Node3D
                 case Key.N: Field.Night = !Field.Night; return;
                 case Key.V: Field.Focus = !Field.Focus; return;
                 case Key.F8: Stats = !Stats; return;
-                case Key.Escape: Frozen = !Frozen; _controls = new(); return;
+                case Key.Escape: Frozen = !Frozen; ResetItemInput(); _controls = new(); return;
                 case Key.Enter when Finished || Frozen: ResetBattle(); return;
             }
         }
         if (Frozen || Finished) return;
+        if (World.Phase == BattlePhase.Active && BattleItems(ev)) return;
         BenchInput(ev);
         if (World.Phase == BattlePhase.Active) _controls.Receive(ev);
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_itemCheck != null) { _itemCheck.Step(delta); return; }
         if (_teamCheck != null) { _teamCheck.Step(delta); return; }
         AdvanceBattle(delta);
     }
@@ -103,15 +107,17 @@ public partial class Main : Node3D
     internal void AdvanceBattle(double delta)
     {
         if (Frozen || Finished) return;
-        if (Preview) { World.Step(); return; }
+        if (Preview) { World.Step(); if (!Preview) ResetItemInput(); return; }
         _check?.BeforeTick();
         var player = World.Units[0];
         var rival = World.Units[1];
         var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival) : default;
-        input = input with { SwitchTo = _switch, PivotTo = _pivot };
+        input = input with { SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
+        _item = null; _target = 0;
         _switch = _pivot = null;
         var before = Point(player);
         World.Step([input, _ai.Decide(World)]);
+        if (World.Phase != BattlePhase.Active) ResetItemInput();
         if (World.Phase != BattlePhase.Active && World.Events.Count != 0) _controls = new();
         if (World.Phase is BattlePhase.FaintSwitchPause or BattlePhase.SwitchReady && World.Events.Count == 0) return;
         foreach (var orb in _orbs) orb.Visible = false;

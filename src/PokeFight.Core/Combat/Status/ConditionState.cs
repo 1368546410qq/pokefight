@@ -11,6 +11,7 @@ public sealed class ConditionState
     public int Confusion { get; internal set; }
     public int Taunt { get; internal set; }
     public int Encore { get; internal set; }
+    public int HealBlock { get; internal set; }
     public int Disable { get; internal set; }
     public int LastSlot { get; internal set; } = -1;
     public int EncoreSlot { get; internal set; } = -1;
@@ -26,7 +27,7 @@ public sealed class ConditionState
     }
     internal void Leave()
     {
-        Confusion = Taunt = Encore = Disable = Pulse = ToxicStage = BindAge = SpeedAge = ShadowAge = 0;
+        Confusion = Taunt = Encore = HealBlock = Disable = Pulse = ToxicStage = BindAge = SpeedAge = ShadowAge = 0;
         LastSlot = EncoreSlot = DisabledSlot = -1;
         LastX = LastZ = 0;
         Jump = false;
@@ -57,7 +58,13 @@ public sealed partial class BattleWorld
         u.Conditions.ResetMajor(MajorStatus.None);
     }
 
-    public bool TryInflict(int slot, MajorStatus kind) => Inflict(_units[slot], kind, Terrain, Weather);
+    public bool TryInflict(int slot, MajorStatus kind)
+    {
+        var u = _units[slot];
+        if (!Inflict(u, kind, Terrain, Weather)) return false;
+        CheckHeld(u);
+        return true;
+    }
     internal static bool Inflict(PokemonEntity u, MajorStatus kind, Terrain terrain, Weather weather)
     {
         if (u.Build.Status != MajorStatus.None || !CanInflict(u, kind, terrain, weather)) return false;
@@ -92,6 +99,7 @@ public sealed partial class BattleWorld
         var c = u.Conditions;
         switch (flag.GetString())
         {
+            case "healblock": c.HealBlock = 360; break;
             case "partiallytrapped":
                 u.BoundTicks = 480;
                 c.BindAge = 0;
@@ -121,8 +129,11 @@ public sealed partial class BattleWorld
             effects.ValueKind != JsonValueKind.Array) return;
         foreach (var e in effects.EnumerateArray())
         {
-            if (!e.TryGetProperty("status", out _) && !e.TryGetProperty("volatileStatus", out _)) continue;
-            if (!e.TryGetProperty("chance", out var chance) || NextRandom(100) < chance.GetInt32()) ApplyCondition(u, e, context);
+            bool changesStats = e.TryGetProperty("boosts", out var boosts);
+            if (!changesStats && !e.TryGetProperty("status", out _) && !e.TryGetProperty("volatileStatus", out _)) continue;
+            if (e.TryGetProperty("chance", out var chance) && NextRandom(100) >= chance.GetInt32()) continue;
+            ApplyCondition(u, e, context);
+            if (changesStats && u.Hp > 0) ApplyBoosts(u, boosts);
         }
     }
 
@@ -132,6 +143,7 @@ public sealed partial class BattleWorld
         if (u.Hp <= 0 || u.Build.Ability == "magicguard") return;
         var damage = Math.Min(u.Hp, Math.Max(1, amount));
         u.TakeDamage(damage);
+        CheckHeld(u);
         _events.Add(new(slot, cause, "hazard", new(u.Position.X, u.Position.Z), slot, damage));
     }
 }

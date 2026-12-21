@@ -128,6 +128,7 @@ public sealed partial class BattleWorld
         // Mirror the unboosted stat about 100. Stages and allied boosts keep their sign.
         int speed = TrickRoomTicks > 0 ? Math.Max(1, 200 - b.Stats.Spe) : b.Stats.Spe;
         speed = StatStages.Apply(speed, b.Stages.Spe);
+        if (b.Item == "choicescarf") speed = speed * 3 / 2;
         if (Side(u.Team).Tailwind > 0) speed *= 2;
         if ((Weather, b.Ability) is (Weather.Sun or Weather.HarshSun, "chlorophyll") or
             (Weather.Rain or Weather.HeavyRain, "swiftswim") or (Weather.Sandstorm, "sandrush") or (Weather.Snow, "slushrush") ||
