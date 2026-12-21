@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../data/generated/*.json" Link="data/generated/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/custom_moves/*.json" Link="data/custom_moves/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../PokeFight.Core/PokeFight.Core.csproj" />
   </ItemGroup>
 </Project>

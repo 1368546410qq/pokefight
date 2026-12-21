@@ -97,7 +97,7 @@ public partial class Main
             int index = left ? BattleHud.ReserveAt(click!.Position) : Array.IndexOf(Bench, key) + 1;
             if (index > 0)
             {
-                if (World.CanUseItem(0, PendingRevive, index)) { _item = PendingRevive; _target = index; }
+                if (World.CanUseItem(LocalSide, PendingRevive, index)) { _item = PendingRevive; _target = index; }
                 PendingRevive = -1;
                 return true;
             }
@@ -105,10 +105,10 @@ public partial class Main
         }
         if (slot < 0) return false;
         PendingRevive = -1;
-        var team = World.Teams[0];
+        var team = World.Teams[LocalSide];
         if (team.Bag.Slots[slot].Revives())
         {
-            var targets = Enumerable.Range(1, team.Members.Count - 1).Where(i => World.CanUseItem(0, slot, i)).ToArray();
+            var targets = Enumerable.Range(1, team.Members.Count - 1).Where(i => World.CanUseItem(LocalSide, slot, i)).ToArray();
             if (targets.Length == 0) return true;
             if (targets.Length > 1) { PendingRevive = slot; return true; }
             _target = targets[0];

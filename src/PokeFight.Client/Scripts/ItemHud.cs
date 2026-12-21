@@ -12,7 +12,7 @@ internal partial class BattleHud
     internal static readonly Rect2 BagToggle = new(76, 640, 150, 40);
     private static readonly Color Mint = new("79efb7"), Lilac = new("d4a5ff");
     private static string HeldName(string id) => Main.Held.FirstOrDefault(h => h.Id == id).Name ?? id;
-    private static string Label(TrainerItem i) => i switch
+    internal static string Label(TrainerItem i) => i switch
     {
         FullRestore => "全满药",
         FullHeal => "万能药",
@@ -58,6 +58,11 @@ internal partial class BattleHud
     private void Icon(TrainerItem item, float x, float y, Color color)
     {
         if (item == None) { Box(x - 7, y - 1, 14, 3, color); return; }
+        if (Game.TrainerIcon(item) is { } icon)
+        {
+            DrawTextureRect(icon, new(x - 15, y - 15, 30, 30), false);
+            return;
+        }
         if (item.Revives())
         {
             for (int i = -3; i <= 3; i++)
@@ -172,9 +177,9 @@ internal partial class BattleHud
     private void BattleBag()
     {
         var world = Game.World;
-        var team = world.Teams[0];
+        var team = world.Teams[Game.LocalSide];
         var bag = team.Bag;
-        var hero = world.Units[0];
+        var hero = world.Units[Game.LocalSide];
         if (hero.Build.Item != "") Text("携带   " + HeldName(hero.Build.Item), 32, 621, 16, Gold, outline: true);
         Text("鼠标瞄准    按住蓄力 · 松开发射", 986, 709, 14, Frost, outline: true);
         if (!Game.BagEnabled) { Text("纯对战    /    背包禁用", 1107, 660, 18, Frost, true, true); return; }
@@ -186,9 +191,9 @@ internal partial class BattleHud
             var item = bag.Slots[i];
             float x = BagRect(i, false).Position.X;
             bool usingItem = bag.ActiveSlot == i || Game.PendingRevive == i;
-            bool ready = world.CanUseItem(0, i);
+            bool ready = world.CanUseItem(Game.LocalSide, i);
             if (item.Revives())
-                for (int k = 1; k < team.Members.Count && !ready; k++) ready = world.CanUseItem(0, i, k);
+                for (int k = 1; k < team.Members.Count && !ready; k++) ready = world.CanUseItem(Game.LocalSide, i, k);
             var tint = Tone(item);
             Plate(x, 613, 94, 77, usingItem ? tint.Darkened(.67f) : Ink);
             Box(x + 5, 613, 84, 4, ready || usingItem ? tint : new("536578"));
@@ -211,7 +216,7 @@ internal partial class BattleHud
                 Box(foot.X - 6, 0, 12, foot.Y, Gold with { A = .42f });
             }
             DrawCircle(orb, 18, tint with { A = .38f }); DrawCircle(orb, 10, tint); DrawCircle(orb, 5, Colors.White);
-            string target = b.Target > 0 && side == 0 ? $" → F{b.Target}" : "";
+            string target = b.Target > 0 && side == Game.LocalSide ? $" → F{b.Target}" : "";
             Text($"{Label(b.ActiveItem)}{target}  {b.Remaining / 60f:F1}s", point.X, point.Y - 8, 17, tint, true, true);
             Bar(point.X - 59, point.Y, 118, 6, t, tint);
         }

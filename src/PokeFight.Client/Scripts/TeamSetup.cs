@@ -114,9 +114,9 @@ public partial class Main
             InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse => BattleHud.ReserveAt(mouse.Position),
             _ => 0
         };
-        if (index == 0 || !World.Teams[0].Available(index)) return;
+        if (index == 0 || !World.Teams[LocalSide].Available(index)) return;
         if (!Choosing && ev is InputEventWithModifiers { CtrlPressed: true })
-            _pivot = World.Teams[0].PivotChoice == index ? 0 : index;
+            _pivot = World.Teams[LocalSide].PivotChoice == index ? 0 : index;
         else _switch = index;
     }
 

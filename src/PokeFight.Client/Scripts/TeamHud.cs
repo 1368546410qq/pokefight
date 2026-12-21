@@ -9,6 +9,7 @@ namespace PokeFight.Client;
 
 internal partial class BattleHud
 {
+    internal static readonly Rect2 OnlineButton = new(784, 117, 222, 36);
     internal static readonly Rect2 Three = new(478, 47, 150, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
     internal static readonly Rect2 Loadout = new(480, 333, 320, 42);
     private static Rect2 Card(int i, int side = 0) => new(76 + i * 190, side == 0 ? 383 : 160, 178, side == 0 ? 192 : 155);
@@ -131,6 +132,7 @@ internal partial class BattleHud
         Text("选队剩余", 1016, 77, 17, Frost);
         Text($"00:{seconds:00}", 1148, 82, 32, seconds <= 10 ? Main.Sides[1] : Gold, true);
         Bar(76, 109, 1128, 4, world.PauseTicks / (float)BattleWorld.PreviewTicks, Gold);
+        Button(OnlineButton, "联机大厅   /   L", new("21566b"), Frost);
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);
         Button(Loadout, Game.ClimateTeam ? "环境配招   /   T 切回常规" : "常规配招   /   T 切换环境配招", new("283e55"), Frost);
@@ -172,12 +174,12 @@ internal partial class BattleHud
     private void TeamBar()
     {
         var w = Game.World;
-        var team = w.Teams[0];
-        var hero = w.Units[0];
+        var team = w.Teams[Game.LocalSide];
+        var hero = w.Units[Game.LocalSide];
         bool choose = Game.Choosing && hero.Hp == 0;
         for (int side = 0; side < 2; side++)
         {
-            var t = w.Teams[side];
+            var t = w.Teams[side ^ Game.LocalSide];
             var h = t.Hazards;
             var info = (h.Rocks ? "  隐形岩" : "") + (h.Spikes > 0 ? $"  撒菱×{h.Spikes}" : "") + (h.ToxicSpikes > 0 ? $"  毒菱×{h.ToxicSpikes}" : "") + (h.Web ? "  黏黏网" : "");
             Text($"{(side == 0 ? "我方" : "对方")}  {t.Alive}/{w.TeamSize}" + info, side == 0 ? 34 : 836, 136, 16, Colors.White, outline: true);
@@ -193,9 +195,9 @@ internal partial class BattleHud
             _ when team.Phase == SwitchPhase.Recalling => "收回中",
             _ when team.Phase == SwitchPhase.Deploying => "登场中",
             _ when team.Alive < 2 => "无可用替补",
-            _ when w.Trapped(0) => "束缚 · 禁止切换",
+            _ when w.Trapped(Game.LocalSide) => "束缚 · 禁止切换",
             _ when team.Cooldown > 0 => $"换人冷却   {team.Cooldown / 60f:F1}s",
-            _ => w.CanRecall(0) ? "备战   /   可切换" : "暂不可切换"
+            _ => w.CanRecall(Game.LocalSide) ? "备战   /   可切换" : "暂不可切换"
         };
         Plate(30, 165, 184, 38, Ink);
         Text(prompt, 122, 191, 17, Gold, true);
@@ -211,7 +213,7 @@ internal partial class BattleHud
             Box(x, y + 5, 4, 55, tint);
             Portrait(u, x + 35, y + 32, 50);
             Text($"F{i}", x + 65, y + 23, 15, marked ? Gold : Main.Sides[0]);
-            Text(SpeciesName(u), x + 96, y + 23, 15, Frost);
+            FitText(SpeciesName(u), x + 96, y + 23, 15, 84, Frost);
             Bar(x + 66, y + 32, 106, 7, (float)u.Hp / u.MaxHp, tint);
             Text(reviving ? team.Bag.Target == i ? "复活中" : "可复活" : marked ? team.Selected == i ? "出战" : "预选" : Condition(u), x + 66, y + 57, 13, Gold);
             Text($"{u.Hp}/{u.MaxHp}", x + 135, y + 57, 13, Frost, true);

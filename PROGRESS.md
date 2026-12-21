@@ -1,5 +1,17 @@
 # PokeFight 开发进度
 
+## 2026-12-21 · Task 3.1 服务端权威仿真、大厅匹配与 Team Builder
+
+**已完成本机双开验收。** 下一张卡为 Task 3.2 客户端预测、状态纠偏、延迟补偿与录像回放。
+
+- [服务端](src/PokeFight.Server/) 用 ASP.NET Core WebSocket 提供匿名私人房间和按 6 选 3 / 6 选 6 分池的快速匹配。房主可设置赛制、训练家背包、昼夜、初始天气、场地和 1–5 倍耐久。连接绑定阵营，服务端校验队伍、背包与输入，独立驱动 60 Hz BattleWorld。45 秒选队期间只公布对方物种和锁定状态，超时按原队顺序补齐，断开即关闭房间。
+- [共享协议](src/PokeFight.Core/Net/) 按 30 Hz 下发服务端采用的输入、战斗事件、权威帧、场上位置、HP、状态、冷却和胜负。开战后两端会得到双方配置，用相同种子按序重演已裁决帧，事件或快照不一致时退出并提示。此阶段面向可信本机或局域网，使用 WebSocket，尚无账号、云同步、断线重连、观战、UDP、预测或回滚。
+- [队伍编辑器](src/PokeFight.Client/Scripts/UI/) 可检索 1416 个形态，编辑特性、携带物、性格、IV、EV、太晶属性和学习面内的 1–4 招。[Showdown 英文文本](src/PokeFight.Core/Teams/Showdown.cs) 支持六人队校验、导入和导出，保存在本机 user://team.txt。联机统一 50 级，太晶属性仅保存。图鉴条目可配置，专属战斗效果沿用现有核心实现。
+- [启动与双开说明](src/PokeFight.Client/README.md)。单机预览按 L 进大厅，也可传入 --lobby。AssetManifest 按需加载本机精灵、图鉴图标、携带物、训练家道具、登场叫声和 BGM。联机对战按 M 静音。真实素材、实际清单和截图未入库。
+- dotnet build 四工程 0 警告、0 错误。Debug 与 Release 各 209 项通过，含 [19 项新增测试](src/PokeFight.Tests/OnlineTests.cs)，覆盖非法输入、房间与分池、私密选队、超时补齐、帧重演、强制补位和最终胜负。Core 无项目和 NuGet 引用，Showdown 数据一致性检查通过。
+- [OnlineSmoke.ps1](src/PokeFight.Tests/OnlineSmoke.ps1) 在本机启动真实服务端与两个独立 Godot 4.8 (.NET) 客户端。无界面和 Vulkan 均通过 6 选 3 私人房、6 选 6 快速匹配，验证夜雨、电气场地、双倍耐久、双方受伤、禁药和用药冷却、两侧换至不同替补。缺外部包时无界面匹配也通过。单机 arena / team / environment / item 四项均通过无界面和 Vulkan 回归。
+- 常规 Godot 编辑器 --editor --build-solutions --quit 构建通过。额外加 --headless 的编辑器构建在本机重试仍以 -1073741819 退出，日志含 Object was deleted while awaiting a callback。无界面运行游戏的验收不受影响。
+
 ## 2026-12-21 · Task 2.3 双层道具系统
 
 **已完成。** 下一张卡为 Task 3.1 服务端权威仿真、大厅匹配与 Team Builder。

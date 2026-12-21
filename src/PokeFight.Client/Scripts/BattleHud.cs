@@ -28,7 +28,7 @@ internal partial class BattleHud : Control
         if (e.Action is "trainer" or "held") ItemFeedback(e, at, end);
         if (e.Action == "switch") _trail[e.Slot] = (float)Game.World.Units[e.Slot].Hp / Game.World.Units[e.Slot].MaxHp;
         if (e.Action is "hit" or "hazard")
-            _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == 0 ? Gold : new("ff8b77"), .8f));
+            _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == Game.LocalSide ? Gold : new("ff8b77"), .8f));
         if (e.Action == "disguise") _effects.Add(new("text", at, end, "画皮破裂", Gold, .85f));
         if (e.Action == "apply_damage" && e.MoveId == "thunder") _effects.Add(new("bolt", end + Vector3.Up * 6, end, "", Gold, .25f));
         if (e.Action == "hit" && e.MoveId == "suckerpunch")
@@ -68,6 +68,16 @@ internal partial class BattleHud : Control
         if (outline) DrawStringOutline(_font, pos, text, fontSize: size, size: 5, modulate: Ink);
         DrawString(_font, pos, text, fontSize: size, modulate: color);
     }
+    private void FitText(string text, float x, float y, int size, float width, Color tint)
+    {
+        while (size > 12 && _font.GetStringSize(text, fontSize: size).X > width) size--;
+        if (_font.GetStringSize(text, fontSize: size).X > width)
+        {
+            while (text.Length > 0 && _font.GetStringSize(text + "…", fontSize: size).X > width) text = text[..^1];
+            text += "…";
+        }
+        Text(text, x, y, size, tint);
+    }
     private void Plate(float x, float y, float w, float h, Color color)
     {
         Box(x + 5, y, w - 10, h, color);
@@ -85,7 +95,7 @@ internal partial class BattleHud : Control
     private void Status(int slot)
     {
         var unit = Game.World.Units[slot];
-        bool left = slot == 0;
+        bool left = slot == Game.LocalSide;
         int x = left ? 32 : 834;
         int start = left ? x + 94 : x + 22;
         Color color = Main.Sides[slot];
@@ -94,7 +104,7 @@ internal partial class BattleHud : Control
         int avatar = left ? x + 10 : x + 332;
         Plate(avatar, 34, 72, 68, new("29374b"));
         Portrait(unit, avatar + 36, 68, 64);
-        Text(SpeciesName(unit), start, 59, 21, Colors.White);
+        FitText(SpeciesName(unit), start, 59, 21, 96, Colors.White);
         var element = Element(unit.Build.SingleType ?? unit.Build.Species.Types[0]);
         Text(element.Name, start + 99, 58, 15, element.Tint);
         Text(Condition(unit), start + 140, 58, 14, Gold);
@@ -151,8 +161,8 @@ internal partial class BattleHud : Control
     }
     private void Skills()
     {
-        var hero = Game.World.Units[0];
-        for (int j = 0; j < 4; j++)
+        var hero = Game.World.Units[Game.LocalSide];
+        for (int j = 0; j < hero.Skills.Moves.Count; j++)
         {
             int x = 344 + j * 150;
             int slot = hero.Conditions.Encore > 0 ? hero.Conditions.EncoreSlot : j;
@@ -163,7 +173,7 @@ internal partial class BattleHud : Control
             int cd = skill.Cooldown(slot);
             bool itemLocked = hero.ItemLocks(slot);
             string locked = itemLocked ? hero.Build.Item == "assaultvest" ? "突击背心" : "讲究锁定" :
-                Game.World.Teams[0].Bag.Remaining > 0 ? "道具引导" :
+                Game.World.Teams[Game.LocalSide].Bag.Remaining > 0 ? "道具引导" :
                 hero.Conditions.Taunt > 0 && move.Base.Category == "Status" ? "挑衅" :
                 hero.Conditions.Disable > 0 && hero.Conditions.DisabledSlot == slot ? "定身" :
                 hero.Build.Status == MajorStatus.Sleep && move.Id is not ("snore" or "sleeptalk") ? "休眠" :
@@ -173,7 +183,7 @@ internal partial class BattleHud : Control
             Box(x + 5, 613, 132, 4, hue);
             Plate(x + 10, 629, 36, 40, hue);
             Text("QERF"[j].ToString(), x + 28, 657, 22, Ink, true);
-            Text(MoveName(move), x + 55, 646, 19, itemLocked ? hue : Colors.White);
+            FitText(MoveName(move), x + 55, 646, 19, 84, itemLocked ? hue : Colors.White);
             if (locked.Length > 0) { Text(locked, x + 55, 671, 14, Main.Sides[1]); continue; }
             if (cd == 0) Text($"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
             if (cd > 0)
@@ -234,14 +244,14 @@ internal partial class BattleHud : Control
         Text("WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
         Text("Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
         BattleBag();
-        Text("N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
+        Text(Game.Online ? "M 静音    V 景深    Esc 离开" : "N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
         if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 508, 52, 16, Frost, true, true);
         if (Game.Frozen || Game.Finished)
         {
             Box(0, 0, 1280, 720, new("09152a88"));
             Plate(420, 285, 440, 150, Ink);
-            Text(Game.Finished ? Game.World.Winner switch { 0 => "对战胜利", 1 => "对战失利", _ => "平局" } : "暂停中", 640, 353, 38, Gold, true);
-            Text(Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
+            Text(Game.Finished ? Game.World.Winner is null ? "平局" : Game.World.Winner == Game.LocalSide ? "对战胜利" : "对战失利" : "暂停中", 640, 353, 38, Gold, true);
+            Text(Game.Online ? "Enter   返回大厅" : Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
         }
     }
 }

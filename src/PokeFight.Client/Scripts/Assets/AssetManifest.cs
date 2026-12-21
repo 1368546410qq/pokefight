@@ -21,6 +21,45 @@ public sealed class AssetManifest
     private readonly Dictionary<string, SpriteClip> _cache = new();
     private readonly LinkedList<string> _recent = new();
 
+    private readonly Dictionary<string, string> _paths = new();
+    private readonly Dictionary<string, Texture2D> _images = new();
+
+    private void Index(JsonElement root, params string[] groups)
+    {
+        foreach (string group in groups)
+            if (root.TryGetProperty(group, out var entries) && entries.ValueKind == JsonValueKind.Object)
+                foreach (var entry in entries.EnumerateObject())
+                    if (entry.Value.ValueKind == JsonValueKind.String) _paths[group + "/" + entry.Name] = entry.Value.GetString()!;
+    }
+
+    private string? Local(string relative)
+    {
+        if (Path.IsPathRooted(relative)) return null;
+        string path = Path.GetFullPath(relative, _root);
+        string check = Path.GetRelativePath(_root, path);
+        return Path.IsPathRooted(check) || check.StartsWith("..", StringComparison.Ordinal) || !File.Exists(path) ? null : path;
+    }
+
+    private string? Lookup(string key, string extension)
+    {
+        if (!_paths.TryGetValue(key, out string? path) || !path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) return null;
+        try { return Local(path); }
+        catch (Exception e) when (e is ArgumentException or IOException or NotSupportedException) { return null; }
+    }
+
+    public Texture2D? ImageFor(string group, string id)
+    {
+        string key = group + "/" + id;
+        if (_images.TryGetValue(key, out var cached)) return cached;
+        if (Lookup(key, ".png") is not string file) return null;
+        using var image = new Image();
+        if (image.Load(file) != Error.Ok) return null;
+        return _images[key] = ImageTexture.CreateFromImage(image);
+    }
+
+    public AudioStreamOggVorbis? AudioFor(string group, string id) =>
+        Lookup(group + "/" + id, ".ogg") is string file ? AudioStreamOggVorbis.LoadFromFile(file) : null;
+
     public AssetManifest(string root, DataRegistry data)
     {
         _root = Path.GetFullPath(root);
@@ -30,6 +69,8 @@ public sealed class AssetManifest
         try
         {
             using var json = JsonDocument.Parse(File.ReadAllText(manifest));
+            Index(json.RootElement, "icons", "items", "trainerItems");
+            if (json.RootElement.TryGetProperty("audio", out var audio)) Index(audio, "cries", "bgm");
             if (json.RootElement.TryGetProperty("sprites", out var sprites))
                 foreach (var entry in sprites.EnumerateObject()) _sprites[entry.Name] = entry.Value.Clone();
         }
@@ -101,10 +142,7 @@ public sealed class AssetManifest
         if (columns is < 1 or > 64 || rows is < 1 or > 64 || fps is <= 0 or > 60) return null;
         foreach (var item in spec.GetProperty("files").EnumerateArray())
         {
-            string path = Path.GetFullPath(item.GetString()!, _root);
-            var relative = Path.GetRelativePath(_root, path);
-            if (Path.IsPathRooted(relative) || relative.StartsWith("..", StringComparison.Ordinal) ||
-                !File.Exists(path) || frames.Count + rows * columns > 128) return null;
+            if (Local(item.GetString()!) is not string path || frames.Count + rows * columns > 128) return null;
             using var img = new Image();
             if (img.Load(path) != Error.Ok || img.GetWidth() % columns != 0 || img.GetHeight() % rows != 0) return null;
             int w = img.GetWidth() / columns, h = img.GetHeight() / rows;

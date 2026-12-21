@@ -55,6 +55,7 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--item-test")) _itemCheck = new ItemCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--team-test")) _teamCheck = new TeamCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--environment-test")) _environmentCheck = new EnvironmentCheck(this);
+        InitLobby();
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
 
@@ -79,6 +80,17 @@ public partial class Main : Node3D
 
     public override void _Input(InputEvent ev)
     {
+        if (_page != null) { MenuInput(ev); return; }
+        if (ev is InputEventKey { Pressed: true, Echo: false } shortcut)
+        {
+            if (shortcut.Keycode == Key.M) { ToggleSound(); return; }
+            if (Online && (shortcut.Keycode == Key.Escape || Finished && shortcut.Keycode == Key.Enter))
+            { LeaveOnline(); return; }
+            if (Online && shortcut.Keycode == Key.N) return;
+            if (Preview && ItemMenu < 0 && shortcut.Keycode == Key.L) { Lobby(); return; }
+        }
+        if (Preview && ItemMenu < 0 && ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click &&
+            BattleHud.OnlineButton.HasPoint(click.Position)) { Lobby(); return; }
         if (Preview) { PreviewInput(ev); return; }
         if (ev is InputEventKey { Pressed: true, Echo: false } key)
         {
@@ -99,6 +111,7 @@ public partial class Main : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_page != null || Online) { NetworkTick(); return; }
         if (_itemCheck != null) { _itemCheck.Step(delta); return; }
         if (_teamCheck != null) { _teamCheck.Step(delta); return; }
         AdvanceBattle(delta);
@@ -109,21 +122,31 @@ public partial class Main : Node3D
         if (Frozen || Finished) return;
         if (Preview) { World.Step(); if (!Preview) ResetItemInput(); return; }
         _check?.BeforeTick();
-        var player = World.Units[0];
-        var rival = World.Units[1];
+        var before = Point(World.Units[0]);
+        World.Step([ReadPlayer(), _ai.Decide(World)]);
+        RenderStep(delta, before);
+    }
+
+    private FrameInput ReadPlayer()
+    {
+        var player = World.Units[LocalSide];
+        var rival = World.Units[1 - LocalSide];
         var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival) : default;
         input = input with { SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
         _item = null; _target = 0;
         _switch = _pivot = null;
-        var before = Point(player);
-        World.Step([input, _ai.Decide(World)]);
+        return input;
+    }
+
+    private void RenderStep(double delta, Vector3 before)
+    {
         if (World.Phase != BattlePhase.Active) ResetItemInput();
         if (World.Phase != BattlePhase.Active && World.Events.Count != 0) _controls = new();
         if (World.Phase is BattlePhase.FaintSwitchPause or BattlePhase.SwitchReady && World.Events.Count == 0) return;
         foreach (var orb in _orbs) orb.Visible = false;
         foreach (var ev in World.Events)
         {
-            if (ev.Action == "switch") SyncFighters();
+            if (ev.Action == "switch") { SyncFighters(); if (Online) Cry(ev.Slot); }
             if (ev.Action == "hit") Fighters[ev.Target!.Value].Flash = 1;
             if (ev.Action == "spawn_hitbox")
             {
@@ -150,6 +173,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
+        if (_page != null) return;
         if (Preview) { _hud.QueueRedraw(); return; }
         SyncFighters();
         float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
