@@ -8,24 +8,19 @@ public sealed partial class BattleWorld
 {
     internal void ApplyEntry(PokemonEntity unit)
     {
-        var b = unit.Build;
         int hp = unit.Hp;
-        _teams[unit.Team].Hazards.Apply(unit, _formula, Terrain);
+        if (_teams.Length != 0) _teams[unit.Team].Hazards.Apply(unit, _formula, Terrain, Weather);
         if (unit.Hp < hp) _events.Add(new(unit.Team, "hazards", "hazard", new(unit.Position.X, unit.Position.Z), unit.Team, hp - unit.Hp));
         if (unit.Hp == 0) return;
-        var enemy = _units[1 - unit.Team];
-        var foe = enemy.Build;
-        if (b.Ability == "intimidate" && foe.Item != "clearamulet" && foe.Ability is not
-           ("clearbody" or "innerfocus" or "scrappy" or "oblivious" or "owntempo" or "hypercutter" or "whitesmoke"))
-            enemy.Build = foe with { Stages = foe.Stages with { Atk = Math.Max(-6, foe.Stages.Atk - 1) } };
-        Weather = b.Ability switch
+        ApplyField(unit, unit.Build.Ability);
+        if (unit.Build.Ability != "intimidate") return;
+        foreach (var enemy in _units)
         {
-            "drizzle" => Weather.Rain,
-            "drought" => Weather.Sun,
-            "sandstream" => Weather.Sandstorm,
-            "snowwarning" => Weather.Snow,
-            _ => Weather
-        };
+            var foe = enemy.Build;
+            if (enemy.Team == unit.Team || foe.Item == "clearamulet" || foe.Ability is
+                "clearbody" or "innerfocus" or "scrappy" or "oblivious" or "owntempo" or "hypercutter" or "whitesmoke") continue;
+            enemy.Build = foe with { Stages = foe.Stages with { Atk = Math.Max(-6, foe.Stages.Atk - 1) } };
+        }
     }
     private void StatusMove(int side, PokemonEntity target, string id)
     {
@@ -40,6 +35,7 @@ public sealed partial class BattleWorld
         else if (id == "defog")
         {
             foreach (var team in _teams) team.Hazards.Clear();
+            Side(target.Team).ClearScreens();
             Terrain = Terrain.None;
             target.Build = b with { Stages = b.Stages with { Evasion = Math.Max(-6, b.Stages.Evasion - 1) } };
         }

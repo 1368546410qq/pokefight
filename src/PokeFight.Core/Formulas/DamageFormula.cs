@@ -2,7 +2,7 @@ using PokeFight.Core.Data;
 
 namespace PokeFight.Core.Formulas;
 
-public enum Weather { Clear, Sun, Rain, Sandstorm, Snow, HarshSun, HeavyRain }
+public enum Weather { Clear, Sun, Rain, Sandstorm, Snow, HarshSun, HeavyRain, StrongWinds }
 public enum Terrain { None, Electric, Grassy, Misty, Psychic }
 
 // Standalone calculations default to the maximum non-critical roll. The world samples unset values.
@@ -22,7 +22,7 @@ public sealed class DamageFormula(DataRegistry data)
 
     public static double Stab(Combatant source, string type)
     {
-        bool original = source.Species.Types.Contains(type);
+        bool original = source.ChangedType == null && source.Species.Types.Contains(type);
         bool current = source.HasType(type);
         if (!original && !current) return 1;
         bool sameTera = original && source.TeraType == type;
@@ -48,9 +48,12 @@ public sealed class DamageFormula(DataRegistry data)
             c.Weather == Weather.HarshSun && m.Type == "Water" ||
             c.Weather == Weather.HeavyRain && m.Type == "Fire") return 0;
         var types = target.Species.Types;
-        var effectiveness = target.TeraType is string tera ? Effectiveness(m.Type, tera)
+        var effectiveness = target.SingleType is string tera ? Effectiveness(m.Type, tera)
             : Effectiveness(m.Type, types[0], types.Length == 2 ? types[1] : null);
         if (effectiveness == 0) return 0;
+        if (c.Weather == Weather.StrongWinds && target.HasType("Flying") && Effectiveness(m.Type, "Flying") > 1)
+            effectiveness /= 2;
+        if (target.Ability == "thickfat" && m.Type is "Fire" or "Ice") power = Math.Max(1, Modify(power, 2048));
 
         if (sourceGrounded && (c.Terrain, m.Type) is (Terrain.Electric, "Electric") or
             (Terrain.Grassy, "Grass") or (Terrain.Psychic, "Psychic")) power = Modify(power, 5325);
@@ -64,9 +67,10 @@ public sealed class DamageFormula(DataRegistry data)
         bool critical = c.Critical == true;
         int atk = StatStages.Apply(physical ? source.Stats.Atk : source.Stats.Spa, critical ? Math.Max(0, offense) : offense);
         int def = StatStages.Apply(physical ? target.Stats.Def : target.Stats.Spd, critical ? Math.Min(0, defense) : defense);
-        bool guts = physical && source.Ability == "guts" && (source.Burned || source.Paralyzed);
+        bool guts = physical && source.Ability == "guts" && source.Status != MajorStatus.None;
         bool choice = source.Item == (physical ? "choiceband" : "choicespecs");
         if (guts || choice) atk = Modify(atk, guts && choice ? 9216 : 6144);
+        if (physical && source.Ability is "hugepower" or "purepower") atk *= 2;
         if (physical && c.Weather == Weather.Snow && target.HasType("Ice") ||
             !physical && c.Weather == Weather.Sandstorm && target.HasType("Rock")) def = Modify(def, 6144);
 

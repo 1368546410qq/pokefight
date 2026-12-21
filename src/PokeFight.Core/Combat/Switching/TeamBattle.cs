@@ -14,8 +14,9 @@ public sealed partial class BattleWorld
     public const int PreviewTicks = 45 * TickRate;
     public const int FaintTicks = 210, ReadyTicks = 30;
 
-    public void BeginPreview(TeamMember[] left, TeamMember[] right, int count)
+    public void BeginPreview(TeamMember[] left, TeamMember[] right, int count, int remainingTicks = PreviewTicks)
     {
+        if (remainingTicks is <= 0 or > PreviewTicks) throw new ArgumentOutOfRangeException(nameof(remainingTicks));
         if (_units.Count != 0 || _teams.Length != 0) throw new InvalidOperationException("Use a new world for team preview.");
         if (count is not (3 or 6) || left.Length != 6 || right.Length != 6) throw new ArgumentException("Singles requires six candidates per side and three or six picks.");
         SwitchManager Make(TeamMember[] roster, int side) => new(roster.Select(m => new PokemonEntity(m.Build, _arena,
@@ -24,7 +25,7 @@ public sealed partial class BattleWorld
         _teams = [Make(left, 0), Make(right, 1)];
         TeamSize = count;
         Phase = BattlePhase.TeamPreview;
-        PauseTicks = PreviewTicks;
+        PauseTicks = remainingTicks;
     }
 
     public bool ConfirmTeam(int side, int[] picks, bool confirm = true)
@@ -94,6 +95,14 @@ public sealed partial class BattleWorld
         }
     }
 
+    private bool ShadowTrapped(int side)
+    {
+        var rival = _units[1 - side];
+        var b = _units[side].Build;
+        return rival.Hp > 0 && rival.Build.Ability == "shadowtag" && b.Ability != "shadowtag" &&
+            b.Item != "shedshell" && !b.HasType("Ghost");
+    }
+
     public bool Trapped(int side)
     {
         var unit = _units[side];
@@ -101,7 +110,7 @@ public sealed partial class BattleWorld
         var rival = _units[1 - side];
         return unit.BoundTicks > 0 || rival.Hp > 0 && rival.Build.Ability switch
         {
-            "shadowtag" => unit.Build.Ability != "shadowtag",
+            "shadowtag" => ShadowTrapped(side),
             "arenatrap" => !unit.IsAirborne,
             "magnetpull" => unit.Build.HasType("Steel"),
             _ => false

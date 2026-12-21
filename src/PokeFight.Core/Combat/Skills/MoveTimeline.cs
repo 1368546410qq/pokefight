@@ -29,9 +29,9 @@ public sealed class MoveTimeline
         Slot = slot;
         Move = unit.Skills.Moves[slot];
         // Cap the speed bonus at 10% and preserve explicit priority windups.
-        int speed = StatStages.Apply(unit.Build.Stats.Spe, unit.Build.Stages.Spe);
+        int speed = unit.EffectiveSpeed;
         double bonus = Move.Priority == 0 ? Math.Clamp((speed - 100) / 1000d, 0, .1) : 0;
-        ChargeTicks = Math.Max(1, Ticks(Move.ChargeTimeSec * (1 - bonus)));
+        ChargeTicks = unit.SolarCharge && Move.Id is "solarbeam" or "solarblade" ? 1 : Math.Max(1, Ticks(Move.ChargeTimeSec * (1 - bonus)));
         Aim = input.Aim ?? new(unit.Position.X + unit.Facing.X * 20, unit.Position.Z + unit.Facing.Z * 20);
         _hold = input.Hold;
     }

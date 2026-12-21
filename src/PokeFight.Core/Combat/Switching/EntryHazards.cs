@@ -20,7 +20,7 @@ public sealed class EntryHazards
         }
     }
     public void Clear() { Rocks = Web = false; Spikes = ToxicSpikes = 0; }
-    internal void Apply(PokemonEntity unit, DamageFormula formula, Terrain terrain)
+    internal void Apply(PokemonEntity unit, DamageFormula formula, Terrain terrain, Weather weather)
     {
         var b = unit.Build;
         if (b.Item == "heavydutyboots") return;
@@ -34,11 +34,10 @@ public sealed class EntryHazards
         if (Spikes > 0 && b.Ability != "magicguard") unit.TakeDamage(Math.Max(1, unit.MaxHp / (Spikes switch { 1 => 8, 2 => 6, _ => 4 })));
         if (unit.Hp == 0) return;
         if (b.HasType("Poison")) ToxicSpikes = 0;
-        else if (ToxicSpikes > 0 && !b.HasType("Steel") && !b.Burned && !b.Paralyzed && unit.Poison == PoisonKind.None &&
-                b.Ability != "immunity" && terrain != Terrain.Misty)
-            unit.Poison = ToxicSpikes == 2 ? PoisonKind.Toxic : PoisonKind.Regular;
+        else if (ToxicSpikes > 0)
+            BattleWorld.Inflict(unit, ToxicSpikes == 2 ? MajorStatus.Toxic : MajorStatus.Poison, terrain, weather);
         if (Web && b.Ability is not ("clearbody" or "whitesmoke") && b.Item != "clearamulet")
-            unit.Build = b with { Stages = b.Stages with { Spe = Math.Max(-6, b.Stages.Spe - 1) } };
+            unit.Build = unit.Build with { Stages = b.Stages with { Spe = Math.Max(-6, b.Stages.Spe - 1) } };
     }
 }
 
@@ -47,17 +46,13 @@ internal sealed class SwitchHook : IBattleEventHook
     public int Priority => 50;
     public void OnSwitchIn(BattleWorld world, PokemonEntity unit)
     {
-        if (world.Teams.Count != 0) world.ApplyEntry(unit);
+        world.ApplyEntry(unit);
     }
     public void OnAfterHit(BattleWorld world, HitEvent hit)
     {
         var source = world.Units[hit.Request.Source];
-        var target = world.Units[hit.Request.Target];
         switch (hit.Move.Id)
         {
-            case "bind" or "wrap" or "firespin" or "whirlpool" or "sandtomb" or "infestation" or "magmastorm":
-                target.BoundTicks = 480;
-                break;
             case "rapidspin":
                 if (world.Teams.Count != 0) world.Teams[source.Team].Hazards.Clear();
                 source.BoundTicks = 0;

@@ -4,7 +4,7 @@ uniform vec4 tint : source_color;
 uniform float radius = 1.;
 uniform float length_m = 1.;
 uniform float extent = 1.;
-uniform int mode = 0; // circle, strip, cone, aura, wave, contact shadow
+uniform int mode = 0; // circle, strip, cone, aura, wave, contact shadow, tailwind
 uniform float progress = 1.;
 void fragment(){
     vec2 p = (UV - .5)*extent;
@@ -21,6 +21,11 @@ void fragment(){
     if(mode==4) alpha = border + pow(r/radius,8.)*.6;
     if(mode==5) alpha = .45*(1.-smoothstep(.25,1.,r/radius));
     if(mode==0) alpha += step(r,progress*radius)*.12;
+    if(mode==6){
+        float streak=fract(atan(p.y,p.x)*.47746-progress*.85);
+        float band=1.-smoothstep(.018,.072,abs(edge-.55*streak));
+        alpha=band*streak*.95;
+    }
     ALBEDO = tint.rgb*(1.+border*.6);
     ALPHA = clamp(alpha,0.,1.)*tint.a;
 }

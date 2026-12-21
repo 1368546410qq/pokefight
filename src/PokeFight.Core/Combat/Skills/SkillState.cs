@@ -66,7 +66,6 @@ public sealed class SkillState
         TickCooldowns();
         if (ShieldTicks > 0) ShieldTicks--;
         if (FollowMeTicks > 0) FollowMeTicks--;
-        if (StunTicks > 0) StunTicks--;
         if (PivotTicks > 0) PivotTicks--;
         if (CounterTicks > 0 && --CounterTicks == 0) EndCounter();
         if (unit.Hp == 0 || unit.IsDodging || StunTicks > 0 || input.Skill is not int slot ||

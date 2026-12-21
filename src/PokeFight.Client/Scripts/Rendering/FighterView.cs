@@ -1,5 +1,6 @@
 using PokeFight.Core.Combat.Switching;
 using Godot;
+using PokeFight.Core.Formulas;
 using System;
 using System.Collections.Generic;
 using PokeFight.Core.Combat;
@@ -12,7 +13,8 @@ internal sealed class FighterView
     private readonly MeshInstance3D _body;
     private readonly ShaderMaterial _material;
     private readonly OmniLight3D _light;
-    private readonly Decal _marker, _wheel, _shadow;
+    private readonly Decal _marker, _wheel, _shadow, _guard, _wind;
+    private bool _broken;
     private readonly SpriteClip[] _clips = new SpriteClip[4];
     private readonly Color _color;
     private Texture2D? _last;
@@ -22,18 +24,19 @@ internal sealed class FighterView
     {
         _body.Visible = false;
         _light.LightEnergy = 0;
-        _marker.Hide(); _wheel.Hide(); _shadow.Hide();
+        _marker.Hide(); _wheel.Hide(); _shadow.Hide(); _guard.Hide(); _wind.Hide();
     }
     public bool External => _clips[0].External;
     private PokemonEntity? _unit;
     public void Bind(AssetManifest assets, PokemonEntity unit)
     {
-        if (_unit == unit) return;
+        if (_unit == unit && _broken == unit.DisguiseBroken) return;
+        _broken = unit.DisguiseBroken;
         _unit = unit;
         Flash = Power = 0;
         var species = unit.Build.Species;
         foreach (var state in Enum.GetValues<AnimState>())
-            _clips[(int)state] = assets.GetSpriteFrames(species.BaseSpecies, species.Id, false, false, state);
+            _clips[(int)state] = assets.GetSpriteFrames(species.BaseSpecies, unit.SpriteId(), false, false, state);
     }
     public float Flash;
     public float Power;
@@ -55,10 +58,12 @@ internal sealed class FighterView
         root.AddChild(_light);
         _shadow = new(root);
         _marker = new(root);
+        _guard = new(root);
+        _wind = new(root);
         _wheel = new(root);
     }
 
-    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team)
+    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side)
     {
         _body.Visible = true;
         var p = Main.Point(unit);
@@ -86,7 +91,21 @@ internal sealed class FighterView
         _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
         _material.SetShaderParameter("facing", (rival.Position.X >= unit.Position.X ? 1f : -1f) * (clip.External ? -1 : 1));
         _material.SetShaderParameter("flash_white", Flash);
-        _material.SetShaderParameter("status_tint", (unit.Build.Paralyzed ? new Color("ffcf57") : Colors.White).Lerp(new Color("ff3737"), red));
+        Color status = unit.Build.Status switch
+        {
+            MajorStatus.Burn => new("ff8667"),
+            MajorStatus.Paralysis => new("ffcf57"),
+            MajorStatus.Freeze => new("83efff"),
+            MajorStatus.Poison or MajorStatus.Toxic => new("df8bff"),
+            MajorStatus.Sleep => new("9fafff"),
+            _ => Colors.White
+        };
+        _material.SetShaderParameter("status_tint", status.Lerp(new Color("ff3737"), red));
+        if (side.AuroraVeil + side.LightScreen + side.Reflect > 0)
+            _guard.Show(p, 1.42f + .05f * Mathf.Sin(time * 3), side.AuroraVeil > 0 ? new("7cffe0") : side.Reflect > 0 ? new("ffab8a") : new("a2caff"), 3);
+        else _guard.Hide();
+        if (side.Tailwind > 0) _wind.Show(p, 1.7f, new("9bffec"), 6, progress: time);
+        else _wind.Hide();
         var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable ? Colors.White : _color;
         _light.Position = p + new Vector3(0, 1.25f, .45f);
         _light.LightColor = tint.Lerp(Colors.Red, red);

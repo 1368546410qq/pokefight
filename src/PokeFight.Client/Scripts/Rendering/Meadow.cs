@@ -9,6 +9,7 @@ namespace PokeFight.Client;
 // The creek and bridge are fordable. Solid scenery stays outside the Core arena.
 internal sealed class Meadow
 {
+    public ArenaEnvironmentController Climate { get; }
     private readonly Node3D _root;
     private readonly DirectionalLight3D _sun;
     private readonly Camera3D _camera;
@@ -43,8 +44,9 @@ internal sealed class Meadow
         Focus = true;
         _sun = root.GetNode<DirectionalLight3D>("Sun");
         root.AddChild(new WorldEnvironment { Environment = _sky });
-        Plane("meadow", new(90, 90), 0, 0);
-        Plane("creek", new(90, 7), .022f, -5.35f);
+        var ground = Plane("meadow", new(90, 90), 0, 0);
+        var water = Plane("creek", new(90, 7), .022f, -5.35f);
+        Climate = new(root, _sun, _sky, ground, water);
         Populate();
         var mesh = new MultiMesh
         {
@@ -69,13 +71,18 @@ internal sealed class Meadow
         _blocks.Clear();
     }
 
-    private void Plane(string shader, Vector2 size, float y, float z) => _root.AddChild(new MeshInstance3D
+    private ShaderMaterial Plane(string shader, Vector2 size, float y, float z)
     {
-        Position = new(0, y, z),
-        Mesh = new PlaneMesh { Size = size },
-        MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>($"res://Shaders/{shader}.gdshader") },
-        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-    });
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://Shaders/{shader}.gdshader") };
+        _root.AddChild(new MeshInstance3D
+        {
+            Position = new(0, y, z),
+            Mesh = new PlaneMesh { Size = size },
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        });
+        return material;
+    }
 
     private void Block(float x, float y, float z, float w, float h, float d, string color, float angle = 0) =>
         _blocks.Add((new(new Basis(Vector3.Up, angle) * Basis.FromScale(new(w, h, d)), new(x, y, z)), new(color)));
@@ -159,6 +166,7 @@ internal sealed class Meadow
         _sky.AmbientLightColor = new Color("dfedff").Lerp(new("6474ad"), _night);
         _sky.AmbientLightEnergy = Mathf.Lerp(.62f, .46f, _night);
         _sky.BackgroundColor = new Color("9ce8ff").Lerp(new("282d73"), _night);
+        Climate.Update(dt);
         foreach (var lamp in _lanterns) lamp.LightEnergy = .15f + _night * 4;
         var span = (a - b).Abs();
         var focus = (a + b) * .5f + Vector3.Up * .5f;

@@ -12,7 +12,18 @@ public sealed partial class BattleWorld
         var target = _units[request.Target];
         var move = _data.Moves[request.MoveId];
         if (source.Hp == 0 || !target.Reachable(move) || target.IsInvulnerable) return;
-        var hit = new HitEvent(request, move, request.Context ?? new(Weather: Weather, Terrain: Terrain));
+        var settings = request.Context ?? new DamageContext();
+        var hit = new HitEvent(request, move, settings with
+        {
+            Weather = settings.Weather == Weather.Clear ? Weather : settings.Weather,
+            Terrain = settings.Terrain == Terrain.None ? Terrain : settings.Terrain
+        });
+        if (hit.Context.Terrain == Terrain.Psychic && move.Priority > 0 && !target.IsAirborne)
+        {
+            if (source.Team != target.Team) return;
+            // Standalone damage calculations assume opposing sides. Friendly hits have no priority shield.
+            hit.Context = hit.Context with { Terrain = Terrain.None };
+        }
         foreach (var hook in _hooks)
         {
             hook.OnBeforeHit(this, hit);
@@ -20,6 +31,10 @@ public sealed partial class BattleWorld
         }
         if (move.Base.Category == "Status")
         {
+            if (target.SubstituteHp > 0 && !move.Base.Flags.Contains("sound") && move.Id != "defog" ||
+                move.Id == "thunderwave" && target.Build.HasType("Ground") ||
+                move.Base.Flags.Contains("powder") && (target.Build.HasType("Grass") || target.Build.Ability == "overcoat")) return;
+            ApplyCondition(target, move.Base.Effects, hit.Context);
             StatusMove(request.Source, target, move.Id);
             return;
         }
@@ -30,9 +45,16 @@ public sealed partial class BattleWorld
             if (bonus.GetProperty("state").GetString() == state) multiplier = bonus.GetProperty("damageMultiplier").GetDouble();
         if (target.Skills.Cast is { Released: false } charging &&
             charging.Move.Realtime.ChargeRule.Interruptible == "super_armor") multiplier *= .75;
+        bool critical = context.Critical ?? NextRandom(24) == 0;
+        var barriers = Side(target.Team);
+        if (move.Id is "brickbreak" or "psychicfangs" or "ragingbull") barriers.ClearScreens();
+        if (!critical && source.Team != target.Team && source.Build.Ability != "infiltrator" &&
+            (barriers.AuroraVeil > 0 || (move.Base.Category == "Physical" ? barriers.Reflect : barriers.LightScreen) > 0)) multiplier *= .5;
+        if (source.Hp * 3 <= source.MaxHp && (source.Build.Ability, move.Base.Type) is
+            ("blaze", "Fire") or ("torrent", "Water") or ("overgrow", "Grass") or ("swarm", "Bug")) multiplier *= 1.5;
         hit.Damage = _formula.Calculate(source.Build, target.Build, move, context with
         {
-            Critical = context.Critical ?? NextRandom(24) == 0,
+            Critical = critical,
             Roll = context.Roll ?? 85 + NextRandom(16),
             SourceAirborne = source.IsAirborne,
             TargetAirborne = target.IsAirborne,
@@ -53,10 +75,9 @@ public sealed partial class BattleWorld
         }
         if (target.Skills.Cast is { Released: false } cast && cast.Move.Realtime.ChargeRule.Interruptible == "cancel_on_hit")
             Interrupt(request.Target);
-        if (move.Id is "thunderbolt" or "thunder" && target.Hp > 0 && !target.Build.HasType("Electric") &&
-            target.Poison == Switching.PoisonKind.None && !target.Build.Paralyzed && !target.Build.Burned && !(context.Terrain == Terrain.Misty && !target.IsAirborne) &&
-            NextRandom(100) < move.Base.Effects.GetProperty("secondaries")[0].GetProperty("chance").GetInt32())
-            target.Build = target.Build with { Paralyzed = true };
+        if (target.Build.Status == MajorStatus.Freeze && (move.Base.Type == "Fire" || move.Base.Flags.Contains("defrost")) ||
+            target.Build.Status == MajorStatus.Sleep && hit.Damage * 4 >= target.MaxHp) Cure(target);
+        Secondary(target, move, context);
         _events.Add(new(request.Source, move.Id, "hit", new(target.Position.X, target.Position.Z), request.Target, hit.Damage));
         foreach (var hook in _hooks) hook.OnAfterHit(this, hit);
     }

@@ -30,12 +30,26 @@ public sealed partial class BattleWorld
             if (released || !cast.Released || unit.Skills.HighAir && cast.DiveTicks == 0)
             {
                 var shape = move.Targeting;
-                if (move.Id == "thunder" && Weather is Weather.Rain or Weather.HeavyRain)
+                if (move.Id is "thunder" or "hurricane" && Weather is Weather.Rain or Weather.HeavyRain ||
+                    move.Id == "blizzard" && Weather == Weather.Snow)
                     shape = shape with { Mode = "auto_lock_range", AutoLock = true, ScatterRadius = 0 };
+                if (move.Id == "hurricane" && Weather is Weather.Sun or Weather.HarshSun)
+                    shape = shape with { Radius = shape.Radius * .5 };
                 cast.Wheel = Wheel(shape, unit.Position, cast.Aim);
                 if (shape.Mode is "line_skillshot" or "cone_sector" or "auto_lock_range") unit.Face(cast.Wheel);
             }
-            if (released && move.Realtime.Archetype != "counter_stance") unit.Skills.StartCooldown(cast, HasPressure(unit, cast) ? 1.4 : 1);
+            if (released)
+            {
+                unit.Conditions.LastSlot = cast.Slot;
+                if (unit.Build.Ability is "protean" or "libero" && unit.Build.SingleType == null)
+                    unit.Build = unit.Build with { ChangedType = move.Base.Type };
+            }
+            if (released && move.Realtime.Archetype != "counter_stance")
+            {
+                double factor = HasPressure(unit, cast) ? 1.4 : 1;
+                if (Side(unit.Team).Tailwind > 0 && move.Priority == 0) factor *= .9;
+                unit.Skills.StartCooldown(cast, factor);
+            }
             if (cast.DiveTicks > 0) Descend(unit, cast);
             while (unit.Skills.Cast == cast && cast.TryNext(out var step)) Execute(slot, unit, cast, step);
         }
@@ -53,9 +67,11 @@ public sealed partial class BattleWorld
     private bool HasPressure(PokemonEntity source, MoveTimeline cast)
     {
         if (cast.Wheel.Shape.Mode == "self_instant") return false;
+        bool Pressures(PokemonEntity t) => t.Team != source.Team && t.Build.Ability == "pressure" &&
+            CastWheel.Distance(t.Position, source.Position) <= 14000;
         if (cast.Move.Realtime.Doubles.TargetScope == "single_enemy")
-            return SelectTarget(source, cast)?.Build.Ability == "pressure";
-        return Candidates(source, cast).Any(t => t.Team != source.Team && t.Build.Ability == "pressure");
+            return SelectTarget(source, cast) is { } target && Pressures(target);
+        return Candidates(source, cast).Any(Pressures);
     }
 
     private void Execute(int slot, PokemonEntity unit, MoveTimeline cast, JsonElement step)
@@ -121,8 +137,11 @@ public sealed partial class BattleWorld
                 }
                 else if (SelectTarget(unit, cast) is { } selected) Strike(slot, selected, cast.Move);
                 break;
-            case "apply_field" when _teams.Length > 0:
-                _teams[1 - slot].Hazards.Add(cast.Move.Id);
+            case "apply_field":
+                ApplyField(unit, cast.Move.Id);
+                break;
+            case "apply_status" when cast.Move.Id is "rest" or "sleeptalk":
+                SleepMove(unit, cast);
                 break;
             case "apply_status" when cast.Move.Id == "substitute":
                 int cost = unit.MaxHp / 4;
@@ -135,11 +154,15 @@ public sealed partial class BattleWorld
             case "apply_status" when cast.Move.Id == "batonpass":
                 Pivot(slot, cast.Move.Id);
                 break;
-            case "apply_status" when cast.Move.Id is "partingshot" or "defog":
-                if (SelectTarget(unit, cast) is { } foe) Strike(slot, foe, cast.Move);
-                break;
             case "apply_status" when cast.Move.Id == "followme":
                 state.FollowMeTicks = 90;
+                break;
+            case "apply_status":
+                if (cast.Move.Realtime.Doubles.TargetScope == "all_enemies")
+                {
+                    foreach (var other in Candidates(unit, cast).ToArray()) Strike(slot, other, cast.Move);
+                }
+                else if (wheel.Shape.Mode != "self_instant" && SelectTarget(unit, cast) is { } foe) Strike(slot, foe, cast.Move);
                 break;
             case "end_recovery":
                 state.Cast = null;

@@ -18,7 +18,7 @@ public sealed class PokemonEntity
     public const int InvulnerableTicks = 15;
     private const int SprintCost = 25;
     private const int Gravity = 10;
-    private readonly int _hover;
+    private int Hover => Build.HasType("Flying") ? 600 : Build.Floats ? 400 : 0;
     private readonly int _jumpTicksToPeak;
     private FrameInput _previous;
     private int _verticalVelocity;
@@ -35,18 +35,17 @@ public sealed class PokemonEntity
     internal void Face(CastWheel wheel) => _facing = ((int)(wheel.X * 1000), (int)(wheel.Z * 1000));
     public int BoundTicks { get; internal set; }
     public int SubstituteHp { get; internal set; }
-    public PoisonKind Poison { get; internal set; }
-    private int _poisonTicks, _toxicStage;
-    internal int TickPoison()
+    public PoisonKind Poison => Build.Status switch
     {
-        if (Poison == PoisonKind.None || Hp == 0 || ++_poisonTicks < 120) return 0;
-        _poisonTicks = 0;
-        _toxicStage = Math.Min(15, _toxicStage + 1);
-        if (Build.Ability == "magicguard") return 0;
-        int before = Hp;
-        TakeDamage(Math.Max(1, MaxHp * (Poison == PoisonKind.Regular ? 2 : _toxicStage) / 16));
-        return before - Hp;
-    }
+        MajorStatus.Poison => PoisonKind.Regular,
+        MajorStatus.Toxic => PoisonKind.Toxic,
+        _ => PoisonKind.None
+    };
+    public ConditionState Conditions { get; } = new();
+    public bool DisguiseBroken { get; internal set; }
+    public int EffectiveSpeed { get; internal set; }
+    internal bool SolarCharge { get; set; }
+    internal void Heal(int amount) { if (Hp > 0) Hp = Math.Min(MaxHp, Hp + amount); }
     public int MaxHp { get; }
     public int Hp { get; private set; }
     public Position Position { get; private set; }
@@ -65,9 +64,10 @@ public sealed class PokemonEntity
         Team = team;
         Skills = new(moves);
         MaxHp = Hp = build.Stats.Hp == 1 ? 1 : Math.Max(1, build.Stats.Hp * durabilityPercent / 100);
-        _hover = build.HasType("Flying") ? 600 : build.Floats ? 400 : 0;
+        EffectiveSpeed = build.Stats.Spe;
+        Conditions.ResetMajor(build.Status);
         _jumpTicksToPeak = build.Floats ? 22 : build.Species.WeightKg >= 300 ? 14 : 18;
-        Position = arena.Spawn(x, z, _hover);
+        Position = arena.Spawn(x, z, Hover);
     }
 
     public bool CanBeHit(Verticality verticality) => !IsInvulnerable && Reachable(verticality);
@@ -83,14 +83,15 @@ public sealed class PokemonEntity
     internal void LeaveField()
     {
         Skills.ResetOnExit();
-        Build = Build with { Stages = default };
+        Build = Build with { Stages = default, ChangedType = null };
         if (Build.Ability == "regenerator" && Hp > 0) Hp = Math.Min(MaxHp, Hp + MaxHp / 3);
         if (Build.Ability == "naturalcure")
         {
-            Build = Build with { Paralyzed = false, Burned = false };
-            Poison = PoisonKind.None;
+            Build = Build with { Status = MajorStatus.None };
+            Conditions.ResetMajor(MajorStatus.None);
         }
-        BoundTicks = SubstituteHp = _poisonTicks = _toxicStage = 0;
+        Conditions.Leave();
+        BoundTicks = SubstituteHp = 0;
         InvulnerabilityRemaining = _dashTicks = 0;
         IsSprinting = false;
         _previous = default;
@@ -100,7 +101,7 @@ public sealed class PokemonEntity
 
     internal void Place(Arena arena, AimPoint point, int height = 0)
     {
-        Position = arena.Spawn(arena.Clamp(point.X), arena.Clamp(point.Z), Math.Max(_hover, height));
+        Position = arena.Spawn(arena.Clamp(point.X), arena.Clamp(point.Z), Math.Max(Hover, height));
         _verticalVelocity = 0;
         IsJumping = false;
         Skills.HighAir = height > 0;
@@ -113,7 +114,6 @@ public sealed class PokemonEntity
     internal void Advance(FrameInput input, Arena arena)
     {
         if (Hp == 0) return;
-        if (BoundTicks > 0) BoundTicks--;
         if (CooldownRemaining > 0) CooldownRemaining--;
         if (InvulnerabilityRemaining > 0) InvulnerabilityRemaining--;
         if (_dashTicks > 0) _dashTicks--;
@@ -145,7 +145,7 @@ public sealed class PokemonEntity
         if (IsSprinting) Stamina -= SprintCost;
         else if (!IsDodging) Stamina = Math.Min(MaxStamina, Stamina + 15);
 
-        int speed = StatStages.Apply(Build.Stats.Spe, Build.Stages.Spe);
+        int speed = EffectiveSpeed;
         int distance = 60 + Math.Min(140, speed * 2 / 5);
         if (IsSprinting) distance = distance * 3 / 2;
         if (Build.Paralyzed) distance /= 2;
@@ -170,7 +170,7 @@ public sealed class PokemonEntity
         int z = arena.Sweep(Position.Z, x, dz, feet, false);
         int floor = arena.Floor(x, z);
         // Hover above the ground, but never gain altitude merely by crossing a low obstacle.
-        int rest = Math.Max(_hover, floor);
+        int rest = Math.Max(Hover, floor);
         if (y <= rest)
         {
             y = rest;

@@ -27,6 +27,7 @@ public partial class Main : Node3D
     private readonly OmniLight3D[] _orbs = new OmniLight3D[2];
     private ArenaCheck? _check;
     private TeamCheck? _teamCheck;
+    private EnvironmentCheck? _environmentCheck;
 
     public override void _Ready()
     {
@@ -51,6 +52,7 @@ public partial class Main : Node3D
         GD.Print($"Preview · external sprites {external}/12");
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--arena-test")) _check = new ArenaCheck(this, _data);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--team-test")) _teamCheck = new TeamCheck(this);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--environment-test")) _environmentCheck = new EnvironmentCheck(this);
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
 
@@ -146,8 +148,9 @@ public partial class Main : Node3D
         SyncFighters();
         float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
         Field.Update(Point(World.Units[0]), Point(World.Units[1]), dt);
-        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i]);
+        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i));
         _hud.QueueRedraw();
         _check?.Rendered();
+        _environmentCheck?.Rendered();
     }
 }

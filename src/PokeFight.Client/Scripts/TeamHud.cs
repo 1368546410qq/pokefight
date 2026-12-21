@@ -3,12 +3,14 @@ using Godot;
 using PokeFight.Core.Combat;
 using PokeFight.Core.Combat.Switching;
 using PokeFight.Core.Data;
+using PokeFight.Core.Formulas;
 
 namespace PokeFight.Client;
 
 internal partial class BattleHud
 {
     internal static readonly Rect2 Three = new(478, 47, 150, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
+    internal static readonly Rect2 Loadout = new(480, 333, 320, 42);
     private static Rect2 Card(int i, int side = 0) => new(76 + i * 190, side == 0 ? 383 : 160, 178, side == 0 ? 192 : 155);
     private static Rect2 Reserve(int i) => new(30, 209 + (i - 1) * 72, 184, 65);
     internal static int CardAt(Vector2 point)
@@ -54,6 +56,28 @@ internal partial class BattleHud
         "rapidspin" => "高速旋转",
         "fly" => "飞翔",
         "defog" => "清除浓雾",
+        "trickroom" => "戏法空间",
+        "psychicterrain" => "精神场地",
+        "willowisp" => "鬼火",
+        "sandstorm" => "沙暴",
+        "reflect" => "反射壁",
+        "tailwind" => "顺风",
+        "snowscape" => "下雪",
+        "auroraveil" => "极光幕",
+        "blizzard" => "暴风雪",
+        "grassyterrain" => "青草场地",
+        "raindance" => "求雨",
+        "thunder" => "打雷",
+        "electricterrain" => "电气场地",
+        "thunderwave" => "电磁波",
+        "mistyterrain" => "薄雾场地",
+        "lightscreen" => "光墙",
+        "toxic" => "剧毒",
+        "watergun" => "水枪",
+        "sunnyday" => "大晴天",
+        "solarbeam" => "日光束",
+        "hurricane" => "暴风",
+        "flamethrower" => "喷射火焰",
         _ => move.Base.Name
     };
     private static (string Name, Color Tint) Element(string id) => id switch
@@ -71,10 +95,14 @@ internal partial class BattleHud
         "Ground" => ("地面", new("ffb979")),
         "Grass" => ("草", new("88e88b")),
         "Fighting" => ("格斗", new("ff9289")),
+        "Psychic" => ("超能", new("fa88d6")),
+        "Ice" => ("冰", new("8effff")),
+        "Fairy" => ("妖精", new("ffbadc")),
         "Rock" => ("岩石", new("ecc97a")),
         _ => ("一般", Frost)
     };
     private static string Condition(PokemonEntity u) => u.Hp == 0 ? "倒下" : u.Build.Paralyzed ? "麻痹" : u.Build.Burned ? "灼伤" :
+        u.Build.Status == MajorStatus.Sleep ? "睡眠" : u.Build.Status == MajorStatus.Freeze ? "冰冻" :
         u.Poison == PoisonKind.Toxic ? "剧毒" : u.Poison == PoisonKind.Regular ? "中毒" : "";
     private void Portrait(PokemonEntity u, float x, float y, float size)
     {
@@ -105,6 +133,7 @@ internal partial class BattleHud
         Bar(76, 109, 1128, 4, world.PauseTicks / (float)BattleWorld.PreviewTicks, Gold);
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);
+        Button(Loadout, Game.ClimateTeam ? "环境配招   /   T 切回常规" : "常规配招   /   T 切换环境配招", new("283e55"), Frost);
         Text("第一个选择的成员将首发", 1005, 364, 16, Gold);
         for (int side = 1; side >= 0; side--)
             for (int i = 0; i < 6; i++)

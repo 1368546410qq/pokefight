@@ -58,19 +58,6 @@ internal sealed class CounterHook : IBattleEventHook
     }
 }
 
-internal sealed class AbsorbHook : IBattleEventHook
-{
-    public int Priority => 100;
-    public void OnBeforeHit(BattleWorld world, HitEvent hit)
-    {
-        var unit = world.Units[hit.Request.Target];
-        if (unit.Build.Ability != "lightningrod" || hit.Move.Base.Type != "Electric") return;
-        var stages = unit.Build.Stages;
-        unit.Build = unit.Build with { Stages = stages with { Spa = Math.Min(6, stages.Spa + 1) } };
-        hit.Cancelled = true;
-    }
-}
-
 internal sealed class PivotHook : IBattleEventHook
 {
     public int Priority => 0;

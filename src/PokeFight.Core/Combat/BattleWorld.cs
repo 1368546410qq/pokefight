@@ -16,10 +16,8 @@ public sealed partial class BattleWorld
     public const int TickRate = 60;
     public const double DeltaSeconds = 1d / TickRate;
     private readonly List<SkillEvent> _events = [];
-    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbsorbHook(), new SwitchHook(), new PivotHook()];
+    private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbilityHook(), new SwitchHook(), new PivotHook()];
     public IReadOnlyList<SkillEvent> Events => _events;
-    public Weather Weather { get; set; }
-    public Terrain Terrain { get; set; }
 
     public void RegisterHook(IBattleEventHook hook)
     {
@@ -94,18 +92,18 @@ public sealed partial class BattleWorld
                 // A deferred pivot already advanced the reserve's cooldowns this frame.
                 if (previous != _units[i]) continue;
             }
-            _units[i].Skills.Prepare(_units[i], input);
-            _units[i].Advance(input, _arena);
-            if (_teams.Length > 0)
-            {
-                var u = _units[i];
-                int damage = u.TickPoison();
-                if (damage > 0) _events.Add(new(i, "poison", "hazard", new(u.Position.X, u.Position.Z), i, damage));
-                AdvanceSwitch(i);
-            }
+            var unit = _units[i];
+            unit.EffectiveSpeed = SpeedFor(unit);
+            unit.SolarCharge = Weather is Weather.Sun or Weather.HarshSun;
+            input = ConditionInput(i, input);
+            unit.Skills.Prepare(unit, input);
+            unit.Advance(input, _arena);
+            if (unit.Skills.StunTicks > 0) unit.Skills.StunTicks--;
+            if (_teams.Length > 0) AdvanceSwitch(i);
         }
         AdvanceSkills(inputs);
         foreach (var hit in hits) Resolve(hit);
+        FinishEnvironment();
         CheckFaints();
     }
 

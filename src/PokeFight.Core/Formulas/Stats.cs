@@ -20,6 +20,8 @@ public readonly record struct StatStages(int Atk = 0, int Def = 0, int Spa = 0, 
     public double AimScaleAgainst(StatStages target) => AccuracyMultiplier(Accuracy) / AccuracyMultiplier(target.Evasion);
 }
 
+public enum MajorStatus { None, Burn, Poison, Toxic, Paralysis, Freeze, Sleep }
+
 public sealed record Combatant
 {
     public Species Species { get; }
@@ -29,10 +31,20 @@ public sealed record Combatant
     public string Item { get; init; } = "";
     public string? TeraType { get; init; }
     public StatStages Stages { get; init; }
-    public bool Burned { get; init; }
-    public bool Paralyzed { get; init; }
-
-    public bool HasType(string type) => TeraType != null ? TeraType == type : Species.Types.Contains(type);
+    public MajorStatus Status { get; init; }
+    public bool Burned
+    {
+        get => Status == MajorStatus.Burn;
+        init { if (value || Burned) Status = value ? MajorStatus.Burn : MajorStatus.None; }
+    }
+    public bool Paralyzed
+    {
+        get => Status == MajorStatus.Paralysis;
+        init { if (value || Paralyzed) Status = value ? MajorStatus.Paralysis : MajorStatus.None; }
+    }
+    public string? ChangedType { get; init; }
+    public string? SingleType => TeraType ?? ChangedType;
+    public bool HasType(string type) => SingleType is string current ? current == type : Species.Types.Contains(type);
     public bool Floats => HasType("Flying") || Ability == "levitate";
 
     public Combatant(Species species, Nature nature, int level = 50, BaseStats? ivs = null, BaseStats? evs = null)

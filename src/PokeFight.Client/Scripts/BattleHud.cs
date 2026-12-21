@@ -1,4 +1,5 @@
 using Godot;
+using PokeFight.Core.Formulas;
 using System;
 using System.Collections.Generic;
 using PokeFight.Core.Combat;
@@ -27,6 +28,8 @@ internal partial class BattleHud : Control
         if (e.Action == "switch") _trail[e.Slot] = (float)Game.World.Units[e.Slot].Hp / Game.World.Units[e.Slot].MaxHp;
         if (e.Action is "hit" or "hazard")
             _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == 0 ? Gold : new("ff8b77"), .8f));
+        if (e.Action == "disguise") _effects.Add(new("text", at, end, "画皮破裂", Gold, .85f));
+        if (e.Action == "apply_damage" && e.MoveId == "thunder") _effects.Add(new("bolt", end + Vector3.Up * 6, end, "", Gold, .25f));
         if (e.Action == "hit" && e.MoveId == "suckerpunch")
             _effects.Add(new("slash", at, end, "", new("cf76ff"), .34f));
         if (e.Action == "blink")
@@ -91,12 +94,20 @@ internal partial class BattleHud : Control
         Plate(avatar, 34, 72, 68, new("29374b"));
         Portrait(unit, avatar + 36, 68, 64);
         Text(SpeciesName(unit), start, 59, 21, Colors.White);
-        var element = Element(unit.Build.Species.Types[0]);
+        var element = Element(unit.Build.SingleType ?? unit.Build.Species.Types[0]);
         Text(element.Name, start + 99, 58, 15, element.Tint);
         Text(Condition(unit), start + 140, 58, 14, Gold);
         Text($"{unit.Hp} / {unit.MaxHp}", start + 242, 58, 17, Frost, true);
         Bar(start, 70, 298, 14, (float)unit.Hp / unit.MaxHp, unit.Hp < unit.MaxHp * .25f ? Gold : color, _trail[slot]);
         for (int j = 1; j < 10; j++) Box(start + 29.8f * j, 70, 1, 14, new("17253966"));
+        var conditions = unit.Conditions;
+        string restrictions = (conditions.Taunt > 0 ? "挑衅  " : "") + (conditions.Encore > 0 ? "再来一次  " : "") +
+            (conditions.Disable > 0 ? "定身  " : "") + (conditions.Confusion > 0 ? "混乱  " : "") + (unit.BoundTicks > 0 ? "束缚  " : "") +
+            (unit.Skills.StunTicks > 0 ? "硬直  " : "") + (unit.DisguiseBroken ? "破皮  " : "");
+        Text(restrictions, start, 103, 13, Gold);
+        var side = Game.World.Side(slot);
+        string buffs = Timed("反射壁", side.Reflect) + Timed("光墙", side.LightScreen) + Timed("极光幕", side.AuroraVeil) + Timed("顺风", side.Tailwind);
+        if (buffs.Length > 0) Text(buffs, x + 2, 157, 14, Main.Sides[slot], outline: true);
         var point = Screen(Main.Point(unit) + Vector3.Up * 2.18f);
         if (unit.Hp == 0) return;
         if (unit.Skills.CounterTicks > 0 || unit.Skills.ShieldTicks > 0)
@@ -109,27 +120,61 @@ internal partial class BattleHud : Control
         }
         else DrawColoredPolygon([point + new Vector2(-8, -8), point + new Vector2(8, -8), point + new Vector2(0, 1)], color);
     }
+    private static string Timed(string label, int ticks) => ticks > 0 ? $"{label} {(ticks + 59) / 60}s   " : "";
+    private void FieldStatus()
+    {
+        var w = Game.World;
+        var weather = w.Weather switch
+        {
+            Weather.Rain => "雨天",
+            Weather.HeavyRain => "始源之海",
+            Weather.Snow => "雪天",
+            Weather.Sandstorm => "沙暴",
+            Weather.StrongWinds => "乱流",
+            Weather.Sun => "大晴天",
+            Weather.HarshSun => "终结之地",
+            _ => ""
+        };
+        var terrain = w.Terrain switch
+        {
+            Terrain.Electric => "电气场地",
+            Terrain.Grassy => "青草场地",
+            Terrain.Misty => "薄雾场地",
+            Terrain.Psychic => "精神场地",
+            _ => ""
+        };
+        var text = (Timed(weather, w.WeatherTicks) + Timed(terrain, w.TerrainTicks) + Timed("戏法空间", w.TrickRoomTicks)).Trim();
+        if (text.Length == 0) return;
+        Plate(449, 104, 382, 34, Ink);
+        Text(text, 640, 127, 15, Frost, true);
+    }
     private void Skills()
     {
         var hero = Game.World.Units[0];
         for (int j = 0; j < 4; j++)
         {
             int x = 344 + j * 150;
-            var move = hero.Skills.Moves[j];
+            int slot = hero.Conditions.Encore > 0 ? hero.Conditions.EncoreSlot : j;
+            var move = hero.Skills.Moves[slot];
             var (type, hue) = Element(move.Base.Type);
             var category = move.Base.Category switch { "Physical" => "物理", "Special" => "特殊", _ => "变化" };
             var skill = hero.Skills;
-            int cd = skill.Cooldown(j);
+            int cd = skill.Cooldown(slot);
+            string locked = hero.Conditions.Taunt > 0 && move.Base.Category == "Status" ? "挑衅" :
+                hero.Conditions.Disable > 0 && hero.Conditions.DisabledSlot == slot ? "定身" :
+                hero.Build.Status == MajorStatus.Sleep && move.Id is not ("snore" or "sleeptalk") ? "休眠" :
+                hero.Build.Status == MajorStatus.Freeze && !move.Base.Flags.Contains("defrost") ? "冰冻" : "";
             Plate(x, 613, 142, 77, skill.Cast?.Slot == j ? hue.Darkened(.6f) : Ink);
             Box(x + 5, 613, 132, 4, hue);
             Plate(x + 10, 629, 36, 40, hue);
             Text("QERF"[j].ToString(), x + 28, 657, 22, Ink, true);
             Text(MoveName(move), x + 55, 646, 19, Colors.White);
+            if (locked.Length > 0) { Text(locked, x + 55, 671, 14, Main.Sides[1]); continue; }
             if (cd == 0) Text($"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
             if (cd > 0)
             {
                 Plate(x + 6, 623, 44, 54, new("101727ab"));
-                DrawArc(new(x + 28, 649), 18, -1.57f, -1.57f + Mathf.Tau * cd / (float)(60 * skill.Moves[j].CooldownSec), 42, hue, 3, true);
+                DrawArc(new(x + 28, 649), 18, -1.57f, -1.57f + Mathf.Tau * cd / (float)(60 * move.CooldownSec), 42, hue, 3, true);
                 Text($"{cd / 60f:F1}s", x + 55, 672, 17, hue);
             }
         }
@@ -176,7 +221,7 @@ internal partial class BattleHud : Control
                 }
             }
         }
-        Status(0); Status(1); Skills(); TeamBar();
+        Status(0); Status(1); Skills(); TeamBar(); FieldStatus();
         Plate(556, 24, 168, 72, Ink);
         Text(Game.Field.Night ? "风铃溪   ·   夜" : "风铃溪   ·   昼", 640, 49, 15, Gold, true);
         long seconds = Game.World.ActiveTicks / 60;
@@ -185,7 +230,7 @@ internal partial class BattleHud : Control
         Text("Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
         Text("鼠标瞄准    按住蓄力 · 松开发射", 986, 652, 16, Colors.White, outline: true);
         Text("N  昼夜      V  景深      Esc  暂停", 986, 680, 16, Colors.White, outline: true);
-        if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 640, 126, 16, Frost, true, true);
+        if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 508, 52, 16, Frost, true, true);
         if (Game.Frozen || Game.Finished)
         {
             Box(0, 0, 1280, 720, new("09152a88"));

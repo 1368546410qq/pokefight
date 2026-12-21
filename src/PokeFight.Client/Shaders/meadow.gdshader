@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode specular_disabled;
+uniform vec4 climate;
+uniform vec4 field;
+uniform float clock_sec;
 varying vec2 world;
 void vertex(){world = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;}
 float hash(vec2 p){
@@ -29,6 +31,27 @@ void fragment(){
     float boundary=max(abs(world.x),abs(world.y));
     if(abs(boundary-9.65)<.044) grass=vec3(.96,.77,.37);
     if(boundary>9.7) grass*=.65;
+    float wet=climate.x, frost=climate.y;
+    float puddle=smoothstep(-.8,.85,wave+.5*noise);
+    grass=mix(grass,vec3(.70,.85,.99),frost*(.42+.36*puddle));
+    grass=mix(grass,vec3(.68,.4,.15),climate.z*(.22+noise*.22));
+    grass*=1.-wet*(.22+puddle*.18);
+    vec2 cell=floor(world*1.4);
+    float age=fract(clock_sec*1.9+hash(cell));
+    float ring=abs(length(fract(world*1.4)-.5)-age*.42);
+    grass+=wet*(1.-smoothstep(.008,.032,ring))*(1.-age)*.32;
+    vec3 tint=field.x*vec3(1.,.72,.05)+field.y*vec3(.04,1.,.27)+field.z*vec3(1.,.38,.69)+field.w*vec3(.73,.17,1.);
+    float pulse=.5+.5*sin(clock_sec*2.4);
+    float bolt=step(.94,cos(p.x*2.7+floor(p.y*6.)*.77+clock_sec*3.));
+    float leaves=step(.94,hash(floor(p*2.+vec2(0.,clock_sec*.2))));
+    float mist=.5+.5*sin(p.x+p.y*2.+clock_sec);
+    float glyph=step(.92,cos((abs(p.x)+abs(p.y))*4.-clock_sec*2.));
+    float pattern=dot(field,vec4(bolt,leaves,mist,glyph));
+    float rim=1.-smoothstep(.02,.14,min(abs(boundary-9.58),abs(d-4.92)));
+    float inside=1.-step(9.7,boundary);
+    grass=mix(grass,tint,.28*dot(field,vec4(1.))*inside);
+    EMISSION=tint*(rim*(.65+pulse*.6)+pattern*.22)*inside;
     ALBEDO=grass;
-    ROUGHNESS=1.;
+    ROUGHNESS=mix(1.,.095,wet*(.35+puddle*.65));
+    METALLIC=.48*wet*puddle;
 }

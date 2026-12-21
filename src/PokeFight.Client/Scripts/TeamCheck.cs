@@ -46,6 +46,13 @@ internal sealed class TeamCheck(Main game)
                 Tap(Key.Tab);
                 foreach (var key in new[] { Key.Key6, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key1 }) Tap(key);
                 break;
+            case 8:
+                int remaining = game.World.PauseTicks;
+                Click(BattleHud.Loadout.GetCenter());
+                Require(game.ClimateTeam && game.World.PauseTicks == remaining, "loadout timer");
+                Tap(Key.T);
+                Require(!game.ClimateTeam && game.World.Teams[0].Order.SequenceEqual(new[] { 5, 1, 2, 3, 4, 0 }), "loadout order");
+                break;
             case 15:
                 Capture("preview");
                 Click(BattleHud.Confirm.GetCenter());

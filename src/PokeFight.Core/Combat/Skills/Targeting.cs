@@ -18,15 +18,16 @@ public sealed partial class BattleWorld
     {
         var wheel = cast.Wheel;
         var move = cast.Move;
-        if (move.Id is "thunderbolt" or "thunder")
+        if (move.Base.Type is "Electric" or "Water" && move.Realtime.Doubles.TargetScope == "single_enemy" &&
+            source.Build.Ability is not ("moldbreaker" or "teravolt" or "turboblaze"))
         {
-            var rod = _units.Where(u => u != source && u.Build.Ability == "lightningrod" && u.Reachable(move) &&
-                CastWheel.Distance(source.Position, u.Position) <= wheel.Range)
+            var rod = _units.Where(u => u != source && u.Build.Ability == (move.Base.Type == "Electric" ? "lightningrod" : "stormdrain") && u.Reachable(move) &&
+                CastWheel.Distance(source.Position, u.Position) <= Math.Min(10000, wheel.Range))
                 .MinBy(u => CastWheel.Distance(source.Position, u.Position));
             if (rod != null) return rod;
-            if (move.Id == "thunder" && wheel.Shape.AutoLock && cast.Released && cast.Elapsed > cast.ChargeTicks)
-                return cast.LockedTarget;
         }
+        if (move.Id == "thunder" && wheel.Shape.AutoLock && cast.Released && cast.Elapsed > cast.ChargeTicks)
+            return cast.LockedTarget;
         var targets = Candidates(source, cast);
         if (wheel.Shape.AutoLock)
         {
