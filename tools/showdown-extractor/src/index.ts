@@ -23,7 +23,10 @@ const pokedex = Dex.species.all().filter(official).map(s => ({
 }));
 const natures = Dex.natures.all().map(n => ({ id: n.id, name: n.name, plus: n.plus ?? null, minus: n.minus ?? null }));
 const abilities = Dex.abilities.all().filter(official).map(basic);
-const items = Dex.items.all().filter(official).map(i => ({ ...basic(i), isBerry: !!i.isBerry }));
+const items = Dex.items.all().filter(official).map(i => ({
+  ...basic(i), isBerry: !!i.isBerry,
+  megaStone: i.megaStone && Object.fromEntries(Object.entries(i.megaStone).map(([from, to]) => [toID(from), toID(to)])),
+}));
 // Rows are attacks. Showdown stores the effectiveness code on the defender.
 const types = Dex.types.names().filter(t => t !== 'Stellar').sort();
 const typeChart = Object.fromEntries(types.map(attack => [attack, Object.fromEntries(types.map(defense => {

@@ -23,10 +23,10 @@ public partial class Main
             b.Icon = _assets.ImageFor("icons", member.Id);
         }
         PanelAt(50, 170, 280, 480); PanelAt(346, 170, 480, 480); PanelAt(842, 170, 388, 480);
-        Caption($"图鉴    /    {_data.Species.Count} 形态", 70, 185, 238, 18, Colors.White);
+        Caption("图鉴    /    初始形态", 70, 185, 238, 18, Colors.White);
         var filter = Place(new LineEdit { PlaceholderText = "英文名或图鉴编号", ClearButtonEnabled = true }, 68, 230, 244, 38);
         var results = Place(new ItemList { AllowReselect = true }, 68, 282, 244, 346);
-        var catalog = _data.Species.Values.OrderBy(p => p.Num).ThenBy(p => p.Id).ToArray();
+        var catalog = _data.Species.Values.Where(p => !p.IsMega).OrderBy(p => p.Num).ThenBy(p => p.Id).ToArray();
         Species[] matches = [];
         void Search(string query)
         {
@@ -41,7 +41,7 @@ public partial class Main
         var species = replacement ?? _data.Species[current.Species];
         bool changed = species.Id != current.Species;
         var abilities = species.Abilities.Values.Where(_data.Abilities.ContainsKey).Distinct().Order().ToArray();
-        var items = _data.Items.Keys.Order().Prepend("").ToArray();
+        var items = _data.Items.Keys.OrderByDescending(id => _data.Items[id].MegaStone?.ContainsKey(species.Id) == true).ThenBy(id => id).Prepend("").ToArray();
         var natures = _data.Natures.Keys.Order().ToArray();
         var types = _data.TypeChart.Keys.Order().Append("Stellar").ToArray();
         var moves = species.Learnset.Where(_data.Moves.ContainsKey).Order().Prepend("").ToArray();
@@ -54,7 +54,7 @@ public partial class Main
         var item = SelectBox(items.Select(id => id == "" ? "不携带" : _data.Items[id].Name), Find(items, current.Item), 590, 296, 216);
         Caption("性格", 366, 341, 210); Caption("太晶属性", 590, 341, 215);
         var nature = SelectBox(natures.Select(id => _data.Natures[id].Name), Find(natures, current.Nature), 366, 371, 212);
-        var tera = SelectBox(types, Find(types, changed ? species.Types[0] : current.Tera), 590, 371, 216);
+        var tera = SelectBox(types.Select(t => t == "Stellar" ? "Stellar · 仅保存" : t), Find(types, changed ? species.Types[0] : current.Tera), 590, 371, 216);
         var choices = new OptionButton[4];
         for (int i = 0; i < 4; i++)
         {

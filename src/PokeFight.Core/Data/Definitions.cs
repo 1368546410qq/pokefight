@@ -7,11 +7,15 @@ public sealed record BaseStats(int Hp, int Atk, int Def, int Spa, int Spd, int S
 
 public sealed record Species(string Id, int Num, string Name, string BaseSpecies, string Forme,
     ImmutableArray<string> Types, BaseStats BaseStats, double WeightKg, string Prevo,
-    ImmutableDictionary<string, string> Abilities, ImmutableArray<string> Learnset);
+    ImmutableDictionary<string, string> Abilities, ImmutableArray<string> Learnset)
+{
+    public bool IsMega => Forme.Split('-').Contains("Mega");
+}
 
 public sealed record Nature(string Id, string Name, string? Plus, string? Minus);
 public sealed record Ability(string Id, int Num, string Name, string Description);
-public sealed record Item(string Id, int Num, string Name, string Description, bool IsBerry);
+public sealed record Item(string Id, int Num, string Name, string Description, bool IsBerry,
+    ImmutableDictionary<string, string>? MegaStone = null);
 
 public sealed record MoveDef(string Id, int Num, string Name, string Description, string Type,
     string Category, int BasePower, int BasePP, JsonElement Accuracy, int Priority,

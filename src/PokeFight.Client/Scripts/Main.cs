@@ -17,6 +17,7 @@ public partial class Main : Node3D
     internal bool Finished => World.Phase == BattlePhase.Finished;
     internal bool Frozen { get; private set; }
     internal bool Stats;
+    private Gimmick _trigger;
     private Controls _controls = new();
     private RivalBrain _ai = new();
     private DataRegistry _data = null!;
@@ -28,6 +29,7 @@ public partial class Main : Node3D
     private ArenaCheck? _check;
     private TeamCheck? _teamCheck;
     private ItemCheck? _itemCheck;
+    private GimmickCheck? _gimmickCheck;
     private EnvironmentCheck? _environmentCheck;
 
     public override void _Ready()
@@ -55,6 +57,7 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--item-test")) _itemCheck = new ItemCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--team-test")) _teamCheck = new TeamCheck(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--environment-test")) _environmentCheck = new EnvironmentCheck(this);
+        if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--gimmick-test")) _gimmickCheck = new GimmickCheck(this);
         InitLobby();
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
@@ -75,7 +78,7 @@ public partial class Main : Node3D
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut) _controls = new();
+        if (what == NotificationApplicationFocusOut) { _controls = new(); _trigger = Gimmick.None; }
     }
 
     public override void _Input(InputEvent ev)
@@ -107,7 +110,7 @@ public partial class Main : Node3D
             }
         }
         if (Frozen || Finished) return;
-        if (World.Phase == BattlePhase.Active && BattleItems(ev)) return;
+        if (World.Phase == BattlePhase.Active && (GimmickInput(ev) || BattleItems(ev))) return;
         BenchInput(ev);
         if (World.Phase == BattlePhase.Active) _controls.Receive(ev);
     }
@@ -116,6 +119,7 @@ public partial class Main : Node3D
     {
         if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
         if (_page != null || Online) { NetworkTick(); return; }
+        if (_gimmickCheck != null) { _gimmickCheck.Step(delta); return; }
         if (_itemCheck != null) { _itemCheck.Step(delta); return; }
         if (_teamCheck != null) { _teamCheck.Step(delta); return; }
         AdvanceBattle(delta);
@@ -136,7 +140,8 @@ public partial class Main : Node3D
         var player = World.Units[LocalSide];
         var rival = World.Units[1 - LocalSide];
         var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival) : default;
-        input = input with { SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
+        input = input with { GimmickTrigger = _trigger, SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
+        _trigger = Gimmick.None;
         _item = null; _target = 0;
         _switch = _pivot = null;
         return input;
@@ -151,6 +156,11 @@ public partial class Main : Node3D
         foreach (var ev in World.Events)
         {
             if (ev.Action == "switch") { SyncFighters(); if (Online || Watching) Cry(ev.Slot); }
+            if (ev.Action is "SpriteFormChanged" or "terastallize")
+            {
+                SyncFighters(); Fighters[ev.Slot].Transformation.Start(ev.Action == "SpriteFormChanged", World.ActiveTicks / 60f);
+                if (ev.Action == "SpriteFormChanged") Cry(ev.Slot);
+            }
             if (ev.Action == "hit") Fighters[ev.Target!.Value].Flash = 1;
             if (ev.Action == "spawn_hitbox")
             {

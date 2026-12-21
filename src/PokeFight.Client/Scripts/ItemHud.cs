@@ -11,7 +11,7 @@ internal partial class BattleHud
 {
     internal static readonly Rect2 BagToggle = new(76, 640, 150, 40);
     private static readonly Color Mint = new("79efb7"), Lilac = new("d4a5ff");
-    private static string HeldName(string id) => Main.Held.FirstOrDefault(h => h.Id == id).Name ?? id;
+    private static string HeldName(string id) => Main.Held.FirstOrDefault(h => h.Id == id).Name ?? Main.Stones.FirstOrDefault(h => h.Id == id).Name ?? id;
     internal static string Label(TrainerItem i) => i switch
     {
         FullRestore => "全满药",
@@ -104,8 +104,8 @@ internal partial class BattleHud
         bool held = index >= 3;
         var team = Game.World.Teams[0];
         var owner = held ? team.Roster[index - 3] : null;
-        int count = held ? Main.Held.Length : Main.Pool.Length;
-        int height = held ? 510 : 345;
+        int count = held ? Game.Options.Length : Main.Pool.Length;
+        int height = held ? 125 + (count + 4) / 5 * 55 : 345;
         Box(0, 0, 1280, 720, new("060e20c9"));
         Plate(140, 104, 1000, height, Ink);
         Text(held ? SpeciesName(owner!) + "    /    携带道具" : $"训练家背包    /    {"ZXC"[index]} 槽", 168, 154, 27, Colors.White);
@@ -113,19 +113,20 @@ internal partial class BattleHud
         for (int i = 0; i < count; i++)
         {
             var r = Option(i);
-            bool current = held ? owner!.Build.Item == Main.Held[i].Id : team.Bag.Slots[index] == Main.Pool[i];
+            bool current = held ? owner!.Build.Item == Game.Options[i].Id : team.Bag.Slots[index] == Main.Pool[i];
             bool hover = Game.ItemHover == i;
             Color bg = current ? Main.Sides[0] : hover ? new("385774") : new("20344c");
             Plate(r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, bg);
             if (!held) Icon(Main.Pool[i], r.Position.X + 28, r.Position.Y + 23, current ? Ink : Tone(Main.Pool[i]));
-            Text(held ? Main.Held[i].Name : Label(Main.Pool[i]), r.GetCenter().X + (held ? 0 : 12), r.GetCenter().Y + 6, 18, current ? Ink : Frost, true);
+            Text(held ? Game.Options[i].Name : Label(Main.Pool[i]), r.GetCenter().X + (held ? 0 : 12), r.GetCenter().Y + 6, 18, current ? Ink : Frost, true);
         }
         var help = held ? "每位成员限带一件    ·    讲究系列释放后锁招，换人解除" : "每件仅可使用一次    ·    全背包共享冷却    ·    闪避可取消引导";
         if (held && Game.ItemHover >= 0)
         {
-            var choice = Main.Held[Game.ItemHover];
+            var choice = Game.Options[Game.ItemHover];
             help = choice.Id switch
             {
+                _ when Game.ItemHover >= Main.Held.Length => "战斗中按 G 进行 Mega 进化，切换成员后保留形态",
                 "" => "清空该成员的携带道具槽",
                 "sitrusberry" => "剩余 HP 不超过一半时，回复最大 HP 的 1/4",
                 "lumberry" => "自动消耗一次，解除主异常和混乱",

@@ -60,6 +60,11 @@ public sealed class DataRegistry
         Evolvable = Species.Values.Select(s => s.Prevo).Where(id => id.Length > 0).ToFrozenSet();
         Abilities = Index<Ability>("abilities", a => a.Id).ToFrozenDictionary();
         Items = Index<Item>("items", i => i.Id).ToFrozenDictionary();
+        foreach (var stone in Items.Values.Where(i => i.MegaStone != null))
+            foreach (var (from, to) in stone.MegaStone!)
+                if (!Species.TryGetValue(from, out var original) || !Species.TryGetValue(to, out var mega) ||
+                    original.IsMega || !mega.IsMega || original.BaseSpecies != mega.BaseSpecies || original.BaseStats.Hp != mega.BaseStats.Hp || !mega.Abilities.ContainsKey("0"))
+                    throw new InvalidDataException($"{stone.Id}: invalid Mega evolution {from} -> {to}");
         Natures = Index<Nature>("natures", n => n.Id).ToFrozenDictionary();
         var chart = Read<Dictionary<string, Dictionary<string, double>>>("type_chart");
         if (Natures.Count != 25 || chart.Count != 18 || chart.Values.Any(row => row.Count != 18 ||

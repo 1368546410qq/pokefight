@@ -16,7 +16,7 @@ public sealed partial class BattleWorld
     private PokemonEntity? SelectTarget(PokemonEntity source, MoveTimeline cast)
     {
         var wheel = cast.Wheel;
-        var move = cast.Move;
+        var move = Formulas.DamageFormula.ResolveMove(source.Build, cast.Move);
         if (move.Base.Type is "Electric" or "Water" && move.Realtime.Doubles.TargetScope == "single_enemy" &&
             source.Build.Ability is not ("moldbreaker" or "teravolt" or "turboblaze"))
         {

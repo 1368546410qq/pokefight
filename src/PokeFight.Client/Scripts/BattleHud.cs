@@ -106,8 +106,13 @@ internal partial class BattleHud : Control
         Portrait(unit, avatar + 36, 68, 64);
         FitText(SpeciesName(unit), start, 59, 21, 96, Colors.White);
         var element = Element(unit.Build.SingleType ?? unit.Build.Species.Types[0]);
-        Text(element.Name, start + 99, 58, 15, element.Tint);
-        Text(Condition(unit), start + 140, 58, 14, Gold);
+        Text(element.Name, start + 99, 58, 14, element.Tint);
+        if (unit.Build.SingleType == null && unit.Build.Species.Types.Length == 2)
+        {
+            var second = Element(unit.Build.Species.Types[1]);
+            Text(second.Name, start + 104 + element.Name.Length * 14, 58, 14, second.Tint);
+        }
+        Text(Condition(unit), start + 165, 58, 14, Gold);
         Text($"{unit.Hp} / {unit.MaxHp}", start + 242, 58, 17, Frost, true);
         Bar(start, 70, 298, 14, (float)unit.Hp / unit.MaxHp, unit.Hp < unit.MaxHp * .25f ? Gold : color, _trail[slot]);
         for (int j = 1; j < 10; j++) Box(start + 29.8f * j, 70, 1, 14, new("17253966"));
@@ -115,12 +120,19 @@ internal partial class BattleHud : Control
         string restrictions = (conditions.Taunt > 0 ? "挑衅  " : "") + (conditions.Encore > 0 ? "再来一次  " : "") +
             (conditions.Disable > 0 ? "定身  " : "") + (conditions.Confusion > 0 ? "混乱  " : "") + (unit.BoundTicks > 0 ? "束缚  " : "") +
             (conditions.HealBlock > 0 ? "回复封锁  " : "") + (unit.Skills.StunTicks > 0 ? "硬直  " : "") + (unit.DisguiseBroken ? "破皮  " : "");
-        Text(restrictions, start, 103, 13, Gold);
+        var badge = (unit.IsMega ? "MEGA  " : "") + (unit.Build.TeraType != null ? "太晶·" + element.Name + "  " : "");
+        FitText(badge + restrictions, start, 103, 13, 299, Gold);
         var side = Game.World.Side(slot);
         string buffs = Timed("反射壁", side.Reflect) + Timed("光墙", side.LightScreen) + Timed("极光幕", side.AuroraVeil) + Timed("顺风", side.Tailwind);
         if (buffs.Length > 0) Text(buffs, x + 2, 157, 14, Main.Sides[slot], outline: true);
-        var point = Screen(Game.DisplayPoint(slot) + Vector3.Up * 2.18f);
+        var point = Screen(Game.DisplayPoint(slot) + Vector3.Up * (unit.Build.TeraType == null ? 2.18f : 3.2f));
         if (unit.Hp == 0) return;
+        // Shift a high cast label beside the crest when the top panels cover its normal position.
+        if (point.Y < 182 && unit.Build.TeraType != null)
+        {
+            point.X += point.X < 640 ? -100 : 100;
+            point.Y = 194;
+        }
         if (unit.Skills.CounterTicks > 0 || unit.Skills.ShieldTicks > 0)
             Text(unit.Skills.CounterTicks > 0 ? "突袭警戒" : "守住", point.X, point.Y - 14, 18, Colors.White, true, true);
         else if (unit.Skills.Cast is { Released: false } cast)
@@ -166,7 +178,7 @@ internal partial class BattleHud : Control
         {
             int x = 344 + j * 150;
             int slot = hero.Conditions.Encore > 0 ? hero.Conditions.EncoreSlot : j;
-            var move = hero.Skills.Moves[slot];
+            var move = DamageFormula.ResolveMove(hero.Build, hero.Skills.Moves[slot]);
             var (type, hue) = Element(move.Base.Type);
             var category = move.Base.Category switch { "Physical" => "物理", "Special" => "特殊", _ => "变化" };
             var skill = hero.Skills;
@@ -243,7 +255,7 @@ internal partial class BattleHud : Control
         Text($"{seconds / 60:00}:{seconds % 60:00}", 640, 83, 27, Colors.White, true);
         Text(Game.Watching ? "WASD  平移    滚轮  缩放" : "WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
         Text(Game.Watching ? "Home  跟随    M  静音" : "Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
-        BattleBag();
+        BattleBag(); GimmickBar();
         Text(Game.Watching ? "空格 暂停   Tab 倍速   Esc 退出" : Game.Online ? "M 静音    V 景深    Esc 离开" : "N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
         if (Game.Watching) Text(Game.ReplayLabel, 640, 18, 13, Gold, true, true);
         if (Game.Online && !Game.Finished) Text($"UDP   {Game.Rtt} ms", 640, 18, 13, Frost, true, true);

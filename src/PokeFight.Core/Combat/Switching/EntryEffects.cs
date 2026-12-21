@@ -13,6 +13,10 @@ public sealed partial class BattleWorld
         if (unit.Hp < hp) _events.Add(new(unit.Team, "hazards", "hazard", new(unit.Position.X, unit.Position.Z), unit.Team, hp - unit.Hp));
         if (unit.Hp == 0) return;
         CheckHeld(unit);
+        ApplyEntryAbility(unit);
+    }
+    private void ApplyEntryAbility(PokemonEntity unit)
+    {
         ApplyField(unit, unit.Build.Ability);
         if (unit.Build.Ability != "intimidate") return;
         foreach (var enemy in _units)

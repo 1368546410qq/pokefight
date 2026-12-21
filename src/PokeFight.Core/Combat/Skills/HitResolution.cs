@@ -10,7 +10,7 @@ public sealed partial class BattleWorld
     {
         var source = _units[request.Source];
         var target = _units[request.Target];
-        var move = _data.Moves[request.MoveId];
+        var move = DamageFormula.ResolveMove(source.Build, _data.Moves[request.MoveId]);
         if (source.Hp == 0 || !target.Reachable(move) || target.InvulnerabilityRemaining > 0 || !followUp && target.SashTicks > 0) return;
         var settings = request.Context ?? new DamageContext();
         var hit = new HitEvent(request, move, settings with

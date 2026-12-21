@@ -21,12 +21,14 @@ public partial class Main
     internal int Mode { get; private set; } = 3;
     internal int Hover { get; private set; } = -1;
     private int? _switch, _pivot;
+    private readonly string?[] _tera = new string?[6];
+    private readonly bool[] _blast = new bool[6];
     internal bool Preview => World.Phase == BattlePhase.TeamPreview;
     internal bool Choosing => World.Phase == BattlePhase.FaintSwitchPause;
     private static readonly Key[] Picks = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6];
     private static readonly Key[] Bench = [Key.F1, Key.F2, Key.F3, Key.F4, Key.F5];
 
-    internal SpriteClip Clip(PokemonEntity u) => _assets.GetSpriteFrames(u.Build.Species.BaseSpecies, u.SpriteId(), false, false, AnimState.Idle);
+    internal SpriteClip Clip(PokemonEntity u) => _assets.BattleSprite(u.Build.Species, u.SpriteId(), AnimState.Idle);
 
     private void Setup(int count, int remainingTicks = BattleWorld.PreviewTicks)
     {
@@ -51,6 +53,7 @@ public partial class Main
             Member("tentacruel","toxicspikes","rapidspin","aurasphere","protect"),
             Member("charizard","fly","earthquake","defog","aurasphere",item:"heavydutyboots")
         ];
+        for (int i = 0; i < players.Length; i++) if (_blast[i]) players[i].Moves[3] = "terablast";
         World.BeginPreview(players, [
             Member("arcanine","aurasphere","thunderbolt","earthquake","protect","intimidate"),
             Member("garchomp","earthquake","stealthrock","aurasphere","protect"),
@@ -60,6 +63,7 @@ public partial class Main
             Member("blastoise","aurasphere","rapidspin","earthquake","protect")
         ], count, remainingTicks);
         EquipItems();
+        for (int i = 0; i < _tera.Length; i++) if (_tera[i] is { } type) World.ConfigureTera(0, i, type);
         World.ConfirmTeam(1, Enumerable.Range(0, count).ToArray());
         _switch = _pivot = null;
         Hover = -1;
@@ -83,6 +87,27 @@ public partial class Main
     private void PreviewInput(InputEvent ev)
     {
         if (PreviewItems(ev)) return;
+        if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.Middle } change)
+        {
+            int card = BattleHud.CardAt(change.Position);
+            if (card < 0) return;
+            if (change.ButtonIndex == MouseButton.Middle)
+            {
+                _blast[card] = !_blast[card];
+                var order = World.Teams[0].Order.ToArray();
+                Setup(Mode, World.PauseTicks);
+                World.ConfirmTeam(0, order, false);
+            }
+            else
+            {
+                var types = _data.TypeChart.Keys.Order(StringComparer.Ordinal).ToArray();
+                int current = Array.IndexOf(types, World.Teams[0].Roster[card].PlannedTera);
+                string type = types[(current + types.Length + (change.ButtonIndex == MouseButton.WheelUp ? -1 : 1)) % types.Length];
+                if (World.ConfigureTera(0, card, type)) _tera[card] = type;
+            }
+            Hover = card;
+            return;
+        }
         var picks = World.Teams[0].Order;
         if (ev is InputEventKey { Pressed: true, Echo: false } key)
         {

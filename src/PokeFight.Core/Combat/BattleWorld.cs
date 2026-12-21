@@ -39,7 +39,7 @@ public sealed partial class BattleWorld
     public BattlePhase Phase { get; private set; }
     public int PauseTicks { get; private set; }
 
-    public BattleWorld(DataRegistry data, Arena? arena = null, int durabilityPercent = 300, uint seed = 1, bool trainerItemsEnabled = true)
+    public BattleWorld(DataRegistry data, Arena? arena = null, int durabilityPercent = 300, uint seed = 1, bool trainerItemsEnabled = true, GimmickRuleSet? gimmicks = null)
     {
         if (durabilityPercent is <= 0 or > 10000) throw new ArgumentOutOfRangeException(nameof(durabilityPercent));
         _data = data;
@@ -48,6 +48,7 @@ public sealed partial class BattleWorld
         _durabilityPercent = durabilityPercent;
         _seed = seed;
         TrainerItemsEnabled = trainerItemsEnabled;
+        Gimmicks = new(gimmicks ?? new());
         Units = _units.AsReadOnly();
     }
 
@@ -88,6 +89,9 @@ public sealed partial class BattleWorld
             return;
         }
         ActiveTicks++;
+        // Resolve both players' forms before calculating movement, weather bonuses or casts.
+        for (int i = 0; i < inputs.Length; i++)
+            if (inputs[i].GimmickTrigger != Gimmick.None) ActivateGimmick(i, inputs[i]);
         foreach (var hook in _hooks) hook.OnTick(this);
         for (int i = 0; i < _units.Count; i++)
         {

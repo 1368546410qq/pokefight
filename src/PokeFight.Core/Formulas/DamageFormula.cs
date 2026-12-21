@@ -32,7 +32,7 @@ public sealed class DamageFormula(DataRegistry data)
 
     public static double Stab(Combatant source, string type)
     {
-        bool original = source.ChangedType == null && source.Species.Types.Contains(type);
+        bool original = (source.ChangedType == null || source.TeraType != null) && source.Species.Types.Contains(type);
         bool current = source.HasType(type);
         if (!original && !current) return 1;
         bool sameTera = original && source.TeraType == type;
@@ -43,12 +43,23 @@ public sealed class DamageFormula(DataRegistry data)
     // Showdown's 12-bit fixed-point modifier rounds exact halves down.
     private static int Modify(int value, int modifier) => (int)(((long)value * modifier + 2047) / 4096);
 
+    // Resolve a per-hit copy so ability hooks, berries, screens and damage all see the same move.
+    public static CompiledMoveDef ResolveMove(Combatant source, CompiledMoveDef move)
+    {
+        if (move.Id != "terablast" || source.TeraType is not string type) return move;
+        int attack = StatStages.Apply(source.Stats.Atk, source.Stages.Atk);
+        int special = StatStages.Apply(source.Stats.Spa, source.Stages.Spa);
+        string category = attack > special ? "Physical" : "Special";
+        if (move.Base.Type == type && move.Base.Category == category) return move;
+        return move with { Base = move.Base with { Type = type, Category = category } };
+    }
+
     public int Calculate(Combatant source, Combatant target, CompiledMoveDef move, DamageContext? context = null)
     {
         var c = context ?? Default;
         if (c.Roll is < 85 or > 100 || c.TargetsHit < 1 || c.PowerOverride is < 0 or > 65535 ||
             c.FinalModifier4096 is < 0 or > 65535) throw new ArgumentOutOfRangeException(nameof(context));
-        var m = move.Base;
+        var m = ResolveMove(source, move).Base;
         int power = c.PowerOverride ?? m.BasePower;
         if (m.Category == "Status" || power == 0 || c.FinalModifier4096 == 0) return 0;
         bool grounded = !target.Floats && !c.TargetAirborne;

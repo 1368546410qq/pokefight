@@ -21,7 +21,20 @@ public sealed class ReplayRecorder(MatchStart start, int side)
     {
         using var buffer = new MemoryStream(512);
         using var writer = new BinaryWriter(buffer);
-        WriteState(writer, MatchState.Read(world));
+        var state = MatchState.Read(world);
+        WriteState(writer, state);
+        // Leave the digest of pre-transformation PFR1 recordings unchanged.
+        if ((state.Left.Used | state.Right.Used) != Gimmick.None)
+        {
+            WriteTransform(writer, state.Left);
+            WriteTransform(writer, state.Right);
+            foreach (var member in world.Teams.SelectMany(t => t.Members))
+            {
+                writer.Write(member.Build.TeraType ?? "");
+                writer.Write(member.Build.Ability);
+                writer.Write(member.IsMega);
+            }
+        }
         WriteEvents(writer, world.Events);
         writer.Write(world.ActiveTicks); writer.Write(world.PauseTicks);
         writer.Write(world.TerrainTicks); writer.Write(world.WeatherTicks); writer.Write(world.TrickRoomTicks);

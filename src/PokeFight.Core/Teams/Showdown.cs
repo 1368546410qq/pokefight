@@ -9,7 +9,7 @@ public sealed record TeamSet(string Species, string Ability, string Item, string
 {
     // Singles normalizes levels. Tera is a loadout choice, not an active type override.
     public TeamMember ToMember(DataRegistry data) => new(new Combatant(data.Species[Species], data.Natures[Nature], 50, Ivs, Evs)
-    { Ability = Ability, Item = Item }, Moves);
+    { Ability = Ability, Item = Item, PlannedTera = Tera }, Moves);
 }
 
 public sealed class Showdown(DataRegistry data)
@@ -102,6 +102,7 @@ public sealed class Showdown(DataRegistry data)
         int start = name.LastIndexOf(" (", StringComparison.Ordinal);
         if (start > 0 && name.EndsWith(')')) { nick = name[..start]; name = name[(start + 2)..^1]; }
         if (!data.Species.TryGetValue(Id(name), out var species)) throw new FormatException($"未知物种 {name}");
+        if (species.IsMega) throw new FormatException("请使用进化前形态，在战斗中激活 Mega");
         var set = new TeamSet(species.Id, species.Abilities.GetValueOrDefault("0", ""), item, "hardy", species.Types[0],
             new(31, 31, 31, 31, 31, 31), new(0, 0, 0, 0, 0, 0), [], 50, nick, gender, false);
         List<string> moves = [];

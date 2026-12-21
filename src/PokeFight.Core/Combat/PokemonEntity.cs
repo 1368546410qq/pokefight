@@ -9,7 +9,7 @@ namespace PokeFight.Core.Combat;
 // Axes use -1000..1000. Jump and Dodge are sampled as held buttons and fire on the rising edge.
 public readonly record struct FrameInput(int X = 0, int Z = 0, bool Sprint = false, bool Jump = false, bool Dodge = false,
     int? Skill = null, AimPoint? Aim = null, bool Hold = false, int? SwitchTo = null, int? PivotTo = null,
-    int? ItemSlot = null, int ItemTarget = 0);
+    int? ItemSlot = null, int ItemTarget = 0, Gimmick GimmickTrigger = Gimmick.None);
 
 public sealed class PokemonEntity
 {
@@ -20,7 +20,7 @@ public sealed class PokemonEntity
     private const int SprintCost = 25;
     private const int Gravity = 10;
     private int Hover => Build.HasType("Flying") ? 600 : Build.Floats ? 400 : 0;
-    private readonly int _jumpTicksToPeak;
+    private int JumpTicksToPeak => Build.Floats ? 22 : Build.Species.WeightKg >= 300 ? 14 : 18;
     private FrameInput _previous;
     private int _verticalVelocity;
     private bool _extraJump;
@@ -30,6 +30,9 @@ public sealed class PokemonEntity
     private (int X, int Z) _dash;
 
     public Combatant Build { get; internal set; }
+    internal Combatant? BeforeMega { get; set; }
+    public bool IsMega => BeforeMega != null;
+    public string PlannedTera => Build.PlannedTera ?? (BeforeMega ?? Build).Species.Types[0];
     public int Team { get; }
     public SkillState Skills { get; private set; }
     internal PokemonEntity MovementCopy()
@@ -86,7 +89,6 @@ public sealed class PokemonEntity
         MaxHp = Hp = build.Stats.Hp == 1 ? 1 : Math.Max(1, build.Stats.Hp * durabilityPercent / 100);
         EffectiveSpeed = build.Stats.Spe;
         Conditions.ResetMajor(build.Status);
-        _jumpTicksToPeak = build.Floats ? 22 : build.Species.WeightKg >= 300 ? 14 : 18;
         Position = arena.Spawn(x, z, Hover);
     }
 
@@ -161,10 +163,10 @@ public sealed class PokemonEntity
             _dash = _facing;
         }
 
-        if (Skills.MovementPercent == 100 && input.Jump && !_previous.Jump && !IsDodging && (!IsJumping || _extraJump))
+        if (Skills.MovementPercent == 100 && input.Jump && !_previous.Jump && !IsDodging && (!IsJumping || Build.Floats && _extraJump))
         {
             _extraJump = !IsJumping && Build.Floats;
-            _verticalVelocity = Gravity * _jumpTicksToPeak;
+            _verticalVelocity = Gravity * JumpTicksToPeak;
             IsJumping = true;
         }
         _previous = input;

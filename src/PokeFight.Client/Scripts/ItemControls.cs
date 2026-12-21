@@ -18,6 +18,11 @@ public partial class Main
         ("tangaberry", "扁樱果 · 虫"), ("chartiberry", "草蚕果 · 岩"), ("kasibberry", "佛柑果 · 幽"), ("habanberry", "莓榴果 · 龙"), ("colburberry", "刺耳果 · 恶"),
         ("babiriberry", "霹霹果 · 钢"), ("roseliberry", "洛玫果 · 妖"), ("damprock", "潮湿岩石"), ("lightclay", "光之黏土"), ("terrainextender", "大地膜")
     ];
+    internal static readonly (string Id, string Name)[] Stones = [
+        ("absolite", "阿勃梭鲁进化石"), ("absolitez", "阿勃梭鲁进化石 Z"), ("scizorite", "巨钳螳螂进化石"),
+        ("greninjite", "甲贺忍蛙进化石"), ("charizarditex", "喷火龙进化石 X"), ("charizarditey", "喷火龙进化石 Y")
+    ];
+    internal (string Id, string Name)[] Options { get; private set; } = Held;
     private static readonly Key[] ItemKeys = [Key.Z, Key.X, Key.C];
     internal bool BagEnabled { get; private set; } = true;
     private readonly TrainerItem[] _bag = [FullRestore, FullHeal, Revive];
@@ -29,6 +34,7 @@ public partial class Main
     private int _target;
     private void ResetItemInput()
     {
+        _trigger = Gimmick.None;
         ItemMenu = ItemHover = PendingRevive = -1;
         _item = null;
         _target = 0;
@@ -47,7 +53,7 @@ public partial class Main
         if (ItemMenu >= 0)
         {
             bool held = ItemMenu >= TrainerBag.Capacity;
-            int count = held ? Held.Length : Pool.Length;
+            int count = held ? Options.Length : Pool.Length;
             if (ev is InputEventMouseMotion m) ItemHover = BattleHud.OptionAt(m.Position, count);
             if (key == Key.Escape || click is { Pressed: true, ButtonIndex: MouseButton.Right }) ResetItemInput();
             else if (left)
@@ -55,7 +61,7 @@ public partial class Main
                 int index = BattleHud.OptionAt(click!.Position, count);
                 if (index >= 0)
                 {
-                    if (held) _equipment[ItemMenu - TrainerBag.Capacity] = Held[index].Id;
+                    if (held) _equipment[ItemMenu - TrainerBag.Capacity] = Options[index].Id;
                     else _bag[ItemMenu] = Pool[index];
                     EquipItems();
                 }
@@ -76,6 +82,8 @@ public partial class Main
             int card = BattleHud.CardAt(click.Position);
             if (card < 0) return false;
             Hover = card;
+            var species = World.Teams[0].Roster[card].Build.Species.Id;
+            Options = [.. Held, .. Stones.Where(x => _data.Items[x.Id].MegaStone!.ContainsKey(species))];
             ItemMenu = TrainerBag.Capacity + card;
             return true;
         }

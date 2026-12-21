@@ -19,10 +19,10 @@ public static class MatchProtocol
 }
 
 public sealed record RoomRules(int Count = 3, bool Items = true, bool Night = false,
-    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, int Durability = 300)
+    Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, int Durability = 300, GimmickRuleSet? Gimmicks = null)
 {
     public bool Valid() => Count is 3 or 6 && Durability is 100 or 200 or 300 or 400 or 500 &&
-        Enum.IsDefined(Weather) && Enum.IsDefined(Terrain);
+        Enum.IsDefined(Weather) && Enum.IsDefined(Terrain) && Gimmicks?.Valid() != false;
 }
 
 public sealed record Command(string Kind, string? Team = null, TrainerItem[]? Bag = null, RoomRules? Rules = null,
@@ -37,7 +37,7 @@ public sealed record MatchSetup(RoomRules Rules, uint Seed, TeamSet[][] Teams, T
 {
     public BattleWorld Preview(DataRegistry data)
     {
-        var world = new BattleWorld(data, new Arena(10000), Rules.Durability, Seed, Rules.Items)
+        var world = new BattleWorld(data, new Arena(10000), Rules.Durability, Seed, Rules.Items, Rules.Gimmicks)
         { Weather = Rules.Weather, Terrain = Rules.Terrain };
         world.BeginPreview(Teams[0].Select(x => x.ToMember(data)).ToArray(),
             Teams[1].Select(x => x.ToMember(data)).ToArray(), Rules.Count);
@@ -59,14 +59,15 @@ public sealed record MatchStart(MatchSetup Setup, int[][] Picks, int Elapsed)
     }
 }
 
-public sealed record UnitState(string Species, int X, int Y, int Z, int Hp, int Stamina, MajorStatus Status, int Alive, int SwitchCd, int BagCd, int Q, int E, int R, int F)
+public sealed record UnitState(string Species, int X, int Y, int Z, int Hp, int Stamina, MajorStatus Status, int Alive, int SwitchCd, int BagCd, int Q, int E, int R, int F,
+    Gimmick Used = Gimmick.None, string Tera = "")
 {
     public static UnitState Read(BattleWorld w, int side)
     {
         var u = w.Units[side];
         int Cd(int i) => i < u.Skills.Moves.Count ? u.Skills.Cooldown(i) : 0;
         return new(u.Build.Species.Id, u.Position.X, u.Position.Y, u.Position.Z, u.Hp, u.Stamina, u.Build.Status,
-            w.Teams[side].Alive, w.Teams[side].Cooldown, w.Teams[side].Bag.Cooldown, Cd(0), Cd(1), Cd(2), Cd(3));
+            w.Teams[side].Alive, w.Teams[side].Cooldown, w.Teams[side].Bag.Cooldown, Cd(0), Cd(1), Cd(2), Cd(3), w.Gimmicks.Used(side), u.Build.TeraType ?? "");
     }
 }
 

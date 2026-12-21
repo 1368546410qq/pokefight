@@ -15,7 +15,7 @@ public partial class Main
     private string _folder = "";
     private ulong _started, _completeAt;
     private int _stage;
-    private bool _blink, _dodge, _predicted, _delayObserved, _walking;
+    private bool _transformed, _activated, _blink, _dodge, _predicted, _delayObserved, _walking;
     private int _motionStage;
     private float _largestStep;
     private float _settledError = float.PositiveInfinity;
@@ -65,6 +65,7 @@ public partial class Main
             if (_testPort > 0)
             {
                 _rules = _rules with { Weather = Weather.Sandstorm, Terrain = Terrain.None };
+                if (_testRole == "host") _roster[0] = _roster[0] with { Item = "absolite" };
                 if (_testRole == "guest") _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat("Shedinja\nAbility: Wonder Guard\n- Shadow Ball", 6)));
             }
             _stage = 2;
@@ -127,7 +128,7 @@ public partial class Main
     private void CheckPlayback()
     {
         if (!Watching) { FailCheck("replay stopped early"); return; }
-        if (!_captured && _playback!.Played >= 74) { Snap("playback"); _captured = true; }
+        if (!_captured && _playback!.Played >= 42) { Snap("playback"); _captured = true; }
         if (!Finished) return;
         if (World.Tick != _expectedTick || World.Winner != 0 || _playback!.Played != _playback.Total) { FailCheck("replay divergence"); return; }
         int frames = _playback.Played;
@@ -135,15 +136,15 @@ public partial class Main
         ClickButton("播放选中录像");
         if (_playback?.Total != frames || _playback.Played != 0) { FailCheck("replay library"); return; }
         Press(Key.Escape);
-        GD.Print($"ONLINE PASS role={_testRole} ticks={frames} winner=0 blink=true predictedDodge=true maxStep={_largestStep:F3}m settled={_settledError:F3}m replay=verified");
+        GD.Print($"ONLINE PASS role={_testRole} ticks={frames} winner=0 mega=true tera=true blink=true predictedDodge=true maxStep={_largestStep:F3}m settled={_settledError:F3}m replay=verified");
         _passed = true; GetTree().Quit();
     }
     private void ImpairedCheck()
     {
         if (_lastReplay != null)
         {
-            if (!_blink || !_dodge || !_predicted || !_walking || !_delayObserved || _largestStep > .65f || _settledError > .10f || World.Winner != 0)
-            { FailCheck($"blink={_blink} dodge={_dodge} predict={_predicted} walk={_walking} delay={_delayObserved} maxStep={_largestStep} settled={_settledError}"); return; }
+            if (!_transformed || !_blink || !_dodge || !_predicted || !_walking || !_delayObserved || _largestStep > .65f || _settledError > .10f || World.Winner != 0)
+            { FailCheck($"transformed={_transformed} blink={_blink} dodge={_dodge} predict={_predicted} walk={_walking} delay={_delayObserved} maxStep={_largestStep} settled={_settledError}"); return; }
             _expectedTick = World.Tick;
             Snap("result"); Press(Key.P);
             if (_playback == null) { FailCheck("playback did not open"); return; }
@@ -164,7 +165,8 @@ public partial class Main
         {
             if (_prediction.Motion.IsDodging && !World.Units[LocalSide].IsDodging) _predicted = true;
         }
-        if (_motionStage == 0 && World.ActiveTicks >= 16) { Press(Key.W); _motionStage++; }
+        if (!_activated) { Press(LocalSide == 0 ? Key.G : Key.H); _activated = true; }
+        if (_motionStage == 0 && World.ActiveTicks >= 16 && _transformed) { Press(Key.W); _motionStage++; }
         else if (_motionStage == 1 && _walking && World.ActiveTicks >= 26) { Press(Key.Alt); _motionStage++; }
         else if (_motionStage == 2 && World.ActiveTicks >= 36) { Press(Key.Alt, false); Press(Key.W, false); _motionStage++; }
         else if (_motionStage == 3 && World.ActiveTicks >= 55) { Press(LocalSide == 0 ? Key.E : Key.Q); _motionStage++; }
@@ -185,6 +187,7 @@ public partial class Main
             BagEnabled != _rules.Items || World.TeamSize != _rules.Count)) FailCheck("rules not applied");
         if (n.Kind == "frames" && _testPort > 0)
         {
+            _transformed |= World.Units[0].IsMega && World.Units[1].Build.TeraType == "Bug";
             _delayObserved |= n.Delays!.Any(d => d.Left > 0 && d.Right > 0);
             _blink |= n.Events!.Any(events => events.Any(e => e.Action == "blink"));
             _dodge |= World.Units[LocalSide].IsDodging;

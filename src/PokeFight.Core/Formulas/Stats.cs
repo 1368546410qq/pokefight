@@ -29,6 +29,7 @@ public sealed record Combatant
     public BaseStats Stats { get; }
     public string Ability { get; init; } = "";
     public string Item { get; init; } = "";
+    public string? PlannedTera { get; init; }
     public string? TeraType { get; init; }
     public StatStages Stages { get; init; }
     public MajorStatus Status { get; init; }
@@ -47,6 +48,18 @@ public sealed record Combatant
     public bool HasType(string type) => SingleType is string current ? current == type : Species.Types.Contains(type);
     public bool Floats => HasType("Flying") || Ability == "levitate";
 
+    private readonly Nature _nature;
+    private readonly BaseStats _ivs, _evs;
+    internal Combatant ChangeForm(Species form, string ability) => new(form, _nature, Level, _ivs, _evs)
+    {
+        Ability = ability,
+        Item = Item,
+        Stages = Stages,
+        Status = Status,
+        PlannedTera = PlannedTera,
+        TeraType = TeraType
+    };
+
     public Combatant(Species species, Nature nature, int level = 50, BaseStats? ivs = null, BaseStats? evs = null)
     {
         if (level is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(level));
@@ -54,6 +67,7 @@ public sealed record Combatant
         Level = level;
         ivs ??= new(31, 31, 31, 31, 31, 31);
         evs ??= new(0, 0, 0, 0, 0, 0);
+        (_nature, _ivs, _evs) = (nature, ivs, evs);
         int[] effort = [evs.Hp, evs.Atk, evs.Def, evs.Spa, evs.Spd, evs.Spe];
         if (effort.Any(v => v is < 0 or > 252) || effort.Sum() > 510)
             throw new ArgumentOutOfRangeException(nameof(evs));

@@ -14,7 +14,9 @@ internal sealed class FighterView
     private readonly ShaderMaterial _material;
     private readonly OmniLight3D _light;
     private readonly Decal _marker, _wheel, _shadow, _guard, _wind;
-    private bool _broken;
+    private string? _spriteId;
+    internal TransformationView Transformation { get; }
+    internal string? SpriteId => _spriteId;
     private readonly SpriteClip[] _clips = new SpriteClip[4];
     private readonly Color _color;
     private Texture2D? _last;
@@ -22,6 +24,7 @@ internal sealed class FighterView
     private float _stride;
     public void Hide()
     {
+        Transformation.Hide();
         _body.Visible = false;
         _light.LightEnergy = 0;
         _marker.Hide(); _wheel.Hide(); _shadow.Hide(); _guard.Hide(); _wind.Hide();
@@ -30,18 +33,20 @@ internal sealed class FighterView
     private PokemonEntity? _unit;
     public void Bind(AssetManifest assets, PokemonEntity unit)
     {
-        if (_unit == unit && _broken == unit.DisguiseBroken) return;
-        _broken = unit.DisguiseBroken;
+        if (_unit == unit && _spriteId == unit.SpriteId()) return;
+        if (_unit != null) Transformation.Hide();
+        _spriteId = unit.SpriteId();
         _unit = unit;
         Flash = Power = 0;
         var species = unit.Build.Species;
         foreach (var state in Enum.GetValues<AnimState>())
-            _clips[(int)state] = assets.GetSpriteFrames(species.BaseSpecies, unit.SpriteId(), false, false, state);
+            _clips[(int)state] = assets.BattleSprite(species, _spriteId, state);
     }
     public float Flash;
     public float Power;
     public FighterView(Node3D root, AssetManifest assets, PokemonEntity unit, Color tint)
     {
+        Transformation = new(root);
         _color = tint;
         Bind(assets, unit);
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/hd2d_sprite.gdshader") };
@@ -88,6 +93,7 @@ internal sealed class FighterView
         h *= 1 - .78f * red;
         _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
         _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
+        Transformation.Update(unit, _material, p, h, time);
         _material.SetShaderParameter("facing", (rival.Position.X >= unit.Position.X ? 1f : -1f) * (clip.External ? -1 : 1));
         _material.SetShaderParameter("flash_white", Flash);
         Color status = unit.Build.Status switch

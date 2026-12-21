@@ -62,7 +62,7 @@ public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notic
             return;
         }
         if (cmd.Kind != "input" || cmd.Input is not { } f || Finished) return;
-        if (f.X is < -1000 or > 1000 || f.Z is < -1000 or > 1000 || f.Skill is < 0 or > 3 ||
+        if (!Enum.IsDefined(f.GimmickTrigger) || f.X is < -1000 or > 1000 || f.Z is < -1000 or > 1000 || f.Skill is < 0 or > 3 ||
             f.SwitchTo is < 1 or > 5 || f.PivotTo is < 0 or > 5 || f.ItemSlot is < 0 or > 2 ||
             f.ItemTarget is < 0 or > 5 || f.Aim is { X: < -100000 or > 100000 } or { Z: < -100000 or > 100000 }) return;
         // Coalesce bursts without dropping a key press or extending a one-shot into the next tick.
@@ -71,6 +71,7 @@ public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notic
         {
             Jump = f.Jump || prev.Jump && _age[side] == 0,
             Dodge = f.Dodge || prev.Dodge && _age[side] == 0,
+            GimmickTrigger = f.GimmickTrigger == Gimmick.None ? prev.GimmickTrigger : f.GimmickTrigger,
             Skill = f.Skill ?? prev.Skill,
             SwitchTo = f.SwitchTo ?? prev.SwitchTo,
             PivotTo = f.PivotTo ?? prev.PivotTo,
@@ -93,7 +94,7 @@ public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notic
         var pair = _pending.ToArray();
         for (int i = 0; i < 2; i++)
             _pending[i] = ++_age[i] >= 12 ? default : pair[i] with
-            { Skill = null, SwitchTo = null, PivotTo = null, ItemSlot = null, ItemTarget = 0 };
+            { GimmickTrigger = Gimmick.None, Skill = null, SwitchTo = null, PivotTo = null, ItemSlot = null, ItemTarget = 0 };
         var delay = new Rewind(_delay[0], _delay[1]);
         _world.Step(pair, rewind: delay);
         _delays.Add(delay);

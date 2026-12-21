@@ -80,6 +80,17 @@ public sealed class AssetManifest
         }
     }
 
+    internal SpriteClip BattleSprite(Species species, string form, AnimState state)
+    {
+        // An evolved silhouette must stay recognizable even if only the base form is animated.
+        if (species.IsMega)
+        {
+            var exact = GetSpriteFrames(form, form, false, false, state);
+            if (exact.External) return exact;
+        }
+        return GetSpriteFrames(species.BaseSpecies, form, false, false, state);
+    }
+
     public SpriteClip GetSpriteFrames(string speciesId, string formId, bool isShiny, bool isBackView, AnimState state)
     {
         var form = string.IsNullOrEmpty(formId) ? speciesId : formId;

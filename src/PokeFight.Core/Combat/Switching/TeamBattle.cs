@@ -76,6 +76,7 @@ public sealed partial class BattleWorld
 
     private void CheckFaints()
     {
+        foreach (var unit in _units) if (unit.Hp == 0) EndTransformations(unit);
         if (_teams.Length == 0 || _units.All(u => u.Hp > 0)) return;
         if (_teams[0].Alive == 0 || _teams[1].Alive == 0)
         {

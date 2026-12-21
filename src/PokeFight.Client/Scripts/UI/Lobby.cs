@@ -134,6 +134,8 @@ public partial class Main
     internal Texture2D? TrainerIcon(TrainerItem item) => _assets.ImageFor("trainerItems", item.ToString().ToLowerInvariant());
     private Texture2D PortraitOf(string id) => _assets.GetSpriteFrames(_data.Species[id].BaseSpecies, id, false, false, AnimState.Idle).Frames[0];
 
+    private static readonly string[] ModeLabels = ["Mega + 太晶", "二选一", "仅 Mega", "仅太晶", "禁用变身"];
+    private static readonly GimmickRuleSet?[] Modes = [null, new(1), new(1, Gimmick.Mega), new(1, Gimmick.Terastallize), new(1, Gimmick.None)];
     private void Lobby(string message = "")
     {
         Page("联机大厅", "POKEFIGHT     /     单打联赛      ·      Lv. 50", "返回单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
@@ -166,7 +168,8 @@ public partial class Main
         SelectBox(Skies, (int)_rules.Weather, 621, 465, 180, i => _rules = _rules with { Weather = (Weather)i });
         SelectBox(Grounds, (int)_rules.Terrain, 815, 465, 150, i => _rules = _rules with { Terrain = (Terrain)i });
         ActionButton("创建私人房间", 980, 462, 223, () => ConnectRoom("create"), true);
-        Caption("我的训练家背包    /    Z · X · C", 621, 528, 560);
+        Caption("我的训练家背包    /    Z · X · C", 621, 528, 310);
+        SelectBox(ModeLabels, Array.IndexOf(Modes, _rules.Gimmicks), 980, 520, 223, i => _rules = _rules with { Gimmicks = Modes[i] });
         for (int i = 0; i < 3; i++)
         {
             int slot = i;
@@ -178,7 +181,18 @@ public partial class Main
         GD.Print($"Lobby · icon={_assets.ImageFor("icons", "absol") != null} held={_assets.ImageFor("items", "lifeorb") != null} music={_music.Stream != null}");
     }
 
-    private static string Summary(RoomRules r) => $"6 选 {r.Count}    /    {(r.Items ? "允许背包" : "禁用背包")}    /    {(r.Night ? "夜晚" : "白天")}    /    {Skies[(int)r.Weather]}    /    {Grounds[(int)r.Terrain]}    /    耐久 ×{r.Durability / 100}";
+    private static string Summary(RoomRules r)
+    {
+        var rules = r.Gimmicks ?? new();
+        string label = rules.AllowedGimmicks switch
+        {
+            Gimmick.None => "禁用变身",
+            Gimmick.Mega => "仅 Mega",
+            Gimmick.Terastallize => "仅太晶",
+            _ => rules.MaxGimmicksPerPlayer == 1 ? "二选一" : "Mega + 太晶"
+        };
+        return $"6 选 {r.Count}  /  {(r.Items ? "允许背包" : "禁用背包")}  /  {(r.Night ? "夜晚" : "白天")}  /  {Skies[(int)r.Weather]}  /  {Grounds[(int)r.Terrain]}  /  耐久 ×{r.Durability / 100}  /  {label}";
+    }
     private void Waiting(Notice notice)
     {
         Page(notice.Code == null ? "快速匹配" : "私人房间", Summary(notice.Rules!), "取消并返回", () => LeaveOnline());
@@ -221,7 +235,7 @@ public partial class Main
     private void Describe(int i)
     {
         var set = _roster[i];
-        _details.Text = string.Join("  /  ", set.Moves.Select(m => _data.Moves[m].Base.Name)) + (set.Item == "" ? "" : "     ·     " + _data.Items[set.Item].Name);
+        _details.Text = string.Join("  /  ", set.Moves.Select(m => _data.Moves[m].Base.Name)) + "    ·    太晶 " + set.Tera + (set.Item == "" ? "" : "     ·     " + _data.Items[set.Item].Name);
     }
     private void Clock(Notice n)
     {

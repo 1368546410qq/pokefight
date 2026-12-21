@@ -74,6 +74,11 @@ internal sealed class ArenaCheck
             var pack = new AssetManifest(folder.FullName, data);
             var baseClip = pack.GetSpriteFrames("absol", "absolmega", false, false, AnimState.Move);
             var form = pack.GetSpriteFrames("absol", "absolmega", true, true, AnimState.Cast);
+            var evolved = pack.BattleSprite(data.Species["absolmega"], "absolmega", AnimState.Move);
+            var missingForm = pack.BattleSprite(data.Species["absolmegaz"], "absolmegaz", AnimState.Move);
+            if (!evolved.External || evolved.Frames.Length != 1 || evolved.Frames[0].GetWidth() != 8 ||
+                !missingForm.External || missingForm.Frames.Length != 2)
+                throw new InvalidOperationException("Mega silhouette or fallback failed");
             var still = pack.GetSpriteFrames("arcanine", "", false, false, AnimState.Idle);
             var fallback = pack.GetSpriteFrames("missing", "", false, false, AnimState.Idle);
             if (!baseClip.External || baseClip.Frames.Length != 2 || baseClip.Frames[0].GetWidth() != 4 ||

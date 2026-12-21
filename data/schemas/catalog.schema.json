@@ -138,7 +138,8 @@
           "num": { "type": "integer" },
           "name": { "type": "string" },
           "description": { "type": "string" },
-          "isBerry": { "type": "boolean" }
+          "isBerry": { "type": "boolean" },
+          "megaStone": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "pattern": "^[a-z0-9]+$" } }
         },
         "required": ["id","num","name","description","isBerry"],
         "additionalProperties": false

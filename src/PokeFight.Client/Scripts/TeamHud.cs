@@ -32,6 +32,12 @@ internal partial class BattleHud
         "galvantula" => "电蜘蛛",
         "tentacruel" => "毒刺水母",
         "charizard" => "喷火龙",
+        "charizardmegax" => "喷火龙 X",
+        "charizardmegay" => "喷火龙 Y",
+        "absolmega" => "阿勃梭鲁",
+        "absolmegaz" => "阿勃梭鲁 Z",
+        "scizormega" => "巨钳螳螂",
+        "greninjamega" => "甲贺忍蛙",
         "arcanine" => "风速狗",
         "garchomp" => "烈咬陆鲨",
         "pikachu" => "皮卡丘",
@@ -42,6 +48,7 @@ internal partial class BattleHud
     };
     private static string MoveName(CompiledMoveDef move) => move.Id switch
     {
+        "terablast" => "太晶爆发",
         "suckerpunch" => "突袭",
         "aurasphere" => "波导弹",
         "thunderbolt" => "十万伏特",
@@ -81,7 +88,7 @@ internal partial class BattleHud
         "flamethrower" => "喷射火焰",
         _ => move.Base.Name
     };
-    private static (string Name, Color Tint) Element(string id) => id switch
+    internal static (string Name, Color Tint) Element(string id) => id switch
     {
         "Bug" => ("虫", new("bcdc67")),
         "Steel" => ("钢", new("b9cedf")),
@@ -136,7 +143,7 @@ internal partial class BattleHud
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);
         Button(Loadout, Game.ClimateTeam ? "环境配招   /   T 切回常规" : "常规配招   /   T 切换环境配招", new("283e55"), Frost);
-        Text("第一个选择的成员将首发", 1005, 364, 16, Gold);
+        Text("己方卡片   /   滚轮选太晶属性   ·   中键切换太晶爆发", 831, 363, 15, Gold);
         for (int side = 1; side >= 0; side--)
             for (int i = 0; i < 6; i++)
             {
@@ -151,6 +158,8 @@ internal partial class BattleHud
                 if (side == 0)
                 {
                     Text($"{i + 1}", x + 14, y + 26, 17, Frost);
+                    var tera = Element(u.PlannedTera);
+                    Text("晶·" + tera.Name, x + 36, y + 25, 14, tera.Tint);
                     if (rank > 0) Button(new(x + 97, y, 81, 34), rank == 1 ? "首发" : $"#{rank}", accent, Ink);
                 }
                 Portrait(u, x + 89, y + h - 104, side == 1 ? 86 : 100);
@@ -208,7 +217,7 @@ internal partial class BattleHud
             float x = rect.Position.X, y = rect.Position.Y;
             bool reviving = team.Bag.Target == i || Game.PendingRevive >= 0 && u.Hp == 0;
             bool marked = reviving || team.Selected == i || !choose && team.PivotChoice == i;
-            var tint = Element(u.Build.Species.Types[0]).Tint;
+            var tint = Element(u.Build.SingleType ?? u.Build.Species.Types[0]).Tint;
             Plate(x, y, 184, 65, marked ? new("544327") : Ink);
             Box(x, y + 5, 4, 55, tint);
             Portrait(u, x + 35, y + 32, 50);
