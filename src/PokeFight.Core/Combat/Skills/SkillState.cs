@@ -17,7 +17,14 @@ public sealed class SkillState
     internal JsonElement CounterRule { get; set; }
     internal PokemonEntity? Reserve { get; set; }
     private int _repeatWindow, _guardChain;
-    private readonly int[] _cooldowns;
+    private int[] _cooldowns;
+    internal SkillState MovementCopy()
+    {
+        var copy = (SkillState)MemberwiseClone();
+        copy._cooldowns = (int[])_cooldowns.Clone();
+        copy.Cast = Cast?.MovementCopy();
+        return copy;
+    }
     public int Cooldown(int slot) => _cooldowns[slot];
 
     internal SkillState(CompiledMoveDef[] moves)
@@ -39,8 +46,10 @@ public sealed class SkillState
         _repeatWindow = Cooldown(cast.Slot) + MoveTimeline.Ticks(step.GetProperty("repeatWindowSec").GetDouble());
     }
 
-    internal void EndCounter()
+    internal MoveTimeline? ExpiredCounter;
+    internal void EndCounter(bool expired = false)
     {
+        ExpiredCounter = expired ? Cast : null;
         StartCooldown(Cast!);
         CounterTicks = 0;
         Cast = null;
@@ -48,6 +57,7 @@ public sealed class SkillState
 
     internal void ResetOnExit()
     {
+        ExpiredCounter = null;
         if (CounterTicks > 0) EndCounter();
         Cast = null;
         Reserve = null;
@@ -67,7 +77,7 @@ public sealed class SkillState
         if (ShieldTicks > 0) ShieldTicks--;
         if (FollowMeTicks > 0) FollowMeTicks--;
         if (PivotTicks > 0) PivotTicks--;
-        if (CounterTicks > 0 && --CounterTicks == 0) EndCounter();
+        if (CounterTicks > 0 && --CounterTicks == 0) EndCounter(true);
         if (unit.Hp == 0 || unit.IsDodging || StunTicks > 0 || input.Skill is not int slot ||
             (uint)slot >= Moves.Count || Cooldown(slot) > 0) return;
         if (Cast != null && !(Moves[slot].Priority >= 4 && Cast.Released && CounterTicks == 0 &&

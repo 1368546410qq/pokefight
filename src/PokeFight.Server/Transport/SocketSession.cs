@@ -9,19 +9,30 @@ namespace PokeFight.Server.Transport;
 
 internal static class SocketSession
 {
-    public static async Task Run(HttpContext context, MatchLobby lobby)
+    public static async Task Run(HttpContext context, MatchLobby lobby, BattleTransport battle)
     {
         if (!context.WebSockets.IsWebSocketRequest) { context.Response.StatusCode = 400; return; }
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         var output = Channel.CreateBounded<Notice>(90);
         var player = new Player(message => { if (!output.Writer.TryWrite(message)) stop.Cancel(); });
+        var ticket = battle.Register(player);
+        player.Send(new("udp", Port: battle.Port, Ticket: ticket));
         async Task Write()
         {
             try
             {
-                await foreach (var notice in output.Reader.ReadAllAsync(stop.Token))
+                await foreach (var outgoing in output.Reader.ReadAllAsync(stop.Token))
+                {
+                    var notice = outgoing;
+                    if (notice.Kind == "frames")
+                    {
+                        battle.Send(player, notice);
+                        if (notice.State!.Phase != Core.Combat.BattlePhase.Finished) continue;
+                        notice = new("result", State: notice.State);
+                    }
                     await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(notice, MatchProtocol.Json), WebSocketMessageType.Text, true, stop.Token);
+                }
             }
             finally { stop.Cancel(); }
         }
@@ -45,13 +56,14 @@ internal static class SocketSession
                 if (window.ElapsedMilliseconds >= 1000) { packets = 0; window.Restart(); }
                 if (++packets > 180) return;
                 var cmd = JsonSerializer.Deserialize<Command>(buffer.AsSpan(0, used), MatchProtocol.Json);
-                if (cmd == null) return;
+                if (cmd == null || cmd.Kind is not ("join" or "quick" or "create" or "pick") || !battle.Connected(player)) return;
                 lobby.Receive(player, cmd);
             }
         }
         catch (Exception e) when (e is JsonException or OperationCanceledException or WebSocketException) { }
         finally
         {
+            battle.Remove(player, ticket);
             lobby.Leave(player);
             stop.Cancel();
             try { await writer; }

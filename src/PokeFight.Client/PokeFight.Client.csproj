@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="LiteNetLib" Version="2.1.5" />
     <ProjectReference Include="../PokeFight.Core/PokeFight.Core.csproj" />
   </ItemGroup>
 </Project>

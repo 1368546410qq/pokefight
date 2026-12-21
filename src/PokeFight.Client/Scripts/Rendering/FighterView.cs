@@ -63,10 +63,9 @@ internal sealed class FighterView
         _wheel = new(root);
     }
 
-    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side)
+    public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side, Vector3 p, bool predictedDodge)
     {
         _body.Visible = true;
-        var p = Main.Point(unit);
         var cast = unit.Skills.Cast;
         bool counter = unit.Skills.CounterTicks > 0, guard = unit.Skills.ShieldTicks > 0;
         Flash = Mathf.Max(0, Flash - dt * 6);
@@ -106,7 +105,7 @@ internal sealed class FighterView
         else _guard.Hide();
         if (side.Tailwind > 0) _wind.Show(p, 1.7f, new("9bffec"), 6, progress: time);
         else _wind.Hide();
-        var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable ? Colors.White : _color;
+        var tint = counter ? new Color("e171ff") : guard ? new Color("59ff92") : unit.IsInvulnerable || predictedDodge ? Colors.White : _color;
         if (team.Bag.Remaining > 0) tint = team.Bag.ActiveItem.Revives() ? new("ffd559") : new("58ffb1");
         _light.Position = p + new Vector3(0, 1.25f, .45f);
         _light.LightColor = tint.Lerp(Colors.Red, red);

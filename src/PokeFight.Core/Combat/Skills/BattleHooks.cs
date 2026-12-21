@@ -51,7 +51,7 @@ internal sealed class CounterHook : IBattleEventHook
     {
         var attacker = world.Units[hit.Request.Source];
         var defender = world.Units[hit.Request.Target];
-        if (attacker.Team == defender.Team || defender.Skills.CounterTicks == 0 ||
+        if (attacker.Team == defender.Team || !world.CounterAvailable(attacker, defender) ||
             hit.Move.Base.Category is not ("Physical" or "Special")) return;
         hit.Cancelled = true;
         world.Counter(hit.Request, hit.Context);

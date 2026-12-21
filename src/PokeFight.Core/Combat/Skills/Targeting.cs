@@ -9,7 +9,7 @@ public sealed partial class BattleWorld
     {
         foreach (var other in _units)
             if (source != other && (source.Team != other.Team || cast.Move.Realtime.Doubles.FriendlyFire) &&
-                other.Reachable(cast.Move) && cast.Wheel.Contains(other.Position,
+                ContactAllowed(source, other, cast) && cast.Wheel.Contains(ContactPoint(source, other, cast),
                     source.Build.Stages.AimScaleAgainst(other.Build.Stages))) yield return other;
     }
 
@@ -36,8 +36,8 @@ public sealed partial class BattleWorld
                 .ThenBy(u => CastWheel.Distance(wheel.Origin, u.Position)).FirstOrDefault();
         }
         if (wheel.Shape.Mode == "ground_circle")
-            return targets.MinBy(u => CastWheel.Distance(u.Position, new(wheel.Center.X, 0, wheel.Center.Z)));
-        return targets.MinBy(u => wheel.Forward(u.Position));
+            return targets.MinBy(u => CastWheel.Distance(ContactPoint(source, u, cast), new(wheel.Center.X, 0, wheel.Center.Z)));
+        return targets.MinBy(u => wheel.Forward(ContactPoint(source, u, cast)));
     }
 
     private void Strike(int slot, PokemonEntity target, MoveTimeline cast, int count = 1)
@@ -83,10 +83,10 @@ public sealed partial class BattleWorld
             var wheel = cast.Wheel;
             foreach (var unit in world._units)
             {
-                if (unit == source || _passed.Contains(unit) || CastWheel.Distance(wheel.Origin, unit.Position) > radius) continue;
+                if (unit == source || _passed.Contains(unit) || CastWheel.Distance(wheel.Origin, world.ContactPoint(source, unit, cast)) > radius) continue;
                 _passed.Add(unit);
-                if (!unit.Reachable(cast.Move) || unit.IsInvulnerable || unit.Skills.ShieldTicks > 0 ||
-                    !wheel.Contains(unit.Position, source.Build.Stages.AimScaleAgainst(unit.Build.Stages))) continue;
+                if (!world.ContactAllowed(source, unit, cast) || unit.IsInvulnerable || unit.Skills.ShieldTicks > 0 ||
+                    !wheel.Contains(world.ContactPoint(source, unit, cast), source.Build.Stages.AimScaleAgainst(unit.Build.Stages))) continue;
                 // Lock the spread modifier at first contact for the entire expanding wave.
                 if (_spread == 0) _spread = Math.Max(1, world.Candidates(source, cast)
                     .Count(t => !t.IsInvulnerable && t.Skills.ShieldTicks == 0));

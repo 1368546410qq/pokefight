@@ -119,7 +119,7 @@ internal partial class BattleHud : Control
         var side = Game.World.Side(slot);
         string buffs = Timed("反射壁", side.Reflect) + Timed("光墙", side.LightScreen) + Timed("极光幕", side.AuroraVeil) + Timed("顺风", side.Tailwind);
         if (buffs.Length > 0) Text(buffs, x + 2, 157, 14, Main.Sides[slot], outline: true);
-        var point = Screen(Main.Point(unit) + Vector3.Up * 2.18f);
+        var point = Screen(Game.DisplayPoint(slot) + Vector3.Up * 2.18f);
         if (unit.Hp == 0) return;
         if (unit.Skills.CounterTicks > 0 || unit.Skills.ShieldTicks > 0)
             Text(unit.Skills.CounterTicks > 0 ? "突袭警戒" : "守住", point.X, point.Y - 14, 18, Colors.White, true, true);
@@ -193,9 +193,9 @@ internal partial class BattleHud : Control
                 Text($"{cd / 60f:F1}s", x + 55, 672, 17, hue);
             }
         }
-        Bar(426, 591, 430, 7, hero.Stamina / (float)PokemonEntity.MaxStamina, Gold);
+        Bar(426, 591, 430, 7, Game.LocalMotion.Stamina / (float)PokemonEntity.MaxStamina, Gold);
         Text("耐力", 386, 601, 14, Colors.White, true, true);
-        Text(hero.CooldownRemaining > 0 ? $"{hero.CooldownRemaining / 60f:F1}s" : "闪避", 894, 601, 14, Colors.White, true, true);
+        Text(Game.LocalMotion.CooldownRemaining > 0 ? $"{Game.LocalMotion.CooldownRemaining / 60f:F1}s" : "闪避", 894, 601, 14, Colors.White, true, true);
     }
     public override void _Draw()
     {
@@ -241,17 +241,19 @@ internal partial class BattleHud : Control
         Text(Game.Field.Night ? "风铃溪   ·   夜" : "风铃溪   ·   昼", 640, 49, 15, Gold, true);
         long seconds = Game.World.ActiveTicks / 60;
         Text($"{seconds / 60:00}:{seconds % 60:00}", 640, 83, 27, Colors.White, true);
-        Text("WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
-        Text("Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
+        Text(Game.Watching ? "WASD  平移    滚轮  缩放" : "WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
+        Text(Game.Watching ? "Home  跟随    M  静音" : "Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
         BattleBag();
-        Text(Game.Online ? "M 静音    V 景深    Esc 离开" : "N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
+        Text(Game.Watching ? "空格 暂停   Tab 倍速   Esc 退出" : Game.Online ? "M 静音    V 景深    Esc 离开" : "N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
+        if (Game.Watching) Text(Game.ReplayLabel, 640, 18, 13, Gold, true, true);
+        if (Game.Online && !Game.Finished) Text($"UDP   {Game.Rtt} ms", 640, 18, 13, Frost, true, true);
         if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 508, 52, 16, Frost, true, true);
-        if (Game.Frozen || Game.Finished)
+        if (Game.Frozen && !Game.Watching || Game.Finished)
         {
             Box(0, 0, 1280, 720, new("09152a88"));
             Plate(420, 285, 440, 150, Ink);
             Text(Game.Finished ? Game.World.Winner is null ? "平局" : Game.World.Winner == Game.LocalSide ? "对战胜利" : "对战失利" : "暂停中", 640, 353, 38, Gold, true);
-            Text(Game.Online ? "Enter   返回大厅" : Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
+            Text(Game.Watching ? "Enter   返回录像列表" : Game.Online ? Game.OnlineResult : Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
         }
     }
 }

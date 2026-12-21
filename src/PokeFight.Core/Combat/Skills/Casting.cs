@@ -83,6 +83,7 @@ public sealed partial class BattleWorld
         switch (action)
         {
             case "counter":
+                state.ExpiredCounter = null;
                 state.CounterRule = step;
                 state.CounterTicks = MoveTimeline.Ticks(step.GetProperty("durationSec").GetDouble());
                 break;
@@ -114,7 +115,7 @@ public sealed partial class BattleWorld
                 break;
             case "dash":
                 var victim = SelectTarget(unit, cast);
-                var point = wheel.Along(victim == null ? wheel.Range : wheel.Forward(victim.Position));
+                var point = wheel.Along(victim == null ? wheel.Range : wheel.Forward(ContactPoint(unit, victim, cast)));
                 unit.Dash(_arena, point);
                 if (victim != null && unit.Position.X == point.X && unit.Position.Z == point.Z)
                     Strike(slot, victim, cast);

@@ -31,7 +31,13 @@ public sealed class PokemonEntity
 
     public Combatant Build { get; internal set; }
     public int Team { get; }
-    public SkillState Skills { get; }
+    public SkillState Skills { get; private set; }
+    internal PokemonEntity MovementCopy()
+    {
+        var copy = (PokemonEntity)MemberwiseClone();
+        copy.Skills = Skills.MovementCopy();
+        return copy;
+    }
     public (int X, int Z) Facing => _facing;
     internal void Face(CastWheel wheel) => _facing = ((int)(wheel.X * 1000), (int)(wheel.Z * 1000));
     public int BoundTicks { get; internal set; }
@@ -86,16 +92,21 @@ public sealed class PokemonEntity
 
     public bool CanBeHit(Verticality verticality) => !IsInvulnerable && Reachable(verticality);
 
-    internal bool Reachable(CompiledMoveDef move) => Reachable(move.Realtime.Verticality, move.Id is "hurricane" or "smackdown");
+    internal int Deployment { get; private set; }
+    internal bool Reachable(CompiledMoveDef move) => LayerReachable(move, Skills.HighAir, Skills.Burrowed, IsAirborne);
+    internal bool LayerReachable(CompiledMoveDef move, bool high, bool buried, bool airborne) =>
+        LayerReachable(move.Realtime.Verticality, move.Id is "hurricane" or "smackdown", high, buried, airborne);
 
-    private bool Reachable(Verticality verticality, bool antiAir = false) => Hp > 0 &&
-        (!Skills.HighAir || verticality.HitLayer == "anti_air" || antiAir) &&
-        (!Skills.Burrowed || verticality.HitLayer == "anti_burrow" ||
+    private bool Reachable(Verticality verticality) => LayerReachable(verticality, false, Skills.HighAir, Skills.Burrowed, IsAirborne);
+    private bool LayerReachable(Verticality verticality, bool antiAir, bool high, bool buried, bool airborne) => Hp > 0 &&
+        (!high || verticality.HitLayer == "anti_air" || antiAir) &&
+        (!buried || verticality.HitLayer == "anti_burrow" ||
             verticality.BonusAgainstStates.Any(b => b.GetProperty("state").GetString() == "burrowed")) &&
-        (verticality.HitLayer != "ground_only" || !IsAirborne);
+        (verticality.HitLayer != "ground_only" || !airborne);
 
     internal void LeaveField()
     {
+        Deployment++;
         Skills.ResetOnExit();
         DireHitActive = false;
         ChoiceSlot = null;

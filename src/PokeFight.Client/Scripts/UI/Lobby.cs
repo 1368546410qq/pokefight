@@ -137,6 +137,7 @@ public partial class Main
     private void Lobby(string message = "")
     {
         Page("联机大厅", "POKEFIGHT     /     单打联赛      ·      Lv. 50", "返回单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
+        ActionButton("对战录像", 845, 29, 173, ReplayList);
         PanelAt(50, 100, 1180, 222);
         Caption("出战队伍", 76, 117, 220, 20, Colors.White);
         ActionButton("编辑队伍   /   Showdown", 957, 113, 248, () => Builder(0), true, 38);

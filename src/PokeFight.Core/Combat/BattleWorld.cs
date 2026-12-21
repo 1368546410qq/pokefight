@@ -31,6 +31,7 @@ public sealed partial class BattleWorld
     private readonly DataRegistry _data;
     private readonly DamageFormula _formula;
     private readonly Arena _arena;
+    internal Arena MovementArena => _arena;
     private readonly int _durabilityPercent;
     private uint _seed;
     public IReadOnlyList<PokemonEntity> Units { get; }
@@ -73,15 +74,17 @@ public sealed partial class BattleWorld
     public void Step(FrameInput input) => Step([input]);
 
     // One call advances exactly 1/60 s. Slots follow spawn order. Missing inputs are neutral.
-    public void Step(ReadOnlySpan<FrameInput> inputs = default, ReadOnlySpan<HitRequest> hits = default)
+    public void Step(ReadOnlySpan<FrameInput> inputs = default, ReadOnlySpan<HitRequest> hits = default, Rewind rewind = default)
     {
         if (inputs.Length > _units.Count) throw new ArgumentException("Unknown input slot", nameof(inputs));
         _events.Clear();
         if (Phase == BattlePhase.Finished) return;
         Tick++;
+        _rewind = rewind;
         if (Phase != BattlePhase.Active)
         {
             AdvancePause(inputs);
+            RememberPositions();
             return;
         }
         ActiveTicks++;
@@ -110,6 +113,7 @@ public sealed partial class BattleWorld
         FinishEnvironment();
         FinishTrainerItems();
         CheckFaints();
+        RememberPositions();
     }
 
     private int NextRandom(uint exclusiveMax)

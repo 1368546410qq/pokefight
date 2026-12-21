@@ -187,7 +187,7 @@ internal partial class BattleHud
         string prompt = w.Phase switch
         {
             BattlePhase.Finished => "对战结束",
-            BattlePhase.FaintSwitchPause => choose ? "选择补位" : "等待补位",
+            BattlePhase.FaintSwitchPause => choose && !Game.Watching ? "选择补位" : "等待补位",
             BattlePhase.SwitchReady => "准备中",
             _ when Game.PendingRevive >= 0 => "选择复活目标",
             _ when team.Bag.Target > 0 => $"复活中   /   F{team.Bag.Target}",
@@ -220,10 +220,10 @@ internal partial class BattleHud
         }
         string hint = choose ? "点击或按对应 F 键补位" : "Ctrl + F1–F5  预选替补";
         if (Game.PendingRevive >= 0) hint = "选择倒下成员 · 再按道具取消";
-        if (!Game.Finished && (choose || team.Alive > 1 || Game.PendingRevive >= 0)) Text(hint, 32, 221 + 72 * (team.Members.Count - 1), 15, Colors.White, outline: true);
+        if (!Game.Watching && !Game.Finished && (choose || team.Alive > 1 || Game.PendingRevive >= 0)) Text(hint, 32, 221 + 72 * (team.Members.Count - 1), 15, Colors.White, outline: true);
         if (Game.Choosing || w.Phase == BattlePhase.SwitchReady || hero.Skills.PivotTicks > 0)
         {
-            string label = w.Phase == BattlePhase.SwitchReady ? "准备继续" : choose ? "选择补位成员" : Game.Choosing ? "对方正在补位" : "游击 · 超时自动换人";
+            string label = w.Phase == BattlePhase.SwitchReady ? "准备继续" : choose ? Game.Watching ? "我方正在补位" : "选择补位成员" : Game.Choosing ? "对方正在补位" : "游击 · 超时自动换人";
             int ticks = w.Phase == BattlePhase.Active ? hero.Skills.PivotTicks : w.PauseTicks;
             Plate(465, 155, 350, 62, Ink);
             Text($"{label}    {ticks / 60f:F1}s", 640, 195, 23, Gold, true);

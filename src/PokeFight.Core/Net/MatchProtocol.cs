@@ -30,7 +30,8 @@ public sealed record Command(string Kind, string? Team = null, TrainerItem[]? Ba
 
 public sealed record Notice(string Kind, string? Message = null, string? Code = null, int Side = 0,
     RoomRules? Rules = null, string[]? Opponent = null, int Remaining = 0, bool Ready = false,
-    MatchStart? Start = null, FrameInput[][]? Frames = null, SkillEvent[][]? Events = null, MatchState? State = null);
+    MatchStart? Start = null, FrameInput[][]? Frames = null, SkillEvent[][]? Events = null, MatchState? State = null,
+    int Ack = 0, Rewind[]? Delays = null, int Port = 0, string? Ticket = null);
 
 public sealed record MatchSetup(RoomRules Rules, uint Seed, TeamSet[][] Teams, TrainerItem[][] Bags)
 {

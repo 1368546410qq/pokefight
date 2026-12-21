@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$Godot,
     [switch]$Graphics,
-    [switch]$Quick
+    [switch]$Quick,
+    [switch]$Impaired
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -9,11 +10,13 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) ("pokefight-" + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $folder | Out-Null
 Write-Host "Online smoke logs $folder"
 $jobs = @()
+$relay = $null
+if ($Quick -and $Impaired) {throw 'The impaired scenario requires private room rules'}
 function Start-MatchProcess([string]$name, [string]$exe, [string[]]$options) {
     Start-Process -FilePath $exe -ArgumentList $options -WorkingDirectory $root -PassThru -WindowStyle Hidden -RedirectStandardOutput "$folder/$name.log" -RedirectStandardError "$folder/$name.err"
 }
 try {
-    $server = Start-MatchProcess 'server' 'dotnet' @('src/PokeFight.Server/bin/Debug/net10.0/PokeFight.Server.dll','--urls','http://127.0.0.1:0')
+    $server = Start-MatchProcess 'server' 'dotnet' @('src/PokeFight.Server/bin/Debug/net10.0/PokeFight.Server.dll','--urls','http://127.0.0.1:0','--UdpPort','0')
     $jobs += $server
     $limit = (Get-Date).AddSeconds(15)
     do {
@@ -23,11 +26,21 @@ try {
     $portNumber = $Matches[1]
     $health = Invoke-RestMethod "http://127.0.0.1:$portNumber/health"
     if ($health.tickRate -ne 60) { throw 'Unexpected server' }
+    if ($Impaired) {
+        $relay = Start-MatchProcess 'relay' 'python' @('src/PokeFight.Tests/udp_relay.py', $health.udpPort, ('"' + $folder + '"'))
+        $deadline = (Get-Date).AddSeconds(5)
+        do {
+            Start-Sleep -Milliseconds 100
+            if ($relay.HasExited -or (Get-Date) -gt $deadline) {throw 'UDP relay failed'}
+        } until (Test-Path "$folder/ports")
+        $ports = (Get-Content -Raw "$folder/ports").Split(' ')
+    }
     foreach ($role in @('host','guest')) {
         $options = @('--path','src/PokeFight.Client','--max-fps','60','--log-file',('"' + $folder + '/' + $role + '.godot.log"'))
         if (!$Graphics) { $options += '--headless' }
         $options += @('--','--online-test',$role,('"' + $folder + '"'),"ws://127.0.0.1:$portNumber/ws")
         if ($Graphics) { $options += '--capture' }
+        if ($Impaired) { $options += @('--relay', $ports[$jobs.Count-1]) }
         if ($Quick) { $options += '--quick' }
         $jobs += Start-MatchProcess $role $Godot $options
     }
@@ -39,10 +52,16 @@ try {
     }
     foreach ($role in @('host','guest')) {
         $log = Get-Content -Path "$folder/$role.log","$folder/$role.err","$folder/$role.godot.log"
-        $log | Select-String 'ONLINE PASS|Online ·|Lobby ·' | Sort-Object -Unique
+        $log | Select-String 'ONLINE PASS|Online ·|Lobby ·|UDP RTT|Replay saved' | Sort-Object -Unique
         if (!($log -match "ONLINE PASS role=$role") -or $log -match 'ERROR:|ONLINE FAIL') { throw "$role did not pass" }
     }
+    if ($Impaired) {
+        $stats=Get-Content "$folder/relay.log" -Tail 1
+        $stats
+        if (!$stats -or $stats -match 'dropped .*\b0\b' -or @(Get-ChildItem "$folder/*.pfr").Count -ne 2) {throw 'Missing packet loss or replays'}
+    }
 } finally {
+    if ($relay -and !$relay.HasExited) { $relay.Kill($true) }
     foreach ($job in $jobs) { if (!$job.HasExited) { $job.Kill($true) } }
     Get-Content "$folder/*.err" -ErrorAction SilentlyContinue | Select-Object -Last 20
 }

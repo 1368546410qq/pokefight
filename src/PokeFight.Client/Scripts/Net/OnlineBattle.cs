@@ -16,6 +16,37 @@ public partial class Main
     private Command? _pendingJoin;
     private ulong _since;
     private bool _waiting;
+    private BattleLink? _link;
+    private Prediction? _prediction;
+    private RemoteMotion _remote = new();
+    private MatchState? _result;
+    private readonly Vector3[] _display = new Vector3[2];
+    private Vector3 _offset;
+    private int _testPort;
+    internal Vector3 DisplayPoint(int side) => _prediction == null ? Point(World.Units[side]) : _display[side];
+    internal PokemonEntity LocalMotion => _prediction?.Motion ?? World.Units[LocalSide];
+    internal int Rtt => _link?.Rtt ?? 0;
+    private void UpdateMotion(double delta)
+    {
+        if (_prediction == null) return;
+        _offset = _offset.Lerp(Vector3.Zero, 1 - Mathf.Exp(-18 * (float)delta));
+        // A burst of physics ticks after a delayed render must not turn a dodge into a teleport.
+        // Allow the full 300 mm/tick dash plus catch-up, capped at two dash steps per render.
+        float advance = Mathf.Clamp((float)delta * 24f, .3f, .6f);
+        _display[LocalSide] = _display[LocalSide].MoveToward(Point(_prediction.Motion) + _offset, advance);
+        var p = _remote.Sample(delta);
+        _display[1 - LocalSide] = _display[1 - LocalSide].MoveToward(new Vector3(p.X, p.Y, p.Z) * .001f, advance);
+        MeasureMotion();
+    }
+    private void Reconcile(Notice n)
+    {
+        bool Jumped(int side) => n.Events!.Any(events => events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash"));
+        var before = Point(_prediction!.Motion);
+        _prediction.Confirm(n.Ack);
+        for (int side = 0; side < 2; side++)
+            if (Jumped(side)) _display[side] = Point(World.Units[side]);
+        _offset = Jumped(LocalSide) ? Vector3.Zero : (_offset + before - Point(_prediction.Motion)).LimitLength(1.5f);
+    }
 
     private void ConnectRoom(string kind)
     {
@@ -40,12 +71,13 @@ public partial class Main
             if (_socket.GetReadyState() == WebSocketPeer.State.Open) { _socket.Close(); _socket.Poll(); }
             _socket.Dispose(); _socket = null;
         }
+        _link?.Dispose(); _link = null; _prediction = null; _result = null;
         _pendingJoin = null;
     }
-    public override void _ExitTree() => DisconnectRoom();
+    public override void _ExitTree() { DisconnectRoom(); _playback?.Dispose(); }
     private void LeaveOnline(string reason = "")
     {
-        DisconnectRoom(); _selecting = false;
+        DisconnectRoom(); _selecting = false; _recording = null;
         if (Online)
         {
             LocalSide = 0; Online = false; BagEnabled = _offlineBag; Field.Night = _offlineNight;
@@ -58,31 +90,51 @@ public partial class Main
     {
         if (_testRole != null) OnlineCheck();
         if (_socket == null) return;
-        _socket.Poll();
+        try { PollRoom(); }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or System.Collections.Generic.KeyNotFoundException
+            or System.IO.InvalidDataException or System.IO.IOException or System.Net.Sockets.SocketException)
+        { LeaveOnline("连接或数据异常，" + e.Message); }
+    }
+    private void PollRoom()
+    {
+        _socket!.Poll();
         if (_socket.GetReadyState() == WebSocketPeer.State.Closed) { LeaveOnline("已断开，请检查服务器地址与网络"); return; }
         if (!_waiting && Time.GetTicksMsec() - _since > 10000)
         { LeaveOnline("服务器响应超时"); return; }
         if (_socket.GetReadyState() != WebSocketPeer.State.Open) return;
-        if (_pendingJoin != null) { var cmd = _pendingJoin; _pendingJoin = null; Send(cmd); }
+        _link?.Poll();
+        if (_link?.Lost == true) { LeaveOnline("UDP 连接已断开，请检查服务端 UDP 端口"); return; }
+        if (_pendingJoin != null && _link?.Connected == true) { var cmd = _pendingJoin; _pendingJoin = null; Send(cmd); }
         while (_socket != null && _socket.GetAvailablePacketCount() > 0)
         {
             _since = Time.GetTicksMsec();
-            try
-            {
-                var msg = JsonSerializer.Deserialize<Notice>(_socket.GetPacket(), MatchProtocol.Json);
-                if (msg == null) { LeaveOnline("空消息"); return; }
-                Receive(msg);
-            }
-            catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or System.Collections.Generic.KeyNotFoundException)
-            { LeaveOnline("协议或数据不一致，" + e.Message); return; }
+            var msg = JsonSerializer.Deserialize<Notice>(_socket.GetPacket(), MatchProtocol.Json);
+            if (msg == null) { LeaveOnline("空消息"); return; }
+            Receive(msg);
         }
-        if (Online && !Finished) Send(new("input", Input: ReadPlayer()));
+        while (Online && _link != null && _link.Packets.TryDequeue(out var packet))
+        {
+            _since = Time.GetTicksMsec();
+            if (packet.State!.Tick != World.Tick + packet.Frames!.Length) { LeaveOnline("UDP 快照帧序错误"); return; }
+            Receive(packet);
+        }
+        if (Online && !Finished) _link!.Send(_prediction!.Predict(ReadPlayer()));
+        if (Online && Finished && _result != null)
+        {
+            if (_result != MatchState.Read(World)) { LeaveOnline("结算状态不一致"); return; }
+            SaveReplay();
+            DisconnectRoom();
+        }
     }
     private void Receive(Notice n)
     {
         switch (n.Kind)
         {
             case "error": case "left": LeaveOnline(n.Message ?? "已退出房间"); return;
+            case "udp":
+                _link = new BattleLink(new Uri(_address).DnsSafeHost, _testPort == 0 ? n.Port : _testPort, n.Ticket!);
+                return;
+            case "result": _result = n.State; return;
             case "waiting": _waiting = true; Waiting(n); break;
             case "preview": _waiting = false; TeamSelect(n); break;
             case "clock": Clock(n); break;
@@ -90,27 +142,27 @@ public partial class Main
                 var start = n.Start!;
                 _selecting = false; ClosePage();
                 _offlineBag = BagEnabled; _offlineNight = Field.Night;
-                Online = true; LocalSide = n.Side;
-                World = start.Begin(_data);
-                BagEnabled = World.TrainerItemsEnabled;
-                Field.Night = start.Setup.Rules.Night;
-                Field.Climate.Bind(World);
-                _switch = _pivot = null; _controls = new(); ResetItemInput(); _hud.Clear();
-                SyncFighters(); Cry(LocalSide);
+                Online = true; _recording = new(start, n.Side); _lastReplay = null;
+                BindMatch(start.Begin(_data), start, n.Side);
+                _prediction = new Prediction(World, LocalSide); _remote = new RemoteMotion(); _offset = Vector3.Zero;
+                _remote.Push(World.Tick, World.Units[1 - LocalSide].Position);
+                for (int side = 0; side < 2; side++) _display[side] = Point(World.Units[side]);
                 GD.Print($"Online · side={LocalSide} size={World.TeamSize} items={BagEnabled} night={Field.Night} sky={World.Weather} field={World.Terrain} cry={_cry.Stream != null}");
                 break;
             case "frames":
                 for (int i = 0; i < n.Frames!.Length; i++)
                 {
                     var before = Point(World.Units[LocalSide]);
-                    World.Step(n.Frames[i]);
+                    World.Step(n.Frames[i], rewind: n.Delays![i]);
+                    _remote.Push(World.Tick, World.Units[1 - LocalSide].Position, World.Events.Any(e => e.Slot != LocalSide && e.Action is "blink" or "switch" or "land" or "dash"));
                     if (!World.Events.SequenceEqual(n.Events![i])) { LeaveOnline($"第 {World.Tick} 帧事件与服务器不一致"); return; }
+                    _recording!.Append(World, n.Frames[i], n.Delays[i]);
                     RenderStep(BattleWorld.DeltaSeconds, before);
                 }
+                Reconcile(n);
                 break;
         }
         if (n.State != null && MatchState.Read(World) != n.State) { LeaveOnline($"第 {n.State.Tick} 帧与服务器不一致，请检查数据版本"); return; }
         if (_testRole != null) ObserveCheck(n);
-        if (Online && Finished) DisconnectRoom();
     }
 }

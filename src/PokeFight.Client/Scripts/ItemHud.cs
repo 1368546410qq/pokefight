@@ -181,9 +181,9 @@ internal partial class BattleHud
         var bag = team.Bag;
         var hero = world.Units[Game.LocalSide];
         if (hero.Build.Item != "") Text("携带   " + HeldName(hero.Build.Item), 32, 621, 16, Gold, outline: true);
-        Text("鼠标瞄准    按住蓄力 · 松开发射", 986, 709, 14, Frost, outline: true);
+        Text(Game.Watching ? Game.Field.FreeView == null ? "镜头    /    自动跟随" : "镜头    /    自由视角" : "鼠标瞄准    按住蓄力 · 松开发射", 986, 709, 14, Frost, outline: true);
         if (!Game.BagEnabled) { Text("纯对战    /    背包禁用", 1107, 660, 18, Frost, true, true); return; }
-        string heading = Game.PendingRevive >= 0 ? "按 F 键选择倒下的替补" : bag.Remaining > 0 ? "引导中    /    闪避取消" :
+        string heading = Game.PendingRevive >= 0 ? "按 F 键选择倒下的替补" : bag.Remaining > 0 ? Game.Watching ? "道具引导中" : "引导中    /    闪避取消" :
             bag.Cooldown > 0 ? $"共享冷却    {bag.Cooldown / 60f:F1}s" : "训练家背包";
         Text(heading, 1107, 602, 16, bag.Cooldown > 0 ? Gold : Frost, true, true);
         for (int i = 0; i < 3; i++)
@@ -206,8 +206,8 @@ internal partial class BattleHud
             var b = world.Teams[side].Bag;
             if (b.Remaining == 0) continue;
             float t = 1 - b.Remaining / (float)b.ActiveItem.Timing().Channel;
-            Vector2 foot = Screen(Main.Point(world.Units[side]));
-            Vector2 point = Screen(Main.Point(world.Units[side]) + Vector3.Up * 2.8f);
+            Vector2 foot = Screen(Game.DisplayPoint(side));
+            Vector2 point = Screen(Game.DisplayPoint(side) + Vector3.Up * 2.8f);
             Color tint = Tone(b.ActiveItem);
             var orb = new Vector2(side == 0 ? -22 : 1302, 440).Lerp(foot, t) + Vector2.Up * Mathf.Sin(t * Mathf.Pi) * 128;
             if (b.ActiveItem == MaxRevive)

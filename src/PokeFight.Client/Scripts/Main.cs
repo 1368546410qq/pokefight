@@ -80,10 +80,13 @@ public partial class Main : Node3D
 
     public override void _Input(InputEvent ev)
     {
+        if (Watching) { ReplayInput(ev); return; }
         if (_page != null) { MenuInput(ev); return; }
         if (ev is InputEventKey { Pressed: true, Echo: false } shortcut)
         {
             if (shortcut.Keycode == Key.M) { ToggleSound(); return; }
+            if (Online && Finished && shortcut.Keycode == Key.P && _lastReplay != null) { Watch(_lastReplay); return; }
+            if (Online && Finished && _recording != null) return;
             if (Online && (shortcut.Keycode == Key.Escape || Finished && shortcut.Keycode == Key.Enter))
             { LeaveOnline(); return; }
             if (Online && shortcut.Keycode == Key.N) return;
@@ -111,6 +114,7 @@ public partial class Main : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
         if (_page != null || Online) { NetworkTick(); return; }
         if (_itemCheck != null) { _itemCheck.Step(delta); return; }
         if (_teamCheck != null) { _teamCheck.Step(delta); return; }
@@ -146,7 +150,7 @@ public partial class Main : Node3D
         foreach (var orb in _orbs) orb.Visible = false;
         foreach (var ev in World.Events)
         {
-            if (ev.Action == "switch") { SyncFighters(); if (Online) Cry(ev.Slot); }
+            if (ev.Action == "switch") { SyncFighters(); if (Online || Watching) Cry(ev.Slot); }
             if (ev.Action == "hit") Fighters[ev.Target!.Value].Flash = 1;
             if (ev.Action == "spawn_hitbox")
             {
@@ -177,8 +181,10 @@ public partial class Main : Node3D
         if (Preview) { _hud.QueueRedraw(); return; }
         SyncFighters();
         float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
-        Field.Update(Point(World.Units[0]), Point(World.Units[1]), dt);
-        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i));
+        if (Watching) ReplayCamera((float)delta);
+        UpdateMotion(delta);
+        Field.Update(DisplayPoint(0), DisplayPoint(1), dt);
+        for (int i = 0; i < 2; i++) Fighters[i].Update(World.Units[i], World.Units[1 - i], World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging);
         _hud.QueueRedraw();
         _check?.Rendered();
         _environmentCheck?.Rendered();

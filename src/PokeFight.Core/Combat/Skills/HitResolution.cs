@@ -113,7 +113,8 @@ public sealed partial class BattleWorld
         var attacker = _units[incoming.Source];
         var unit = _units[incoming.Target];
         var rule = unit.Skills.CounterRule;
-        unit.Skills.EndCounter();
+        if (unit.Skills.CounterTicks > 0) unit.Skills.EndCounter();
+        else unit.Skills.ExpiredCounter = null;
         unit.GrantImmunity(MoveTimeline.Ticks(rule.GetProperty("invulnerableSec").GetDouble()));
         // Prefer the back, then test adjacent directions if a wall or another unit occupies it.
         double angle = Math.Atan2(-attacker.Facing.Z, -attacker.Facing.X);

@@ -22,6 +22,7 @@ public sealed class MoveTimeline
     internal bool OrbPaid { get; set; }
     internal int Delay { get; set; }
     internal int DiveTicks { get; set; }
+    internal MoveTimeline MovementCopy() => (MoveTimeline)MemberwiseClone();
     private int _cursor;
     private bool _hold;
     internal static int Ticks(double seconds) => (int)Math.Ceiling(seconds * BattleWorld.TickRate - 1e-8);

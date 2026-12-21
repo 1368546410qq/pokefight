@@ -86,6 +86,15 @@ public sealed class MatchLobby(DataRegistry data, ILogger<MatchLobby> logger) : 
         room.Game.Preview();
     }
 
+    public void Input(Player player, ClientInputPacket[] samples, int rtt)
+    {
+        lock (_gate)
+        {
+            if (!_joined.TryGetValue(player, out var room) || room.Game == null) return;
+            foreach (var sample in samples) room.Game.Input(room.Host.Player == player ? 0 : 1, sample, rtt);
+        }
+    }
+
     public void Leave(Player player)
     {
         lock (_gate)

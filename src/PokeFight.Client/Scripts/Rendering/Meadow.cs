@@ -157,6 +157,18 @@ internal sealed class Meadow
         }
     }
 
+    public (Vector3 Focus, float Distance)? FreeView { get; private set; }
+
+    public void Pan(Vector3 offset, float zoom)
+    {
+        var (focus, distance) = FreeView ?? (_camera.Position - ViewAxis * _distance, _distance);
+        focus += offset;
+        focus.X = Mathf.Clamp(focus.X, -10, 10);
+        focus.Z = Mathf.Clamp(focus.Z, -10, 10);
+        FreeView = (focus, Mathf.Clamp(distance + zoom, 7, 50));
+    }
+    private float _distance = 16.8f;
+    private static readonly Vector3 ViewAxis = new(0, .62932f, .77715f);
     public void Update(Vector3 a, Vector3 b, float dt, bool reset = false)
     {
         _night = Mathf.MoveToward(_night, Night ? 1 : 0, dt * .6f);
@@ -171,9 +183,11 @@ internal sealed class Meadow
         var span = (a - b).Abs();
         var focus = (a + b) * .5f + Vector3.Up * .5f;
         float distance = Mathf.Max(16.8f, Mathf.Max(span.X * 1.13f + 5, span.Z * 1.95f + span.Y * 1.8f + 9));
-        var offset = new Vector3(0, .62932f, .77715f);
-        var desired = focus + distance * offset;
-        _camera.Position = reset ? desired : _camera.Position.Lerp(desired, 1 - Mathf.Exp(-dt * 7));
+        if (reset) FreeView = null;
+        if (FreeView is { } camera) (focus, distance) = camera;
+        _distance = distance;
+        var desired = focus + distance * ViewAxis;
+        _camera.Position = reset || FreeView != null ? desired : _camera.Position.Lerp(desired, 1 - Mathf.Exp(-dt * 7));
         _camera.RotationDegrees = new(-39, 0, 0);
         _lens.DofBlurFarDistance = distance + 3.5f + span.Z * .4f;
         _lens.DofBlurNearDistance = distance - 3.7f - span.Z * .4f;
