@@ -104,6 +104,13 @@ public partial class Main
 
     private void PreviewInput(InputEvent ev)
     {
+        if (ItemMenu < 0 && (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F6 } ||
+            ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } entry &&
+            BattleHud.SandboxButton.HasPoint(entry.Position)))
+        {
+            OpenSandbox();
+            return;
+        }
         if (PreviewItems(ev)) return;
         if (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.A or Key.N } ||
             ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse &&

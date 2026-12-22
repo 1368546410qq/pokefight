@@ -11,6 +11,7 @@ internal partial class BattleHud
 {
     internal static readonly Rect2 MapButton = new(232, 47, 145, 46), TimeButton = new(383, 47, 89, 46);
     internal static readonly Rect2 RuleButton = new(253, 117, 222, 36), FactorButton = new(487, 117, 282, 36);
+    internal static readonly Rect2 SandboxButton = new(1018, 117, 186, 36);
     internal static readonly Rect2 OnlineButton = new(784, 117, 222, 36);
     internal static readonly Rect2 Three = new(478, 47, 150, 46), Four = new(790, 47, 184, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
     internal static readonly Rect2 Loadout = new(480, 333, 320, 42);
@@ -26,7 +27,8 @@ internal partial class BattleHud
         for (int i = 1; i <= 5; i++) if (Reserve(i).HasPoint(point)) return i;
         return 0;
     }
-    private static string SpeciesName(PokemonEntity u) => u.Build.Species.Id switch
+    private static string SpeciesName(PokemonEntity u) => SpeciesLabel(u.Build.Species);
+    internal static string SpeciesLabel(Species species) => species.Id switch
     {
         "absol" => "阿勃梭鲁",
         "scizor" => "巨钳螳螂",
@@ -46,9 +48,9 @@ internal partial class BattleHud
         "ferrothorn" => "坚果哑铃",
         "gengar" => "耿鬼",
         "blastoise" => "水箭龟",
-        _ => u.Build.Species.Name
+        _ => species.Name
     };
-    private static string MoveName(CompiledMoveDef move) => move.Id switch
+    internal static string MoveName(CompiledMoveDef move) => move.Id switch
     {
         "helpinghand" => "帮手",
         "followme" => "看我嘛",
@@ -152,6 +154,7 @@ internal partial class BattleHud
         Bar(76, 109, 1128, 4, world.PauseTicks / (float)BattleWorld.PreviewTicks, Gold);
         Button(RuleButton, Game.FreeBattle ? "P   大乱斗 · 全开" : "P   竞技 · 四选二", new("283e55"), Game.FreeBattle ? Gold : Frost);
         Button(FactorButton, Game.GmaxCharizard ? "Y   喷火龙 · 超极巨" : "Y   喷火龙 · 普通极巨", new("283e55"), Game.GmaxCharizard ? Gold : Frost);
+        Button(SandboxButton, "技能沙盒   /   F6", new("21566b"), Gold);
         Button(OnlineButton, "联机大厅   /   L", new("21566b"), Frost);
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);

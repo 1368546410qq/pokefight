@@ -100,6 +100,8 @@ public sealed class SkillState
         HighAir = Burrowed = false;
     }
 
+    internal void ClearCooldowns() => Array.Clear(_cooldowns);
+
     internal void TickCooldowns()
     {
         for (int i = 0; i < Moves.Count; i++) if (_cooldowns[i] > 0) _cooldowns[i]--;

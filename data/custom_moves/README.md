@@ -2,6 +2,10 @@
 
 每个 JSON 文件存一个对象，以 Showdown 的 `id` 对应生成表。对象按字段递归合并，数组整段替换。省略字段或将 `overrides` 中的数值写为 `null` 即继承默认值。仓库已启用 15 份覆盖配置。可从根目录执行 `npm --prefix tools/showdown-extractor run check` 核对生成表及覆盖文件结构。
 
+## 批量精修
+
+使用[批量导入工具](../../tools/move-import/README.md)预览一组 JSON，确认后加 `--apply` 写入，更新已有招式再加 `--merge`。单机选队按 F6 进入[技能沙盒](../../src/PokeFight.Client/README.md)，按 F5 重载并试招。
+
 ## 在 Core 中施法
 
 ```csharp

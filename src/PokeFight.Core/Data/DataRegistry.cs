@@ -23,6 +23,7 @@ public sealed class DataRegistry
     public IReadOnlyDictionary<string, FrozenDictionary<string, double>> TypeChart { get; }
     public IReadOnlyDictionary<string, MoveUpgrade> Upgrades { get; }
     public IReadOnlyDictionary<string, CompiledMoveDef> MaxMoves { get; }
+    public IReadOnlySet<string> CustomMoves { get; }
     public IReadOnlyDictionary<string, CompiledMoveDef> Moves { get; }
 
     public static DataRegistry Load(string dataDirectory) =>
@@ -84,7 +85,9 @@ public sealed class DataRegistry
                 throw new InvalidDataException($"{id}: invalid move type or missing fallback");
             MoveOverrides.Validate(rt);
         }
-        if (custom != null && Directory.Exists(custom)) MoveOverrides.Apply(custom, realtime);
+        CustomMoves = custom != null && Directory.Exists(custom)
+            ? MoveOverrides.Apply(custom, realtime).ToFrozenSet(StringComparer.Ordinal)
+            : FrozenSet<string>.Empty;
         Moves = moves.ToFrozenDictionary(p => p.Key, p => new CompiledMoveDef(p.Value, realtime[p.Key]));
         Upgrades = Index<MoveUpgrade>("move_upgrades", m => m.Id).ToFrozenDictionary();
         MaxMoves = Moves.Values.Where(m => m.Base.Effects.GetProperty("isMax").ValueKind == JsonValueKind.True && m.Id != "maxguard")

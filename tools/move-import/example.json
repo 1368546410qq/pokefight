@@ -1,0 +1,19 @@
+[
+  {
+    "id": "flamethrower",
+    "overrides": { "chargeTimeSec": 0.35, "cooldownSec": 2 },
+    "targeting": { "mode": "line_skillshot", "autoLock": false, "range": 10, "radius": 1.2 },
+    "chargeRule": { "moveMode": "slow_move" }
+  },
+  {
+    "id": "quickattack",
+    "archetype": "dash_attack",
+    "overrides": { "chargeTimeSec": 0.2 },
+    "targeting": { "mode": "line_skillshot", "autoLock": false, "range": 8, "radius": 1 },
+    "timeline": [
+      { "atSec": 0, "action": "play_telegraph", "shape": "line_skillshot" },
+      { "atSec": 0.2, "action": "dash" },
+      { "atSec": 0.45, "action": "end_recovery" }
+    ]
+  }
+]

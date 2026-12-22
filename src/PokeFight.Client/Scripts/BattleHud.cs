@@ -257,7 +257,9 @@ internal partial class BattleHud : Control
             }
         }
         if (Game.World.Doubles) DoublesStatus(); else { Status(0); Status(1); }
-        Skills(); TeamBar(); FieldStatus();
+        Skills();
+        if (Game.Lab != null) { SandboxHud(Game.Lab); return; }
+        TeamBar(); FieldStatus();
         Plate(556, 24, 168, 72, Ink);
         Text(Game.Field.Name + "  ·  " + Game.Field.PhaseLabel, 640, 49, 15, Gold, true);
         long seconds = Game.World.ActiveTicks / 60;

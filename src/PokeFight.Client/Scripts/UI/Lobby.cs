@@ -15,8 +15,8 @@ namespace PokeFight.Client;
 public partial class Main
 {
     private static readonly Color Aqua = new("5ce6d4"), Soft = new("b7cddf"), Yellow = new("ffda78");
-    private static readonly string[] Skies = ["晴朗", "大晴天", "下雨", "沙暴", "下雪", "大日照", "大雨", "乱流"];
-    private static readonly string[] Grounds = ["普通场地", "电气场地", "青草场地", "薄雾场地", "精神场地"];
+    internal static readonly string[] Skies = ["晴朗", "大晴天", "下雨", "沙暴", "下雪", "大日照", "大雨", "乱流"];
+    internal static readonly string[] Grounds = ["普通场地", "电气场地", "青草场地", "薄雾场地", "精神场地"];
     private Control? _page;
     private Theme _theme = null!;
     private Showdown _codec = null!;

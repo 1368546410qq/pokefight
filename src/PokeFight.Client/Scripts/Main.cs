@@ -74,6 +74,7 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--doubles-test")) _doublesCheck = new(this);
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--venue-test")) _venueCheck = new(this);
         InitLobby();
+        InitSandbox(repo);
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
 
@@ -84,12 +85,17 @@ public partial class Main : Node3D
         _ai = new();
         _controls = new();
         Frozen = false;
+        ClearStage();
+        Field.Update(Point(World.Teams[0].Roster[0]), Point(World.Teams[1].Roster[0]), 0, true);
+    }
+
+    private void ClearStage()
+    {
         Array.Fill(_waveAges, 2);
         foreach (var wave in _waves) wave.Hide();
         foreach (var orb in _orbs) orb.Visible = false;
         foreach (var fighter in Fighters) fighter.Hide();
         _hud.Clear();
-        Field.Update(Point(World.Teams[0].Roster[0]), Point(World.Teams[1].Roster[0]), 0, true);
     }
 
     public override void _Notification(int what)
@@ -99,6 +105,7 @@ public partial class Main : Node3D
 
     public override void _Input(InputEvent ev)
     {
+        if (Lab != null) { SandboxInput(ev); return; }
         if (Watching) { ReplayInput(ev); return; }
         if (_page != null) { MenuInput(ev); return; }
         if (ev is InputEventKey { Pressed: true, Echo: false } shortcut)
@@ -133,6 +140,8 @@ public partial class Main : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_labCheck != null) { SandboxTest(delta); return; }
+        if (Lab != null) { SandboxTick(delta); return; }
         if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
         if (_page != null || Online) { NetworkTick(); return; }
         if (_venueCheck != null) { _venueCheck.Step(delta); return; }
@@ -208,7 +217,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        if (_page != null) return;
+        if (_page != null) { CaptureSandbox(); return; }
         if (Preview) { _hud.QueueRedraw(); return; }
         SyncFighters();
         float dt = Frozen || Choosing || World.Phase == BattlePhase.SwitchReady ? 0 : (float)delta;
@@ -224,5 +233,6 @@ public partial class Main : Node3D
         _check?.Rendered();
         _environmentCheck?.Rendered();
         _venueCheck?.Rendered();
+        CaptureSandbox();
     }
 }

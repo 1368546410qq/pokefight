@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 
 namespace PokeFight.Core.Data;
 
-internal static class MoveOverrides
+public static class MoveOverrides
 {
-    public static void Apply(string directory, Dictionary<string, RealtimeMoveDef> moves)
+    internal static HashSet<string> Apply(string directory, Dictionary<string, RealtimeMoveDef> moves)
     {
         var edited = new HashSet<string>(StringComparer.Ordinal);
         foreach (var path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
@@ -24,10 +24,15 @@ internal static class MoveOverrides
                 throw new InvalidDataException($"{path}: {e.Message}", e);
             }
         }
+        return edited;
     }
 
-    private static RealtimeMoveDef Compile(RealtimeMoveDef source, JsonObject patch)
+    public static RealtimeMoveDef Compile(RealtimeMoveDef source, JsonObject definition)
     {
+        var patch = definition.DeepClone().AsObject();
+        if (patch["id"]?.GetValue<string>() != source.Id) throw new InvalidDataException("Mismatched move id");
+        if (patch.ContainsKey("$schema") && patch["$schema"]?.GetValueKind() != JsonValueKind.String)
+            throw new InvalidDataException("Expected a schema string");
         patch.Remove("$schema");
         if (patch.Remove("overrides", out var overrides))
         {
@@ -36,6 +41,7 @@ internal static class MoveOverrides
             {
                 if (field is not ("effectivePP" or "cooldownSec" or "priority" or "chargeTimeSec"))
                     throw new InvalidDataException($"Unknown override '{field}'");
+                if (patch.ContainsKey(field)) throw new InvalidDataException($"Duplicate override '{field}'");
                 if (value != null) patch[field] = value.DeepClone();
             }
         }
@@ -51,9 +57,9 @@ internal static class MoveOverrides
         // A custom timeline owns its timestamps. Otherwise shift the generated release and recovery together.
         if (patch.ContainsKey("chargeTimeSec") && !patch.ContainsKey("timeline"))
         {
-            double offset = result["chargeTimeSec"]!.GetValue<double>() - source.ChargeTimeSec;
+            double release = result["chargeTimeSec"]!.GetValue<double>();
             foreach (var step in result["timeline"]!.AsArray().Skip(1))
-                step!["atSec"] = step["atSec"]!.GetValue<double>() + offset;
+                step!["atSec"] = (step["atSec"]!.GetValue<double>() - source.ChargeTimeSec) + release;
         }
         var compiled = result.Deserialize<RealtimeMoveDef>(DataRegistry.Json)!;
         Validate(compiled);
@@ -70,7 +76,7 @@ internal static class MoveOverrides
         }
     }
 
-    public static void Validate(RealtimeMoveDef move)
+    internal static void Validate(RealtimeMoveDef move)
     {
         var t = move.Targeting;
         if (move.Id != move.ShowdownId || move.EffectivePP < 1 || move.CooldownSec <= 0 || move.ChargeTimeSec < 0 ||
