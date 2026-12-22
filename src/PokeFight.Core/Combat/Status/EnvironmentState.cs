@@ -7,10 +7,14 @@ public sealed class SideConditions
     internal bool HealReplacement { get; set; }
     internal string? ResidualType { get; set; }
     internal long ResidualStart { get; set; }
+    internal int Safeguard, Mist, LuckyChant;
     public int WideGuard { get; internal set; }
     public int QuickGuard { get; internal set; }
     internal void AdvanceGuards()
     {
+        if (Safeguard > 0) Safeguard--;
+        if (Mist > 0) Mist--;
+        if (LuckyChant > 0) LuckyChant--;
         if (WideGuard > 0) WideGuard--;
         if (QuickGuard > 0) QuickGuard--;
     }
@@ -48,6 +52,7 @@ public sealed partial class BattleWorld
     public event Action<Weather>? OnWeatherChanged;
     public event Action<Terrain>? OnTerrainChanged;
     private long _gravityStart;
+    private long _fairyLockUntil, _waterSportUntil, _mudSportUntil, _wonderRoomUntil, _ionDelugeUntil, _magicRoomUntil;
     public int GravityTicks { get; private set; }
     private void SetGravity(int duration)
     {
@@ -105,7 +110,7 @@ public sealed partial class BattleWorld
             "raindance" or "drizzle" => Weather.Rain,
             "primordialsea" => Weather.HeavyRain,
             "sandstorm" or "sandstream" => Weather.Sandstorm,
-            "hail" or "snowscape" or "snowwarning" => Weather.Snow,
+            "hail" or "snowscape" or "snowwarning" or "chillyreception" => Weather.Snow,
             "deltastream" => Weather.StrongWinds,
             _ => Weather.Clear
         };
@@ -132,6 +137,19 @@ public sealed partial class BattleWorld
         int duration = b.Item == "lightclay" ? 45 * TickRate : FieldDuration;
         switch (id)
         {
+            case "fairylock": _fairyLockUntil = ActiveTicks + 120; break;
+            case "watersport": _waterSportUntil = ActiveTicks + FieldDuration; break;
+            case "mudsport": _mudSportUntil = ActiveTicks + FieldDuration; break;
+            case "iondeluge": _ionDelugeUntil = ActiveTicks + 120; break;
+            case "magicroom": _magicRoomUntil = _magicRoomUntil > ActiveTicks ? 0 : ActiveTicks + FieldDuration; break;
+            case "wonderroom": _wonderRoomUntil = _wonderRoomUntil > ActiveTicks ? 0 : ActiveTicks + FieldDuration; break;
+            case "safeguard": side.Safeguard = FieldDuration; break;
+            case "mist": side.Mist = FieldDuration; break;
+            case "luckychant": side.LuckyChant = FieldDuration; break;
+            case "gravity": SetGravity(FieldDuration); break;
+            case "haze":
+                foreach (var u in _units) u.Build = u.Build with { Stages = default };
+                break;
             case "trickroom":
                 TrickRoomTicks = TrickRoomTicks > 0 ? 0 : 20 * TickRate;
                 _roomStart = ActiveTicks;
@@ -153,7 +171,7 @@ public sealed partial class BattleWorld
         // Mirror the unboosted stat about 100. Stages and allied boosts keep their sign.
         int speed = TrickRoomTicks > 0 ? Math.Max(1, 200 - b.Stats.Spe) : b.Stats.Spe;
         speed = StatStages.Apply(speed, b.Stages.Spe);
-        if (!u.IsDynamaxed && b.Item == "choicescarf") speed = speed * 3 / 2;
+        if (!u.IsDynamaxed && !SuppressItem(u) && b.Item == "choicescarf") speed = speed * 3 / 2;
         if (Side(u.Team).Tailwind > 0) speed *= 2;
         if ((Weather, b.Ability) is (Weather.Sun or Weather.HarshSun, "chlorophyll") or
             (Weather.Rain or Weather.HeavyRain, "swiftswim") or (Weather.Sandstorm, "sandrush") or (Weather.Snow, "slushrush") ||

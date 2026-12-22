@@ -26,14 +26,26 @@ public sealed class SkillState
         if (MaxGuard) ShieldTicks = 0;
         MaxGuard = false;
     }
-    public MoveTimeline? Cast { get; internal set; }
+    public MoveTimeline? Cast
+    {
+        get;
+        internal set
+        {
+            if (value == null) CounterTicks = 0;
+            if (Vanished && field != value) Vanished = Burrowed = false;
+            field = value;
+        }
+    }
     public int CounterTicks { get; internal set; }
+    internal string ShieldMove = "";
     public int ShieldTicks { get; internal set; }
     public int StunTicks { get; internal set; }
     internal bool Powder { get; set; }
     public int FollowMeTicks { get; set; }
     public bool HighAir { get; internal set; }
     public bool Burrowed { get; set; }
+    public bool Vanished { get; internal set; }
+    public bool Diving => Vanished && Cast?.Move.Id == "dive";
     public int PivotTicks { get; internal set; }
     internal JsonElement CounterRule { get; set; }
     internal PokemonEntity? Reserve { get; set; }
@@ -74,6 +86,7 @@ public sealed class SkillState
     internal void Guard(MoveTimeline cast, JsonElement step)
     {
         MaxGuard = false;
+        ShieldMove = cast.Move.Id;
         _guardChain = _repeatWindow > 0 ? Math.Min(3, _guardChain + 1) : 0;
         ShieldTicks = MoveTimeline.Ticks(step.GetProperty("durationSec").GetDouble()) >> _guardChain;
         StartCooldown(cast, 1 + .5 * _guardChain);
@@ -97,7 +110,12 @@ public sealed class SkillState
         Reserve = null;
         Powder = false;
         PivotTicks = ShieldTicks = FollowMeTicks = StunTicks = 0;
-        HighAir = Burrowed = false;
+        HighAir = Burrowed = Vanished = false;
+    }
+
+    internal void RefreshSlot(int slot)
+    {
+        if (_originalCooldowns == null && (uint)slot < _cooldowns.Length) _cooldowns[slot] = 0;
     }
 
     internal void ClearCooldowns() => Array.Clear(_cooldowns);
@@ -124,9 +142,9 @@ public sealed class SkillState
     }
 
     internal bool CanStart(int slot) => Cast == null || Moves[slot].Priority >= 4 && Cast.Released && CounterTicks == 0 &&
-            !HighAir && Cast.Move.Base.BasePower <= 90 && Cast.Move.ChargeTimeSec <= .5;
+            !HighAir && !Vanished && Cast.Move.Base.BasePower <= 90 && Cast.Move.ChargeTimeSec <= .5;
 
-    internal int MovementPercent => StunTicks > 0 || HighAir ? 0 :
+    internal int MovementPercent => StunTicks > 0 || HighAir || Vanished ? 0 :
         Cast == null || Cast.Released && CounterTicks == 0 ? 100 :
         Cast.Move.Realtime.ChargeRule.MoveMode switch { "locked" => 0, "slow_move" => 40, _ => 100 };
 

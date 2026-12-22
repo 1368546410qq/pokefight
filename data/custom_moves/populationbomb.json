@@ -1,0 +1,39 @@
+{
+  "id": "populationbomb",
+  "vfx": {
+    "preset": "cleave",
+    "texture": "rightslash",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.65,
+    "beats": 10,
+    "durationFrames": 19,
+    "cameraShake": 0.21,
+    "hitstopSec": 0.025,
+    "batch": 2,
+    "rank": 235
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.275
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "tailslap",
+  "vfx": {
+    "preset": "flurry",
+    "texture": "fist",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.68,
+    "beats": 5,
+    "durationFrames": 19,
+    "cameraShake": 0.22,
+    "hitstopSec": 0.025,
+    "batch": 2,
+    "rank": 373
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.05
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "twister",
+  "vfx": {
+    "preset": "wind",
+    "texture": "feather",
+    "dynamicLightColor": "#688cff",
+    "intensity": 0.77,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.25,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 645
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "verticality": {
+    "hitLayer": "anti_air",
+    "bonusAgainstStates": [
+      {
+        "state": "high_air",
+        "damageMultiplier": 2
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

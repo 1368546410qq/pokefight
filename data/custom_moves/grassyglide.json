@@ -1,0 +1,43 @@
+{
+  "id": "grassyglide",
+  "vfx": {
+    "preset": "spores",
+    "texture": "leaf2",
+    "dynamicLightColor": "#89ec47",
+    "intensity": 0.86,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.28,
+    "hitstopSec": 0.03,
+    "batch": 1,
+    "rank": 21
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "dash_attack",
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 1
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.45,
+      "action": "dash",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

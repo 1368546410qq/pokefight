@@ -1,0 +1,36 @@
+{
+  "id": "strugglebug",
+  "vfx": {
+    "preset": "nova",
+    "texture": "greenmetal1",
+    "dynamicLightColor": "#cbef37",
+    "intensity": 0.83,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.27,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 172
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

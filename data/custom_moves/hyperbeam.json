@@ -1,0 +1,41 @@
+{
+  "id": "hyperbeam",
+  "vfx": {
+    "preset": "beam",
+    "texture": "energyball",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 1.45,
+    "beats": 1,
+    "durationFrames": 24,
+    "cameraShake": 0.46,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 299
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "beam_channel",
+  "targeting": {
+    "range": 14,
+    "radius": 1.4
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 1.7,
+      "action": "end_recovery"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "lusterpurge",
+  "vfx": {
+    "preset": "beam",
+    "texture": "shine",
+    "dynamicLightColor": "#ff63ae",
+    "intensity": 1.11,
+    "beats": 1,
+    "durationFrames": 22,
+    "cameraShake": 0.36,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 214
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ],
+  "archetype": "beam_channel"
+}

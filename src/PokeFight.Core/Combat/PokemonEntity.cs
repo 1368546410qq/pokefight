@@ -112,7 +112,7 @@ public sealed class PokemonEntity
         Build.Item == "assaultvest" && Skills.Moves[slot].Base.Category == "Status";
     public bool IsInvulnerable => InvulnerabilityRemaining > 0 || SashTicks > 0;
     public bool IsJumping { get; private set; }
-    public bool IsAirborne => Build.Floats || IsJumping || Skills.HighAir;
+    public bool IsAirborne => Build.Floats || IsJumping || Skills.HighAir || Conditions.MagnetTicks > 0 && !Build.Gravity;
     public bool IsSprinting { get; private set; }
     public bool IsDodging => _dashTicks > 0;
 
@@ -130,12 +130,14 @@ public sealed class PokemonEntity
     public bool CanBeHit(Verticality verticality) => !IsInvulnerable && Reachable(verticality);
 
     internal int Deployment { get; private set; }
-    internal bool Reachable(CompiledMoveDef move) => LayerReachable(move, Skills.HighAir, Skills.Burrowed, IsAirborne);
-    internal bool LayerReachable(CompiledMoveDef move, bool high, bool buried, bool airborne) =>
-        LayerReachable(move.Realtime.Verticality, move.Id is "hurricane" or "smackdown", high, buried, airborne);
+    internal bool Reachable(CompiledMoveDef move) => LayerReachable(move, Skills.HighAir, Skills.Burrowed, IsAirborne, Skills.Vanished, Skills.Diving);
+    internal bool LayerReachable(CompiledMoveDef move, bool high, bool buried, bool airborne, bool vanished, bool diving) =>
+        LayerReachable(move.Realtime.Verticality, move.Id is "hurricane" or "smackdown", high, buried, airborne, vanished, diving);
 
-    private bool Reachable(Verticality verticality) => LayerReachable(verticality, false, Skills.HighAir, Skills.Burrowed, IsAirborne);
-    private bool LayerReachable(Verticality verticality, bool antiAir, bool high, bool buried, bool airborne) => Hp > 0 &&
+    private bool Reachable(Verticality verticality) => LayerReachable(verticality, false, Skills.HighAir, Skills.Burrowed, IsAirborne, Skills.Vanished, Skills.Diving);
+    private bool LayerReachable(Verticality verticality, bool antiAir, bool high, bool buried, bool airborne, bool vanished, bool diving) => Hp > 0 &&
+        (!vanished || buried || diving && (verticality.HitLayer == "anti_dive" ||
+            verticality.BonusAgainstStates.Any(b => b.GetProperty("state").GetString() == "diving"))) &&
         (!high || verticality.HitLayer == "anti_air" || antiAir) &&
         (!buried || verticality.HitLayer == "anti_burrow" ||
             verticality.BonusAgainstStates.Any(b => b.GetProperty("state").GetString() == "burrowed")) &&
@@ -158,6 +160,7 @@ public sealed class PokemonEntity
             Build = Build with { Status = MajorStatus.None };
             Conditions.ResetMajor(MajorStatus.None);
         }
+        if (Conditions.OriginalAbility is { } ability) Build = Build with { Ability = ability };
         Conditions.Leave();
         BoundTicks = SubstituteHp = 0;
         InvulnerabilityRemaining = _dashTicks = 0;
@@ -190,7 +193,11 @@ public sealed class PokemonEntity
         Move(arena, (int)Math.Round(dx * fraction), (int)Math.Round(dz * fraction));
     }
 
-    internal void TakeDamage(int damage) => Hp = Math.Max(0, Hp - damage);
+    internal void TakeDamage(int damage)
+    {
+        Hp = Math.Max(0, Hp - damage);
+        if (Hp == 0) Skills.Cast = null;
+    }
 
     internal void Advance(FrameInput input, Arena arena)
     {

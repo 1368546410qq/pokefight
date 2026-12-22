@@ -1,0 +1,36 @@
+{
+  "id": "selfdestruct",
+  "vfx": {
+    "preset": "nova",
+    "texture": "impact",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 1.45,
+    "beats": 1,
+    "durationFrames": 24,
+    "cameraShake": 0.46,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 376
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 1.25,
+      "action": "end_recovery"
+    }
+  ]
+}

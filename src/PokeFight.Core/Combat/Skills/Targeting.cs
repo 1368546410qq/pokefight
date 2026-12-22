@@ -45,6 +45,8 @@ public sealed partial class BattleWorld
     {
         var wheel = cast.Wheel;
         var move = Formulas.DamageFormula.ResolveMove(source.Build, cast.Move);
+        if (cast.LastAttacker is { } attacker)
+            return Candidates(source, cast).Contains(attacker) ? attacker : null;
         if (wheel.Shape.AutoLock && Redirect(source, cast) is { } forced) return forced;
         if (move.Base.Type is "Electric" or "Water" && move.Realtime.Doubles.TargetScope == "single_enemy" &&
             source.Build.Ability is not ("moldbreaker" or "teravolt" or "turboblaze"))

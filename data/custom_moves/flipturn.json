@@ -4,5 +4,17 @@
   "archetype": "pivot_switch",
   "targeting": {
     "range": 2
+  },
+  "vfx": {
+    "preset": "torrent",
+    "texture": "waterwisp",
+    "dynamicLightColor": "#36baff",
+    "intensity": 0.9,
+    "beats": 3,
+    "durationFrames": 20,
+    "cameraShake": 0.29,
+    "hitstopSec": 0.04,
+    "batch": 1,
+    "rank": 70
   }
 }

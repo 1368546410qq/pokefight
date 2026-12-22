@@ -1,0 +1,36 @@
+{
+  "id": "bloodmoon",
+  "vfx": {
+    "preset": "orb",
+    "texture": "impact",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 1.4,
+    "beats": 1,
+    "durationFrames": 23,
+    "cameraShake": 0.45,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 283
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 1.25,
+      "action": "end_recovery"
+    }
+  ]
+}

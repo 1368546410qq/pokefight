@@ -1,0 +1,36 @@
+{
+  "id": "clangoroussoul",
+  "vfx": {
+    "preset": "voice",
+    "texture": "sound",
+    "dynamicLightColor": "#688cff",
+    "intensity": 0.48,
+    "beats": 1,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 2,
+    "rank": 307
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_instant"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_status",
+      "contact": false
+    },
+    {
+      "atSec": 0.67,
+      "action": "end_recovery"
+    }
+  ]
+}

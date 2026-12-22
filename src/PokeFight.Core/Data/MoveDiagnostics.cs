@@ -13,8 +13,30 @@ public static class MoveDiagnostics
             shape.Radius > 1000 || shape.ScatterRadius > 1000 || !double.IsFinite(shape.AccuracyScaleFactor) ||
             !double.IsFinite(move.Doubles.SpreadMultiplier))
             throw Error("unsafe timing or targeting value");
-        if (move.Vfx.TryGetProperty("preset", out var preset) && preset.ValueKind != JsonValueKind.String)
-            throw Error("vfx.preset must be a string");
+        void Limit(string field, double min, double max, bool integer = false)
+        {
+            if (move.Vfx.TryGetProperty(field, out var v) && (v.ValueKind != JsonValueKind.Number ||
+                !v.TryGetDouble(out var n) || n < min || n > max || integer && !v.TryGetInt32(out _)))
+                throw Error($"invalid vfx.{field}");
+        }
+        Limit("beats", 1, 10, true);
+        Limit("durationFrames", 6, 120, true);
+        Limit("batch", 1, 3, true);
+        Limit("rank", 1, 100000, true);
+        Limit("intensity", .1, 2);
+        Limit("hitstopSec", 0, .05);
+        Limit("cameraShake", 0, 1);
+        if (move.Vfx.TryGetProperty("preset", out var preset) &&
+            (preset.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(preset.GetString())))
+            throw Error("vfx.preset must be a non-empty string");
+        if (move.Vfx.TryGetProperty("texture", out var texture) &&
+            (texture.ValueKind != JsonValueKind.String || texture.GetString() is not { Length: > 0 } key ||
+             key.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_'))))
+            throw Error("vfx.texture must be a manifest key");
+        if (move.Vfx.TryGetProperty("dynamicLightColor", out var color) &&
+            (color.ValueKind != JsonValueKind.String || color.GetString() is not { Length: 7 } hex ||
+             hex[0] != '#' || !hex.Skip(1).All(char.IsAsciiHexDigit)))
+            throw Error("invalid vfx.dynamicLightColor");
         if (move.EnvironmentModifiers.Any(m => m.ValueKind != JsonValueKind.Object))
             throw Error("environmentModifiers must contain objects");
         foreach (var bonus in move.Verticality.BonusAgainstStates)
@@ -24,7 +46,7 @@ public static class MoveDiagnostics
                 !double.IsFinite(scale.GetDouble()) || scale.GetDouble() < 0)
                 throw Error("invalid verticality.bonusAgainstStates");
 
-        bool counter = false, flying = false;
+        bool counter = false, flying = false, vanished = false;
         double? dive = null;
         for (int i = 0; i < move.Timeline.Length; i++)
         {
@@ -59,14 +81,18 @@ public static class MoveDiagnostics
                     Number("invulnerableSec"); Number("behind", 0, 1000);
                     counter = true;
                     break;
-                case "takeoff" when !flying && dive == null:
+                case "restore": Number("fraction", .001, 1); break;
+                case "vanish" when !flying && !vanished && move.Id is "dig" or "dive" or "phantomforce" or "shadowforce":
+                    vanished = true; break;
+                case "land" when vanished: vanished = false; break;
+                case "takeoff" when !flying && !vanished && dive == null:
                     Number("height", .001, 1000); flying = true; break;
                 case "dive" when flying && dive == null: dive = at; break;
                 case "land" when flying && at > dive: flying = false; break;
                 default: throw Bad("unknown action or invalid flight sequence");
             }
         }
-        if (flying) throw Error("timeline requires dive and land");
+        if (flying || vanished) throw Error("timeline requires dive and land");
         if (counter != (move.Archetype == "counter_stance"))
             throw Error("counter_stance requires the suckerpunch counter action");
     }

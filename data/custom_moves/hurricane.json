@@ -1,0 +1,45 @@
+{
+  "id": "hurricane",
+  "vfx": {
+    "preset": "wind",
+    "texture": "feather",
+    "dynamicLightColor": "#9cdfff",
+    "intensity": 1.21,
+    "beats": 1,
+    "durationFrames": 22,
+    "cameraShake": 0.39,
+    "hitstopSec": 0.05,
+    "batch": 1,
+    "rank": 77
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "verticality": {
+    "hitLayer": "anti_air",
+    "bonusAgainstStates": [
+      {
+        "state": "high_air",
+        "damageMultiplier": 2
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

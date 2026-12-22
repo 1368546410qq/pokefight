@@ -44,7 +44,10 @@ public sealed partial class BattleWorld
 {
     internal bool CanDamage(PokemonEntity source, PokemonEntity target, HitEvent hit) =>
         _formula.Calculate(source.Build, target.Build, hit.Move, hit.Context with
-        { SourceAirborne = source.IsAirborne, TargetAirborne = target.IsAirborne }) > 0;
+        {
+            PowerOverride = hit.Context.PowerOverride ?? (hit.Move.Base.BasePower == 0 ? 1 : null),
+            SourceAirborne = source.IsAirborne, TargetAirborne = target.IsAirborne
+        }) > 0;
 
     internal void BreakDisguise(int slot)
     {

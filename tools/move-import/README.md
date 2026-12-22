@@ -10,8 +10,8 @@
 $lab = Join-Path $env:TEMP ("pokefight-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $lab | Out-Null
 Copy-Item data/generated,data/custom_moves -Destination $lab -Recurse
-dotnet run --project tools/move-import -- tools/move-import/example.json --data $lab
-dotnet run --project tools/move-import -- tools/move-import/example.json --data $lab --apply
+dotnet run --project tools/move-import -- tools/move-import/example.json --data $lab --merge
+dotnet run --project tools/move-import -- tools/move-import/example.json --data $lab --merge --apply
 dotnet build PokeFight.sln
 godot --path src/PokeFight.Client -- --sandbox "--sandbox-data=$lab"
 ```

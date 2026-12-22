@@ -56,9 +56,11 @@ internal sealed class SwitchHook : IBattleEventHook
         var source = world.Units[hit.Request.Source];
         switch (hit.Move.Id)
         {
-            case "rapidspin":
+            case "rapidspin" or "mortalspin":
                 if (world.Teams.Count != 0) world.Teams[source.Team].Hazards.Clear();
                 source.BoundTicks = 0;
+                source.Conditions.SeedSlot = -1;
+                if (hit.Move.Id == "mortalspin") break;
                 var stages = source.Build.Stages;
                 source.Build = source.Build with { Stages = stages with { Spe = Math.Min(6, stages.Spe + 1) } };
                 break;

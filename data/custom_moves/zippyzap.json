@@ -1,0 +1,36 @@
+{
+  "id": "zippyzap",
+  "vfx": {
+    "preset": "bolt",
+    "texture": "electroball",
+    "dynamicLightColor": "#ffdc32",
+    "intensity": 1.02,
+    "beats": 1,
+    "durationFrames": 13,
+    "cameraShake": 0.33,
+    "hitstopSec": 0.04,
+    "batch": 3,
+    "rank": 951
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.22,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.4,
+      "action": "end_recovery"
+    }
+  ]
+}

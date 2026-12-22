@@ -1,0 +1,37 @@
+{
+  "id": "clangoroussoulblaze",
+  "vfx": {
+    "preset": "beam",
+    "texture": "sound",
+    "dynamicLightColor": "#688cff",
+    "intensity": 1.6,
+    "beats": 1,
+    "durationFrames": 42,
+    "cameraShake": 0.51,
+    "hitstopSec": 0.05,
+    "batch": 3,
+    "rank": 702
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "custom_script",
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 1.1,
+      "action": "end_recovery"
+    }
+  ]
+}

@@ -9,6 +9,33 @@ public sealed partial class BattleWorld
     {
         var u = _units[slot];
         var c = u.Conditions;
+        if (c.Embargo > 0) c.Embargo--;
+        if (c.Electrify > 0) c.Electrify--;
+        if (c.MagicCoat > 0) c.MagicCoat--;
+        if (c.Snatch > 0) c.Snatch--;
+        if (c.AimTicks > 0) c.AimTicks--;
+        if (c.Imprison > 0) c.Imprison--;
+        if (c.DestinyTicks > 0) c.DestinyTicks--;
+        if (c.GrudgeTicks > 0) c.GrudgeTicks--;
+        if (c.MagnetTicks > 0) c.MagnetTicks--;
+        if (c.PowderTicks > 0) c.PowderTicks--;
+        if (u.Build.Status != MajorStatus.Sleep) c.Nightmare = false;
+        if (c.WishTicks > 0 && --c.WishTicks == 0) Recover(u, "wish", u.MaxHp / 2);
+        if (c.PerishTicks > 0 && --c.PerishTicks == 0) u.TakeDamage(u.Hp);
+        if (c.SeedSlot >= 0 && ++c.SeedAge % 120 == 0 && u.Build.Ability != "magicguard")
+        {
+            int amount = Math.Min(u.Hp, Math.Max(1, u.MaxHp / 8));
+            Residual(slot, "leechseed", amount);
+            if (u.Build.Ability == "liquidooze") Residual(c.SeedSlot, "liquidooze", amount);
+            else Recover(_units[c.SeedSlot], "leechseed", amount);
+        }
+        if (ActiveTicks % 120 == 0)
+        {
+            if (c.Cursed) Residual(slot, "curse", u.MaxHp / 4);
+            if (c.Nightmare) Residual(slot, "nightmare", u.MaxHp / 4);
+            if (c.AquaRing) Recover(u, "aquaring", u.MaxHp / 16);
+            if (c.Ingrain) Recover(u, "ingrain", u.MaxHp / 16);
+        }
         if (c.Drowsy > 0 && --c.Drowsy == 0) TryInflict(slot, MajorStatus.Sleep);
         if (u.BoundTicks > 0)
         {
@@ -46,8 +73,10 @@ public sealed partial class BattleWorld
         PeriodicStatus(slot);
         int? index = input.Skill;
         if (index != null && c.Encore > 0) index = c.EncoreSlot;
-        if (index is int k && ((uint)k >= u.Skills.Moves.Count || u.ItemLocks(k) || c.Disable > 0 && c.DisabledSlot == k ||
+        if (index is int k && ((uint)k >= u.Skills.Moves.Count || !SuppressItem(u) && u.ItemLocks(k) || c.Disable > 0 && c.DisabledSlot == k ||
             c.Taunt > 0 && u.Skills.Moves[k].Base.Category == "Status")) index = null;
+        if (index is int pending && _units.Any(enemy => enemy.Team != u.Team && enemy.Hp > 0 && enemy.Conditions.Imprison > 0 &&
+            enemy.Skills.Moves.Any(m => m.Id == u.Skills.Moves[pending].Id))) index = null;
         if (c.Torment > 0)
         {
             if (index == c.LastSlot) index = null;
@@ -97,7 +126,7 @@ public sealed partial class BattleWorld
             Cure(u);
             Inflict(u, MajorStatus.Sleep, Terrain, Weather);
             CheckHeld(u);
-            u.Heal(u.MaxHp);
+            Recover(u, "rest", u.MaxHp);
             return;
         }
         if (u.Build.Status != MajorStatus.Sleep) return;

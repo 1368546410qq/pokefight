@@ -1,0 +1,43 @@
+{
+  "id": "aquajet",
+  "vfx": {
+    "preset": "torrent",
+    "texture": "waterwisp",
+    "dynamicLightColor": "#36baff",
+    "intensity": 0.77,
+    "beats": 3,
+    "durationFrames": 13,
+    "cameraShake": 0.25,
+    "hitstopSec": 0.03,
+    "batch": 1,
+    "rank": 44
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "archetype": "dash_attack",
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 1
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.3,
+      "action": "dash",
+      "contact": true
+    },
+    {
+      "atSec": 0.48,
+      "action": "end_recovery"
+    }
+  ]
+}

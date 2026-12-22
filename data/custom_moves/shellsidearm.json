@@ -1,0 +1,36 @@
+{
+  "id": "shellsidearm",
+  "vfx": {
+    "preset": "orb",
+    "texture": "poisonwisp",
+    "dynamicLightColor": "#ce67ff",
+    "intensity": 1.08,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.35,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 437
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

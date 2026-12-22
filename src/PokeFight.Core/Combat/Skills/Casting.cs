@@ -30,7 +30,8 @@ public sealed partial class BattleWorld
             if (released || !cast.Released || unit.Skills.HighAir && cast.DiveTicks == 0)
             {
                 var shape = move.Targeting;
-                if (move.Id is "thunder" or "hurricane" && Weather is Weather.Rain or Weather.HeavyRain ||
+                if (unit.Conditions.AimTicks > 0 && move.Base.Category != "Status" && shape.Mode is "line_skillshot" or "cone_sector" ||
+                    move.Id is "thunder" or "hurricane" && Weather is Weather.Rain or Weather.HeavyRain ||
                     move.Id == "blizzard" && Weather == Weather.Snow)
                     shape = shape with { Mode = "auto_lock_range", AutoLock = true, ScatterRadius = 0 };
                 if (move.Id == "hurricane" && Weather is Weather.Sun or Weather.HarshSun)
@@ -42,8 +43,17 @@ public sealed partial class BattleWorld
             if (released)
             {
                 unit.Conditions.LastSlot = cast.Slot;
+                if (move.Base.Category != "Status") unit.Conditions.AimTicks = 0;
+                if (unit.Conditions.PowderTicks > 0 && move.Base.Type == "Fire")
+                {
+                    unit.Conditions.PowderTicks = 0;
+                    unit.Skills.StartCooldown(cast);
+                    unit.Skills.Cast = null;
+                    Residual(slot, "powder", unit.MaxHp / 4);
+                    continue;
+                }
                 if (move.ZPowered) ReleaseZ(slot, unit, cast);
-                if (!unit.IsDynamaxed && unit.Build.Item is "choiceband" or "choicespecs" or "choicescarf") unit.ChoiceSlot ??= cast.Slot;
+                if (!unit.IsDynamaxed && !SuppressItem(unit) && unit.Build.Item is "choiceband" or "choicespecs" or "choicescarf") unit.ChoiceSlot ??= cast.Slot;
                 if (unit.Build.Ability is "protean" or "libero" && unit.Build.SingleType == null)
                     unit.Build = unit.Build with { ChangedType = move.Base.Type };
             }
@@ -122,6 +132,13 @@ public sealed partial class BattleWorld
                 if (victim != null && unit.Position.X == point.X && unit.Position.Z == point.Z)
                     Strike(slot, victim, cast);
                 break;
+            case "restore":
+                RestoreHealth(unit, cast.Move.Id, step.GetProperty("fraction").GetDouble());
+                break;
+            case "vanish":
+                state.Vanished = true;
+                state.Burrowed = cast.Move.Id == "dig";
+                break;
             case "takeoff":
                 unit.Place(_arena, new(unit.Position.X, unit.Position.Z),
                     (int)(step.GetProperty("height").GetDouble() * 1000));
@@ -131,6 +148,7 @@ public sealed partial class BattleWorld
                     s.GetProperty("action").GetString() == "land").GetProperty("atSec").GetDouble() - step.GetProperty("atSec").GetDouble());
                 break;
             case "land":
+                state.Vanished = state.Burrowed = false;
                 unit.Place(_arena, wheel.Center);
                 goto case "apply_damage";
             case "apply_damage":
@@ -144,6 +162,9 @@ public sealed partial class BattleWorld
                 break;
             case "apply_field":
                 ApplyField(unit, cast.Move.Id);
+                if (cast.Move.Id == "chillyreception") Pivot(slot, cast.Move.Id);
+                break;
+            case "apply_status" when SupportMove(unit, cast):
                 break;
             case "apply_status" when cast.Move.Id is "rest" or "sleeptalk":
                 SleepMove(unit, cast);
@@ -161,7 +182,9 @@ public sealed partial class BattleWorld
                 }
                 break;
             case "apply_status" when cast.Move.Base.Target == "self" && cast.Move.Base.Effects.TryGetProperty("boosts", out _):
-                ApplyBoosts(unit, cast.Move.Base.Effects.GetProperty("boosts"));
+                var thief = _units.FirstOrDefault(t => t.Team != unit.Team && t.Hp > 0 && t.Conditions.Snatch > 0);
+                if (thief != null) thief.Conditions.Snatch = 0;
+                ApplyBoosts(thief ?? unit, cast.Move.Base.Effects.GetProperty("boosts"));
                 break;
             case "apply_status" when cast.Move.Id == "substitute":
                 int cost = unit.MaxHp / 4;
@@ -184,7 +207,7 @@ public sealed partial class BattleWorld
                 state.FollowMeTicks = 3 * TickRate;
                 break;
             case "apply_status":
-                if (cast.Move.Realtime.Doubles.TargetScope == "all_enemies")
+                if (cast.Move.Realtime.Doubles.TargetScope is "all_enemies" or "all_adjacent")
                 {
                     foreach (var other in Candidates(unit, cast).ToArray()) Strike(slot, other, cast);
                 }
@@ -194,6 +217,7 @@ public sealed partial class BattleWorld
                 state.Cast = null;
                 break;
         }
+        if (action == "apply_damage" && cast.Move.Id is "selfdestruct" or "explosion" or "mistyexplosion") unit.TakeDamage(unit.Hp);
         var mark = cast.LockedTarget?.Position;
         _events.Add(new(slot, cast.Move.Id, action, mark is { } p ? new(p.X, p.Z) : cast.Wheel.Center));
     }

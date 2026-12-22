@@ -45,7 +45,7 @@ public partial class Main
     {
         _muted = !_muted;
         _music.StreamPaused = _muted;
-        if (_muted) _cry.Stop();
+        if (_muted) { _cry.Stop(); _sounds.Stop(); }
     }
     private void Cry(int side)
     {

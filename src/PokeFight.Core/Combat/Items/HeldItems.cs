@@ -59,9 +59,11 @@ public sealed partial class BattleWorld
         ItemEvent(u, id, u.Hp - hp);
     }
 
+    private bool SuppressItem(PokemonEntity u) => _magicRoomUntil > ActiveTicks || u.Conditions.Embargo > 0;
+
     private void CheckHeld(PokemonEntity u)
     {
-        if (u.Hp <= 0) return;
+        if (u.Hp <= 0 || SuppressItem(u)) return;
         var b = u.Build;
         switch (b.Item)
         {
@@ -94,6 +96,7 @@ public sealed partial class BattleWorld
     {
         foreach (var u in _units)
         {
+            if (SuppressItem(u)) continue;
             CheckHeld(u);
             if (u.Build.Item != "leftovers" || ++u.HeldTicks % 150 != 0) continue;
             int hp = u.Hp;
@@ -105,9 +108,10 @@ public sealed partial class BattleWorld
     // Only real, positive damage that reaches the holder can consume either defense.
     private void BeforeItemDamage(PokemonEntity u, HitEvent hit)
     {
+        if (SuppressItem(u) || hit.Damage == 0) return;
         var type = hit.Move.Base.Type;
         var item = u.Build.Item;
-        if (ResistType(item) == type && (type == "Normal" || _formula.Effectiveness(type, u.Build, hit.Context.Weather) > 1))
+        if (ResistType(item) == type && (type == "Normal" || _formula.Effectiveness(hit.Move.Base, u.Build, hit.Context.Weather) > 1))
         {
             hit.Damage = Math.Max(1, hit.Damage / 2);
             Consume(u);
@@ -136,8 +140,8 @@ public sealed partial class BattleWorld
     internal void AfterItemHit(HitEvent hit)
     {
         var target = _units[hit.Request.Target];
-        if (target.Hp > 0 && target.Build.Item == "weaknesspolicy" &&
-            _formula.Effectiveness(hit.Move.Base.Type, target.Build, hit.Context.Weather) > 1)
+        if (target.Hp > 0 && !SuppressItem(target) && target.Build.Item == "weaknesspolicy" &&
+            _formula.Effectiveness(hit.Move.Base, target.Build, hit.Context.Weather) > 1)
         {
             var s = target.Build.Stages;
             target.Build = target.Build with { Stages = s with { Atk = Math.Min(6, s.Atk + 2), Spa = Math.Min(6, s.Spa + 2) } };
@@ -156,7 +160,7 @@ public sealed partial class BattleWorld
     private void LifeOrb(HitEvent hit)
     {
         var source = _units[hit.Request.Source];
-        if (source.Build.Item != "lifeorb" || hit.Request.Cast?.OrbPaid == true || hit.Damage <= 0) return;
+        if (SuppressItem(source) || source.Build.Item != "lifeorb" || hit.Request.Cast?.OrbPaid == true || hit.Damage <= 0) return;
         if (source.Build.Ability == "sheerforce" && hit.Move.Base.Effects.TryGetProperty("secondaries", out var effects) &&
             effects.ValueKind == JsonValueKind.Array && effects.GetArrayLength() > 0) return;
         if (hit.Request.Cast is { } cast) cast.OrbPaid = true;

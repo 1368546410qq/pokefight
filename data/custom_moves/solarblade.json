@@ -1,0 +1,40 @@
+{
+  "id": "solarblade",
+  "vfx": {
+    "preset": "beam",
+    "texture": "energyball",
+    "dynamicLightColor": "#89ec47",
+    "intensity": 1.3,
+    "beats": 1,
+    "durationFrames": 23,
+    "cameraShake": 0.42,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 281
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "beam_channel",
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 1.25,
+      "action": "end_recovery"
+    }
+  ]
+}

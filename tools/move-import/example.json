@@ -3,7 +3,12 @@
     "id": "flamethrower",
     "overrides": { "chargeTimeSec": 0.35, "cooldownSec": 2 },
     "targeting": { "mode": "line_skillshot", "autoLock": false, "range": 10, "radius": 1.2 },
-    "chargeRule": { "moveMode": "slow_move" }
+    "chargeRule": { "moveMode": "slow_move" },
+    "timeline": [
+      { "atSec": 0, "action": "play_telegraph", "shape": "line_skillshot" },
+      { "atSec": 0.35, "action": "apply_damage", "contact": false },
+      { "atSec": 0.6, "action": "end_recovery" }
+    ]
   },
   {
     "id": "quickattack",

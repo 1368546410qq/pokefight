@@ -26,5 +26,17 @@
       "atSec": 0.7,
       "action": "end_recovery"
     }
-  ]
+  ],
+  "vfx": {
+    "preset": "meteor",
+    "texture": "rock2",
+    "dynamicLightColor": "#dfbd80",
+    "intensity": 0.48,
+    "beats": 3,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 1,
+    "rank": 7
+  }
 }

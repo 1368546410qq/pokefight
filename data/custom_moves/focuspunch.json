@@ -1,0 +1,39 @@
+{
+  "id": "focuspunch",
+  "vfx": {
+    "preset": "flurry",
+    "texture": "fist1",
+    "dynamicLightColor": "#ff633d",
+    "intensity": 1.45,
+    "beats": 3,
+    "durationFrames": 24,
+    "cameraShake": 0.46,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 380
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "cancel_on_hit",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 1.4,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 1.8,
+      "action": "end_recovery"
+    }
+  ]
+}

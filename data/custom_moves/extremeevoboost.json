@@ -1,0 +1,37 @@
+{
+  "id": "extremeevoboost",
+  "vfx": {
+    "preset": "nova",
+    "texture": "impact",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.48,
+    "beats": 1,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 3,
+    "rank": 724
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "custom_script",
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_instant"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_status",
+      "contact": false
+    },
+    {
+      "atSec": 0.7,
+      "action": "end_recovery"
+    }
+  ]
+}

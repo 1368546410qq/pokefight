@@ -1,0 +1,37 @@
+{
+  "id": "haze",
+  "vfx": {
+    "preset": "mist",
+    "texture": "wisp",
+    "dynamicLightColor": "#77f5ff",
+    "intensity": 0.48,
+    "beats": 1,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 2,
+    "rank": 220
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "field_hazard",
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_field",
+      "contact": false
+    },
+    {
+      "atSec": 0.67,
+      "action": "end_recovery"
+    }
+  ]
+}

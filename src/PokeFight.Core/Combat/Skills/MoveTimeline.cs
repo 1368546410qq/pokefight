@@ -21,6 +21,8 @@ public sealed class MoveTimeline
     internal bool SelfBoosted { get; set; }
     internal bool Helped { get; set; }
     internal bool OrbPaid { get; set; }
+    internal int StoredDamage;
+    internal PokemonEntity? LastAttacker;
     internal int Delay { get; set; }
     internal int DiveTicks { get; set; }
     internal MoveTimeline MovementCopy() => (MoveTimeline)MemberwiseClone();
@@ -28,10 +30,10 @@ public sealed class MoveTimeline
     private bool _hold;
     internal static int Ticks(double seconds) => (int)Math.Ceiling(seconds * BattleWorld.TickRate - 1e-8);
 
-    internal MoveTimeline(PokemonEntity unit, int slot, FrameInput input)
+    internal MoveTimeline(PokemonEntity unit, int slot, FrameInput input, CompiledMoveDef? called = null)
     {
         Slot = slot;
-        Move = unit.Skills.Moves[slot];
+        Move = called ?? unit.Skills.Moves[slot];
         // Cap the speed bonus at 10% and preserve explicit priority windups.
         int speed = unit.EffectiveSpeed;
         double bonus = Move.Priority == 0 ? Math.Clamp((speed - 100) / 1000d, 0, .1) : 0;

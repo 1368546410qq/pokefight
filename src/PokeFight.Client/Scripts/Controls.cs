@@ -51,8 +51,13 @@ internal sealed class Controls
         var goal = Main.Point(opponent);
         if (_mouse is { } mouse)
         {
+            // Rendering jitter must not change the aim sent to the simulation.
+            float horizontal = camera.HOffset, vertical = camera.VOffset;
+            camera.HOffset = camera.VOffset = 0;
             var origin = camera.ProjectRayOrigin(mouse);
             var ray = camera.ProjectRayNormal(mouse);
+            camera.HOffset = horizontal;
+            camera.VOffset = vertical;
             if (ray.Y < -.001f) goal = origin - ray * (origin.Y / ray.Y);
         }
         if (pad)

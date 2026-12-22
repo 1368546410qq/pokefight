@@ -20,35 +20,27 @@ internal partial class BattleHud : Control
     private readonly List<Effect> _effects = [];
     private Vector2 Screen(Vector3 p) => Game.Lens.UnprojectPosition(p);
     public override void _Ready() => TextureFilter = TextureFilterEnum.Nearest;
-    public void Clear() { _powerWorld = null; _effects.Clear(); Array.Fill(_trail, 1); }
-    public void Feedback(SkillEvent e, Vector3 oldPosition)
+    public void Clear() { _powerWorld = null; ResetEffects(); _effects.Clear(); Array.Fill(_trail, 1); }
+    public void Feedback(SkillEvent e, Vector3 oldPosition, HitDetail detail)
     {
         Vector3 at = Main.Point(Game.World.Units[e.Slot]) + Vector3.Up;
         var end = new Vector3(e.Point.X * .001f, 1, e.Point.Z * .001f);
         if (e.Action == "z_release") StartFinisher(e);
         if (e.Action is "trainer" or "held") ItemFeedback(e, at, end);
         if (e.Action == "switch") _trail[e.Slot] = (float)Game.World.Units[e.Slot].Hp / Game.World.Units[e.Slot].MaxHp;
-        if (e.Action is "hit" or "hazard")
+        MoveFeedback(e, at, end, detail);
+        if (e.Action == "hazard")
             _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == Game.LocalSide ? Gold : new("ff8b77"), .8f));
         if (e.Action == "disguise") _effects.Add(new("text", at, end, "画皮破裂", Gold, .85f));
-        if (e.Action == "apply_damage" && e.MoveId == "thunder") _effects.Add(new("bolt", end + Vector3.Up * 6, end, "", Gold, .25f));
-        if (e.Action == "hit" && e.MoveId == "suckerpunch")
-            _effects.Add(new("slash", at, end, "", new("cf76ff"), .34f));
         if (e.Action == "blink")
         {
             _effects.Add(new("blink", oldPosition + Vector3.Up, end, "", new("efaaff"), .34f));
             _effects.Add(new("text", at, end, "防反！", new("e9afff"), .95f));
         }
-        if (e.Action == "projectile") _effects.Add(new("orb", at, end, "", Main.Sides[e.Slot & 1], .07f));
-        if (e.Action == "apply_damage" && e.MoveId == "thunderbolt" && Game.World.Units[e.Slot].Skills.Cast != null)
-        {
-            var wheel = Game.World.Units[e.Slot].Skills.Cast!.Wheel;
-            var pt = wheel.Along(Game.World.ClearRange(wheel));
-            _effects.Add(new("bolt", at, new(pt.X * .001f, at.Y, pt.Z * .001f), "", Gold, .18f));
-        }
     }
     public void Update(float dt)
     {
+        UpdateEffects(dt);
         for (int i = 0; i < Game.World.Units.Count; i++)
         {
             var unit = Game.World.Units[i];
@@ -220,6 +212,7 @@ internal partial class BattleHud : Control
     {
         if (Game.Fighters.Length == 0) return;
         if (Game.Preview) { TeamPreview(); return; }
+        DrawMoves();
         DrawFinisher();
         foreach (var fx in _effects)
         {
@@ -227,29 +220,12 @@ internal partial class BattleHud : Control
             float t = fx.Age / fx.Life;
             var color = fx.Color with { A = 1 - t };
             if (fx.Action == "text") Text(fx.Message, b.X + (fx.Message == "防反！" ? -28 : 23), Mathf.Max(160, b.Y - 96 - t * 53), 27, color, true, true);
-            if (fx.Action == "orb")
-            {
-                DrawCircle(b, 19, color with { A = .25f });
-                DrawCircle(b, 12, color);
-                DrawCircle(b, 7, Colors.White);
-            }
-            if (fx.Action == "slash")
-            {
-                var center = b;
-                for (int j = -1; j <= 1; j++)
-                {
-                    var offset = new Vector2(j * 18, 0);
-                    var sweep = new Vector2(40, -57);
-                    DrawLine(center + offset - sweep, center + offset + sweep, color, 8 * (1 - t), true);
-                    DrawLine(center + offset - sweep, center + offset + sweep, Colors.White, 2 * (1 - t), true);
-                }
-            }
-            if (fx.Action is "blink" or "bolt")
+            if (fx.Action == "blink")
             {
                 var from = a;
                 for (int k = 1; k <= 12; k++)
                 {
-                    var to = a.Lerp(b, k / 12f) + Vector2.Up * (fx.Action == "bolt" ? Mathf.Sin(k * 7.7f) * 11 : 0);
+                    var to = a.Lerp(b, k / 12f);
                     DrawLine(from, to, color, 9 * (1 - t), true);
                     DrawLine(from, to, Colors.White with { A = 1 - t }, 2, true);
                     from = to;

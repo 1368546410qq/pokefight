@@ -1,0 +1,54 @@
+{
+  "id": "bounce",
+  "vfx": {
+    "preset": "strike",
+    "texture": "feather",
+    "dynamicLightColor": "#9cdfff",
+    "intensity": 1.05,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.34,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 536
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "mode": "ground_circle",
+    "autoLock": false,
+    "range": 12,
+    "radius": 1.7
+  },
+  "archetype": "invuln_phase",
+  "overrides": {
+    "chargeTimeSec": 0.25
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "ground_circle"
+    },
+    {
+      "atSec": 0.25,
+      "action": "takeoff",
+      "height": 5
+    },
+    {
+      "atSec": 1.1,
+      "action": "dive"
+    },
+    {
+      "atSec": 1.4,
+      "action": "land"
+    },
+    {
+      "atSec": 1.65,
+      "action": "end_recovery"
+    }
+  ]
+}

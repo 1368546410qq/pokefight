@@ -14,7 +14,7 @@ public readonly record struct Rewind(byte Left, byte Right, byte LeftPartner = 0
 public sealed partial class BattleWorld
 {
     private readonly record struct Sample(PokemonEntity Unit, int Deployment, Position Point, bool HighAir,
-        bool Burrowed, bool Airborne, bool Immune, int Radius, MoveTimeline? Counter);
+        bool Burrowed, bool Vanished, bool Diving, bool Airborne, bool Immune, int Radius, MoveTimeline? Counter);
     private readonly Sample[,] _history = new Sample[4, Rewind.Limit];
     private Rewind _rewind;
 
@@ -24,7 +24,7 @@ public sealed partial class BattleWorld
         {
             var u = _units[i];
             _history[i, Tick % Rewind.Limit] = new(u, u.Deployment, u.Position, u.Skills.HighAir,
-                u.Skills.Burrowed, u.IsAirborne, u.IsInvulnerable, u.Radius, u.Skills.CounterTicks > 0 ? u.Skills.Cast : null);
+                u.Skills.Burrowed, u.Skills.Vanished, u.Skills.Diving, u.IsAirborne, u.IsInvulnerable, u.Radius, u.Skills.CounterTicks > 0 ? u.Skills.Cast : null);
         }
     }
 
@@ -46,7 +46,7 @@ public sealed partial class BattleWorld
     {
         if (!target.Reachable(cast.Move)) return false;
         if (cast.Wheel.Shape.AutoLock || Past(source, target) is not { } old) return true;
-        return !old.Immune && target.LayerReachable(cast.Move, old.HighAir, old.Burrowed, old.Airborne);
+        return !old.Immune && target.LayerReachable(cast.Move, old.HighAir, old.Burrowed, old.Airborne, old.Vanished, old.Diving);
     }
 
     internal bool CounterAvailable(PokemonEntity attacker, PokemonEntity defender)

@@ -1,0 +1,43 @@
+{
+  "id": "dragonrush",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "bluefireball",
+    "dynamicLightColor": "#688cff",
+    "intensity": 1.15,
+    "beats": 3,
+    "durationFrames": 22,
+    "cameraShake": 0.37,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 474
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "dash_attack",
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 0.55
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.6,
+      "action": "dash",
+      "contact": true
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

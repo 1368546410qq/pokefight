@@ -1,0 +1,39 @@
+{
+  "id": "dragontail",
+  "vfx": {
+    "preset": "strike",
+    "texture": "bluefireball",
+    "dynamicLightColor": "#688cff",
+    "intensity": 0.9,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.29,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 169
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "super_armor",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.275
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 1.8,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 2,
+      "action": "end_recovery"
+    }
+  ]
+}

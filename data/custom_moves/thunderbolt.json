@@ -1,14 +1,45 @@
 {
   "$schema": "../schemas/custom-move.schema.json",
   "id": "thunderbolt",
-  "overrides": {"chargeTimeSec":0.48},
+  "overrides": {
+    "chargeTimeSec": 0.48
+  },
   "archetype": "beam_channel",
-  "targeting": {"mode":"line_skillshot","autoLock":false,"range":13,"radius":0.7,"scatterRadius":0},
-  "chargeRule": {"moveMode":"slow_move"},
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 13,
+    "radius": 0.7,
+    "scatterRadius": 0
+  },
+  "chargeRule": {
+    "moveMode": "slow_move"
+  },
   "timeline": [
-    {"atSec":0,"action":"play_telegraph","shape":"line_skillshot"},
-    {"atSec":0.48,"action":"apply_damage"},
-    {"atSec":0.73,"action":"end_recovery"}
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.48,
+      "action": "apply_damage"
+    },
+    {
+      "atSec": 0.73,
+      "action": "end_recovery"
+    }
   ],
-  "vfx": {"preset":"thunderbolt"}
+  "vfx": {
+    "preset": "bolt",
+    "texture": "lightning",
+    "dynamicLightColor": "#ffdc32",
+    "intensity": 1.08,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.35,
+    "hitstopSec": 0.04,
+    "batch": 1,
+    "rank": 28
+  }
 }

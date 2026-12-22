@@ -1,0 +1,42 @@
+{
+  "id": "comeuppance",
+  "vfx": {
+    "preset": "strike",
+    "texture": "blackwisp",
+    "dynamicLightColor": "#b38abf",
+    "intensity": 0.93,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.3,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 429
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "custom_script",
+  "targeting": {
+    "mode": "auto_lock_range",
+    "autoLock": true,
+    "range": 12
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "auto_lock_range"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

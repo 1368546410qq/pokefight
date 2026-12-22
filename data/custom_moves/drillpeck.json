@@ -1,0 +1,39 @@
+{
+  "id": "drillpeck",
+  "vfx": {
+    "preset": "strike",
+    "texture": "feather",
+    "dynamicLightColor": "#9cdfff",
+    "intensity": 1.02,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.33,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 458
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

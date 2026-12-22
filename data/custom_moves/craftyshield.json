@@ -1,0 +1,38 @@
+{
+  "id": "craftyshield",
+  "vfx": {
+    "preset": "guard",
+    "texture": "shine",
+    "dynamicLightColor": "#ffa5ea",
+    "intensity": 0.48,
+    "beats": 1,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 3,
+    "rank": 710
+  },
+  "chargeRule": {
+    "moveMode": "free_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "archetype": "shield_guard",
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_instant"
+    },
+    {
+      "atSec": 0.15,
+      "action": "guard",
+      "durationSec": 1,
+      "repeatWindowSec": 6
+    },
+    {
+      "atSec": 0.37,
+      "action": "end_recovery"
+    }
+  ]
+}

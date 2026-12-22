@@ -20,6 +20,17 @@ public sealed class ConditionState
     public int LastSlot { get; internal set; } = -1;
     public int EncoreSlot { get; internal set; } = -1;
     public int DisabledSlot { get; internal set; } = -1;
+    internal int Stockpile, SeedAge, WishTicks, PerishTicks;
+    internal int SeedSlot = -1;
+    internal bool AquaRing, Ingrain, Charged, Cursed, Nightmare, Tarred;
+    internal int DestinyTicks, GrudgeTicks, MagnetTicks, PowderTicks;
+    internal int Embargo, Electrify, MagicCoat, Snatch, AimTicks, Imprison;
+    internal string? OriginalAbility;
+    internal void ChangeAbility(PokemonEntity unit, string ability)
+    {
+        OriginalAbility ??= unit.Build.Ability;
+        unit.Build = unit.Build with { Ability = ability };
+    }
     internal int Pulse, ToxicStage, BindAge, SpeedAge, ShadowAge;
     internal int LastX, LastZ;
     internal bool Jump;
@@ -31,6 +42,12 @@ public sealed class ConditionState
     }
     internal void Leave()
     {
+        Stockpile = SeedAge = WishTicks = PerishTicks = 0;
+        SeedSlot = -1;
+        AquaRing = Ingrain = Charged = Cursed = Nightmare = Tarred = false;
+        DestinyTicks = GrudgeTicks = MagnetTicks = PowderTicks = 0;
+        Embargo = Electrify = MagicCoat = Snatch = AimTicks = Imprison = 0;
+        OriginalAbility = null;
         Trapped = Infatuated = false;
         Torment = Drowsy = 0;
         Confusion = Taunt = Encore = HealBlock = Disable = Pulse = ToxicStage = BindAge = SpeedAge = ShadowAge = 0;
@@ -105,6 +122,15 @@ public sealed partial class BattleWorld
         var c = u.Conditions;
         switch (flag.GetString())
         {
+            case "embargo": c.Embargo = 300; break;
+            case "electrify": c.Electrify = 120; break;
+            case "nightmare" when u.Build.Status == MajorStatus.Sleep: c.Nightmare = true; break;
+            case "tarshot": c.Tarred = true; break;
+            case "powder": c.PowderTicks = 120; break;
+            case "telekinesis": c.MagnetTicks = 180; break;
+            case "yawn" when u.Build.Status == MajorStatus.None && c.Drowsy == 0: c.Drowsy = 180; break;
+            case "torment": c.Torment = 18 * TickRate; break;
+            case "attract" when u.Build.Ability != "oblivious": c.Infatuated = true; break;
             case "healblock": c.HealBlock = 360; break;
             case "partiallytrapped":
                 u.BoundTicks = 480;
@@ -138,8 +164,8 @@ public sealed partial class BattleWorld
             bool changesStats = e.TryGetProperty("boosts", out var boosts);
             if (!changesStats && !e.TryGetProperty("status", out _) && !e.TryGetProperty("volatileStatus", out _)) continue;
             if (e.TryGetProperty("chance", out var chance) && NextRandom(100) >= chance.GetInt32()) continue;
-            ApplyCondition(u, e, context);
-            if (changesStats && u.Hp > 0) ApplyBoosts(u, boosts);
+            if (Side(u.Team).Safeguard == 0) ApplyCondition(u, e, context);
+            if (changesStats && u.Hp > 0 && Side(u.Team).Mist == 0) ApplyBoosts(u, boosts);
         }
     }
 

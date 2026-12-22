@@ -67,6 +67,9 @@ internal partial class BattleHud
         Text($"{"QERF"[lab.Selected]}   /   {(lab.Data.CustomMoves.Contains(move.Id) ? "精修" : "兜底")}", 1024, 164, 18, aqua);
         Text($"总伤害  {lab.Damage}", 1235 - _font.GetStringSize($"总伤害  {lab.Damage}", fontSize: 15).X, 163, 15, Gold);
         FitText(move.Id, 1024, 197, 21, 212, Colors.White);
+        var look = Look(move);
+        FitText($"第 {look.Batch} 批   #{look.Rank}   {look.Kind}   ·   顿帧 {look.Hold * 1000:0} ms",
+            1010, 614, 15, 243, look.Hue);
         FitText(move.Realtime.Archetype + "   /   " + move.Realtime.Verticality.HitLayer, 1024, 221, 15, 215, muted);
         Text(wheel.Mode, 1024, 246, 16, Frost);
         FitText($"射程 {wheel.Range:0.##} m    半径 {wheel.Radius:0.##} m", 1024, 270, 15, 214, Frost);

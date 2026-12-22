@@ -1,14 +1,45 @@
 {
   "$schema": "../schemas/custom-move.schema.json",
   "id": "uturn",
-  "overrides": {"chargeTimeSec":0.4},
+  "overrides": {
+    "chargeTimeSec": 0.4
+  },
   "archetype": "pivot_switch",
-  "targeting": {"mode":"line_skillshot","autoLock":false,"range":7,"radius":1,"scatterRadius":0},
-  "chargeRule": {"moveMode":"locked"},
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 1,
+    "scatterRadius": 0
+  },
+  "chargeRule": {
+    "moveMode": "locked"
+  },
   "timeline": [
-    {"atSec":0,"action":"play_telegraph","shape":"line_skillshot"},
-    {"atSec":0.4,"action":"dash"},
-    {"atSec":0.65,"action":"end_recovery"}
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.4,
+      "action": "dash"
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
   ],
-  "vfx": {"preset":"uturn"}
+  "vfx": {
+    "preset": "cleave",
+    "texture": "rightslash",
+    "dynamicLightColor": "#cbef37",
+    "intensity": 0.96,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.31,
+    "hitstopSec": 0.04,
+    "batch": 1,
+    "rank": 2
+  }
 }

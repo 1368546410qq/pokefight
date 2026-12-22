@@ -1,0 +1,36 @@
+{
+  "id": "iciclecrash",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "icicle",
+    "dynamicLightColor": "#77f5ff",
+    "intensity": 1.05,
+    "beats": 3,
+    "durationFrames": 21,
+    "cameraShake": 0.34,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 103
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

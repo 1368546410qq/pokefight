@@ -1,0 +1,43 @@
+{
+  "id": "accelerock",
+  "vfx": {
+    "preset": "strike",
+    "texture": "rock1",
+    "dynamicLightColor": "#dfbd80",
+    "intensity": 0.77,
+    "beats": 1,
+    "durationFrames": 13,
+    "cameraShake": 0.25,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 462
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "archetype": "dash_attack",
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 1
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.3,
+      "action": "dash",
+      "contact": true
+    },
+    {
+      "atSec": 0.48,
+      "action": "end_recovery"
+    }
+  ]
+}

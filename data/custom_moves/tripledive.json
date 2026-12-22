@@ -1,0 +1,39 @@
+{
+  "id": "tripledive",
+  "vfx": {
+    "preset": "torrent",
+    "texture": "waterwisp",
+    "dynamicLightColor": "#36baff",
+    "intensity": 0.71,
+    "beats": 3,
+    "durationFrames": 19,
+    "cameraShake": 0.23,
+    "hitstopSec": 0.025,
+    "batch": 3,
+    "rank": 938
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.275
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

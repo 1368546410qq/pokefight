@@ -1,0 +1,39 @@
+{
+  "id": "avalanche",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "icicle",
+    "dynamicLightColor": "#77f5ff",
+    "intensity": 0.9,
+    "beats": 3,
+    "durationFrames": 20,
+    "cameraShake": 0.29,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 242
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "super_armor",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 1.4,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 1.6,
+      "action": "end_recovery"
+    }
+  ]
+}

@@ -11,15 +11,16 @@ public sealed class SkillSandbox
     public BattleWorld World { get; }
     public bool FreeCooldowns { get; private set; }
 
-    public SkillSandbox(DataRegistry data, ArenaId arena, string player, string target, string[] moves, string response)
+    public SkillSandbox(DataRegistry data, ArenaId arena, string player, string target, string[] moves, string response, string heldItem = "")
     {
-        TeamMember Member(string id, params string[] slots)
+        if (heldItem != "" && !data.Items.ContainsKey(heldItem)) throw new ArgumentException("Invalid item", nameof(heldItem));
+        TeamMember Member(string id, string item, params string[] slots)
         {
             foreach (string move in slots) MoveDiagnostics.ValidateForBattle(data.Moves[move].Realtime);
-            return new(new Combatant(data.Species[id], data.Natures["hardy"]), slots);
+            return new(new Combatant(data.Species[id], data.Natures["hardy"]) { Item = item }, slots);
         }
 
-        World = BattleWorld.Practice(data, arena, Member(player, moves), Member(target, response));
+        World = BattleWorld.Practice(data, arena, Member(player, heldItem, moves), Member(target, "", response));
         SetFreeCooldowns(true);
     }
 

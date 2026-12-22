@@ -69,7 +69,7 @@ public sealed class AssetManifest
         try
         {
             using var json = JsonDocument.Parse(File.ReadAllText(manifest));
-            Index(json.RootElement, "icons", "items", "trainerItems");
+            Index(json.RootElement, "icons", "items", "trainerItems", "fx");
             if (json.RootElement.TryGetProperty("audio", out var audio)) Index(audio, "cries", "bgm");
             if (json.RootElement.TryGetProperty("sprites", out var sprites))
                 foreach (var entry in sprites.EnumerateObject()) _sprites[entry.Name] = entry.Value.Clone();

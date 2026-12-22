@@ -46,7 +46,13 @@ internal sealed class SkillLab(DataRegistry data, ArenaId map, DayPhase time, Ba
         {
             if (ev.Action == "projectile") continue;
             if (ev.Action == "hit" && ev.Slot == 0) Damage += ev.Damage;
-            string action = ev.Action == "hit" ? $"命中  −{ev.Damage} HP" : ev.Action;
+            string action = ev.Action switch
+            {
+                "hit" => $"命中  −{ev.Damage} HP",
+                "heal" => $"回复  +{ev.Damage} HP",
+                "hazard" => $"持续伤害  −{ev.Damage} HP",
+                _ => ev.Action
+            };
             Events.Enqueue((world.ActiveTicks, action, ev.Slot));
             if (Events.Count > 5) Events.Dequeue();
         }
@@ -89,10 +95,10 @@ public partial class Main
         if (_labData != Path.Combine(_labRoot, "data")) ReloadLab(_labData);
     }
 
-    private void RestartLab(DataRegistry? reload = null)
+    private void RestartLab(DataRegistry? reload = null, string heldItem = "")
     {
         var lab = Lab!;
-        var session = new SkillSandbox(reload ?? lab.Data, lab.Map, lab.Player, lab.Target, lab.Slots, lab.Response);
+        var session = new SkillSandbox(reload ?? lab.Data, lab.Map, lab.Player, lab.Target, lab.Slots, lab.Response, heldItem);
         if (reload != null) lab.Data = reload;
         lab.Session = session;
         session.SetFreeCooldowns(lab.Free);

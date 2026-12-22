@@ -1,0 +1,39 @@
+{
+  "id": "fellstinger",
+  "vfx": {
+    "preset": "strike",
+    "texture": "greenmetal1",
+    "dynamicLightColor": "#cbef37",
+    "intensity": 0.83,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.27,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 381
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

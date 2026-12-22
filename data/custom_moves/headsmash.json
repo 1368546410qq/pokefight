@@ -1,0 +1,39 @@
+{
+  "id": "headsmash",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "rock2",
+    "dynamicLightColor": "#dfbd80",
+    "intensity": 1.45,
+    "beats": 3,
+    "durationFrames": 24,
+    "cameraShake": 0.46,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 219
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.05
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 1.25,
+      "action": "end_recovery"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "poisonsting",
+  "vfx": {
+    "preset": "barrage",
+    "texture": "icicle",
+    "dynamicLightColor": "#ce67ff",
+    "intensity": 0.61,
+    "beats": 3,
+    "durationFrames": 19,
+    "cameraShake": 0.2,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 537
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

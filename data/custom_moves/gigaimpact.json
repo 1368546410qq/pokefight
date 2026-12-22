@@ -1,0 +1,41 @@
+{
+  "id": "gigaimpact",
+  "vfx": {
+    "preset": "beam",
+    "texture": "impact",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 1.45,
+    "beats": 1,
+    "durationFrames": 24,
+    "cameraShake": 0.46,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 464
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "beam_channel",
+  "targeting": {
+    "range": 14,
+    "radius": 1.4
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 1.7,
+      "action": "end_recovery"
+    }
+  ]
+}

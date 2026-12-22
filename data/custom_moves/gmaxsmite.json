@@ -1,0 +1,37 @@
+{
+  "id": "gmaxsmite",
+  "vfx": {
+    "preset": "nova",
+    "texture": "petal",
+    "dynamicLightColor": "#ffa5ea",
+    "intensity": 1.6,
+    "beats": 1,
+    "durationFrames": 42,
+    "cameraShake": 0.51,
+    "hitstopSec": 0.05,
+    "batch": 3,
+    "rank": 761
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "custom_script",
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "auto_lock_range"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.7,
+      "action": "end_recovery"
+    }
+  ]
+}

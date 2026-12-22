@@ -75,6 +75,7 @@ public partial class Main : Node3D
         if (Array.Exists(OS.GetCmdlineUserArgs(), s => s == "--venue-test")) _venueCheck = new(this);
         InitLobby();
         InitSandbox(repo);
+        InitEffectsCheck(OS.GetCmdlineUserArgs());
         GD.Print($"PokeFight.Client ready · external={Fighters[0].External}/{Fighters[1].External}");
     }
 
@@ -105,6 +106,16 @@ public partial class Main : Node3D
 
     public override void _Input(InputEvent ev)
     {
+        if (ev is InputEventKey { Pressed: true, Echo: false } feedback && _page == null && !Preview)
+        {
+            if (feedback.Keycode == Key.F7)
+            {
+                Reduced = !Reduced;
+                _hud.ToggleEffects();
+                return;
+            }
+            if (feedback.Keycode == Key.M && Lab != null) { ToggleSound(); return; }
+        }
         if (Lab != null) { SandboxInput(ev); return; }
         if (Watching) { ReplayInput(ev); return; }
         if (_page != null) { MenuInput(ev); return; }
@@ -140,6 +151,7 @@ public partial class Main : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_testMoves != null || _auditForms != null) { TestMoveEffects(delta); return; }
         if (_labCheck != null) { SandboxTest(delta); return; }
         if (Lab != null) { SandboxTick(delta); return; }
         if (Watching) { ReplayTick(); if (_testRole != null) CheckPlayback(); return; }
@@ -183,15 +195,15 @@ public partial class Main : Node3D
         if (World.Phase != BattlePhase.Active && World.Events.Count != 0) _controls = new();
         if (World.Phase is BattlePhase.FaintSwitchPause or BattlePhase.SwitchReady && World.Events.Count == 0) return;
         foreach (var orb in _orbs) orb.Visible = false;
-        foreach (var ev in World.Events)
+        for (int index = 0; index < World.Events.Count; index++)
         {
+            var ev = World.Events[index];
             if (ev.Action == "switch") { SyncFighters(); if (Online || Watching) Cry(ev.Slot); }
             if (ev.Action is "SpriteFormChanged" or "terastallize")
             {
                 SyncFighters(); Fighters[ev.Slot].Transformation.Start(ev.Action == "SpriteFormChanged", World.ActiveTicks / 60f);
                 if (ev.Action == "SpriteFormChanged") Cry(ev.Slot);
             }
-            if (ev.Action == "hit") Fighters[ev.Target!.Value].Flash = 1;
             if (ev.Action == "spawn_hitbox")
             {
                 _wavePoints[ev.Slot] = new(ev.Point.X * .001f, 0, ev.Point.Z * .001f);
@@ -202,8 +214,7 @@ public partial class Main : Node3D
                 _orbs[ev.Slot].Position = new(ev.Point.X * .001f, .85f, ev.Point.Z * .001f);
                 _orbs[ev.Slot].Visible = true;
             }
-            if (ev.Action is "hit" or "blink" or "launch" or "apply_damage") Fighters[ev.Slot].Power = 1;
-            _hud.Feedback(ev, before);
+            _hud.Feedback(ev, before, World.HitAt(index));
         }
         for (int i = 0; i < 4; i++)
         {
@@ -224,11 +235,13 @@ public partial class Main : Node3D
         if (Watching) ReplayCamera((float)delta);
         UpdateMotion(delta);
         FrameBattle(dt);
+        _hud.UpdateShake(dt);
         for (int i = 0; i < World.Units.Count; i++)
         {
             if (World.Doubles && World.Units[i].Hp == 0) { Fighters[i].Hide(); continue; }
             Fighters[i].Update(World.Units[i], Rival(i), World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i & 1), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging, i, World);
         }
+        if (Finished && !Frozen) _hud.Update(dt);
         _hud.QueueRedraw();
         _check?.Rendered();
         _environmentCheck?.Rendered();

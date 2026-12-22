@@ -1,0 +1,36 @@
+{
+  "id": "snarl",
+  "vfx": {
+    "preset": "voice",
+    "texture": "sound",
+    "dynamicLightColor": "#b38abf",
+    "intensity": 0.86,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.28,
+    "hitstopSec": 0.03,
+    "batch": 1,
+    "rank": 50
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

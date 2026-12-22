@@ -1,0 +1,43 @@
+{
+  "id": "headlongrush",
+  "vfx": {
+    "preset": "rift",
+    "texture": "rock3",
+    "dynamicLightColor": "#dc994c",
+    "intensity": 1.27,
+    "beats": 1,
+    "durationFrames": 23,
+    "cameraShake": 0.41,
+    "hitstopSec": 0.05,
+    "batch": 1,
+    "rank": 34
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "dash_attack",
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 1
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.85,
+      "action": "dash",
+      "contact": true
+    },
+    {
+      "atSec": 1.25,
+      "action": "end_recovery"
+    }
+  ]
+}

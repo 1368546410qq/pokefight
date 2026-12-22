@@ -21,6 +21,9 @@ public sealed partial class BattleWorld
     private readonly List<SkillEvent> _events = [];
     private readonly List<IBattleEventHook> _hooks = [new GuardHook(), new CounterHook(), new AbilityHook(), new HeldItemHook(), new SwitchHook(), new PivotHook()];
     public IReadOnlyList<SkillEvent> Events => _events;
+    // Rebuilt from each confirmed simulation step, including during replay.
+    private readonly Dictionary<int, HitDetail> _hitDetails = [];
+    public HitDetail HitAt(int eventIndex) => _hitDetails.GetValueOrDefault(eventIndex);
 
     public void RegisterHook(IBattleEventHook hook)
     {
@@ -81,6 +84,7 @@ public sealed partial class BattleWorld
     {
         if (inputs.Length > _units.Count) throw new ArgumentException("Unknown input slot", nameof(inputs));
         _events.Clear();
+        _hitDetails.Clear();
         if (Phase == BattlePhase.Finished) return;
         Tick++;
         _rewind = rewind;

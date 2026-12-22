@@ -1,0 +1,39 @@
+{
+  "id": "crosschop",
+  "vfx": {
+    "preset": "cleave",
+    "texture": "rightchop",
+    "dynamicLightColor": "#ff633d",
+    "intensity": 1.15,
+    "beats": 1,
+    "durationFrames": 22,
+    "cameraShake": 0.37,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 539
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.05
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

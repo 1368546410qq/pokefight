@@ -1,0 +1,36 @@
+{
+  "id": "sandtomb",
+  "vfx": {
+    "preset": "vortex",
+    "texture": "blackwisp",
+    "dynamicLightColor": "#dc994c",
+    "intensity": 0.74,
+    "beats": 1,
+    "durationFrames": 19,
+    "cameraShake": 0.24,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 209
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

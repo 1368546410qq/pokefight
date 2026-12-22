@@ -84,6 +84,11 @@ public sealed partial class BattleWorld
             _events.Add(new(slot, u.IsGigantamax ? u.Build.Species.GmaxForm! : u.Build.Species.Id, "dynamax", new(u.Position.X, u.Position.Z)));
             return;
         }
+        if (kind == Gimmick.Mega && u.Conditions.OriginalAbility is { } ability)
+        {
+            u.Build = u.Build with { Ability = ability };
+            u.Conditions.OriginalAbility = null;
+        }
         var change = kind == Gimmick.Mega ? MegaHandler.Apply(slot, u, MegaForm(u)!) : TeraHandler.Apply(slot, u);
         // Losing a hover changes the hit layer immediately, without cancelling a real jump.
         if (u.ZReady)

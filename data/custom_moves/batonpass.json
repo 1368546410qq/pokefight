@@ -1,5 +1,17 @@
 {
   "$schema": "../schemas/custom-move.schema.json",
   "id": "batonpass",
-  "archetype": "pivot_switch"
+  "archetype": "pivot_switch",
+  "vfx": {
+    "preset": "aura",
+    "texture": "impact",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.48,
+    "beats": 1,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 2,
+    "rank": 326
+  }
 }

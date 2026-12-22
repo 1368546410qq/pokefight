@@ -1,0 +1,36 @@
+{
+  "id": "landswrath",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "rock1",
+    "dynamicLightColor": "#dc994c",
+    "intensity": 1.08,
+    "beats": 3,
+    "durationFrames": 21,
+    "cameraShake": 0.35,
+    "hitstopSec": 0.04,
+    "batch": 3,
+    "rank": 811
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "self_ring"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

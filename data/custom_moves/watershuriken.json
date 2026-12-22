@@ -1,0 +1,36 @@
+{
+  "id": "watershuriken",
+  "vfx": {
+    "preset": "torrent",
+    "texture": "waterwisp",
+    "dynamicLightColor": "#36baff",
+    "intensity": 0.61,
+    "beats": 5,
+    "durationFrames": 13,
+    "cameraShake": 0.2,
+    "hitstopSec": 0.025,
+    "batch": 2,
+    "rank": 277
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.3,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.48,
+      "action": "end_recovery"
+    }
+  ]
+}

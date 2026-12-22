@@ -1,0 +1,36 @@
+{
+  "id": "whirlwind",
+  "vfx": {
+    "preset": "wind",
+    "texture": "feather",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.48,
+    "beats": 1,
+    "durationFrames": 32,
+    "cameraShake": 0,
+    "hitstopSec": 0,
+    "batch": 1,
+    "rank": 94
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "super_armor",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "auto_lock_range"
+    },
+    {
+      "atSec": 1.8,
+      "action": "apply_status",
+      "contact": false
+    },
+    {
+      "atSec": 2.02,
+      "action": "end_recovery"
+    }
+  ]
+}

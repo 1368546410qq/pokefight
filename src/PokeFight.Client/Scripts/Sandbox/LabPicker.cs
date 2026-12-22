@@ -54,7 +54,7 @@ public partial class Main
         var rows = species
             ? lab.Data.Species.Values.OrderBy(m => m.Num).ThenBy(m => m.Id, StringComparer.Ordinal)
                 .Select(m => (m.Id, Label: $"#{m.Num}    {BattleHud.SpeciesLabel(m)}    {(BattleHud.SpeciesLabel(m) == m.Name ? "" : m.Name + "    ")}{m.Id}    {string.Join(" / ", m.Types)}"))
-            : lab.Data.Moves.Values.OrderByDescending(m => lab.Data.CustomMoves.Contains(m.Id)).ThenBy(m => m.Id, StringComparer.Ordinal)
+            : lab.Data.Moves.Values.OrderBy(m => m.Realtime.Vfx.TryGetProperty("rank", out var rank) && rank.ValueKind == JsonValueKind.Number && rank.TryGetInt32(out var order) ? order : int.MaxValue).ThenBy(m => m.Id, StringComparer.Ordinal)
                 .Select(m => (m.Id, Label: $"{(lab.Data.CustomMoves.Contains(m.Id) ? "精修" : "兜底")}    #{m.Base.Num}    {_labNames.GetValueOrDefault(m.Id, BattleHud.MoveName(m))}    {m.Base.Name}    {m.Id}"));
         var entries = rows.ToArray();
         void Filter(string query)

@@ -1,0 +1,36 @@
+{
+  "id": "fakeout",
+  "vfx": {
+    "preset": "flurry",
+    "texture": "fist1",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.77,
+    "beats": 3,
+    "durationFrames": 13,
+    "cameraShake": 0.25,
+    "hitstopSec": 0.03,
+    "batch": 1,
+    "rank": 4
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.15,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.33,
+      "action": "end_recovery"
+    }
+  ]
+}

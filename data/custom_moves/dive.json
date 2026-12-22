@@ -1,0 +1,49 @@
+{
+  "id": "dive",
+  "vfx": {
+    "preset": "torrent",
+    "texture": "waterwisp",
+    "dynamicLightColor": "#36baff",
+    "intensity": 1.02,
+    "beats": 3,
+    "durationFrames": 21,
+    "cameraShake": 0.33,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 601
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "mode": "ground_circle",
+    "autoLock": false,
+    "range": 12,
+    "radius": 1.7
+  },
+  "archetype": "invuln_phase",
+  "overrides": {
+    "chargeTimeSec": 0.25
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "ground_circle"
+    },
+    {
+      "atSec": 0.25,
+      "action": "vanish"
+    },
+    {
+      "atSec": 1.4,
+      "action": "land"
+    },
+    {
+      "atSec": 1.65,
+      "action": "end_recovery"
+    }
+  ]
+}

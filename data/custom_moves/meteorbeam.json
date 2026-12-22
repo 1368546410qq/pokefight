@@ -1,0 +1,40 @@
+{
+  "id": "meteorbeam",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "bluefireball",
+    "dynamicLightColor": "#dfbd80",
+    "intensity": 1.27,
+    "beats": 3,
+    "durationFrames": 23,
+    "cameraShake": 0.41,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 150
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "range": 14,
+    "radius": 1.4
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.85,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 1.25,
+      "action": "end_recovery"
+    }
+  ]
+}

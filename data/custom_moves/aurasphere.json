@@ -1,14 +1,46 @@
 {
   "$schema": "../schemas/custom-move.schema.json",
   "id": "aurasphere",
-  "overrides": {"chargeTimeSec":0.45},
+  "overrides": {
+    "chargeTimeSec": 0.45
+  },
   "archetype": "projectile",
-  "targeting": {"mode":"auto_lock_range","autoLock":true,"range":12,"radius":1,"scatterRadius":0},
-  "chargeRule": {"moveMode":"slow_move"},
+  "targeting": {
+    "mode": "auto_lock_range",
+    "autoLock": true,
+    "range": 12,
+    "radius": 1,
+    "scatterRadius": 0
+  },
+  "chargeRule": {
+    "moveMode": "slow_move"
+  },
   "timeline": [
-    {"atSec":0,"action":"play_telegraph","shape":"auto_lock_range"},
-    {"atSec":0.45,"action":"launch","speed":24},
-    {"atSec":0.7,"action":"end_recovery"}
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "auto_lock_range"
+    },
+    {
+      "atSec": 0.45,
+      "action": "launch",
+      "speed": 24
+    },
+    {
+      "atSec": 0.7,
+      "action": "end_recovery"
+    }
   ],
-  "vfx": {"preset":"aurasphere"}
+  "vfx": {
+    "preset": "orb",
+    "texture": "energyball",
+    "dynamicLightColor": "#ff633d",
+    "intensity": 1.02,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.33,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 168
+  }
 }

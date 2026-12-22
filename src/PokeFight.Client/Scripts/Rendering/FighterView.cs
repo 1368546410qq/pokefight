@@ -26,6 +26,7 @@ internal sealed class FighterView
     public void Hide()
     {
         Transformation.Hide(); PowerView.Hide();
+        ResetImpact();
         _body.Visible = _reflection.Visible = false;
         _light.LightEnergy = 0;
         _marker.Hide(); _wheel.Hide(); _shadow.Hide(); _guard.Hide(); _wind.Hide();
@@ -38,13 +39,29 @@ internal sealed class FighterView
         if (_unit != null) Transformation.Hide();
         _spriteId = unit.SpriteId();
         _unit = unit;
-        Flash = Power = 0;
+        ResetImpact();
         var species = unit.Build.Species;
         foreach (var state in Enum.GetValues<AnimState>())
             _clips[(int)state] = assets.BattleSprite(species, _spriteId, state);
     }
-    public float Flash;
-    public float Power;
+    private float Flash, Power, _hold, _kick;
+    private Vector3 _away, _anchor;
+    private Color _glow;
+    private float _pose;
+    private void ResetImpact() => Flash = Power = _hold = _kick = 0;
+    public void Light(Color tint, float amount)
+    {
+        _glow = tint;
+        Power = Mathf.Max(Power, amount);
+    }
+    public void Impact(Vector3 point, Vector3 direction, float pause, float strength, bool reduced)
+    {
+        Flash = reduced ? .32f : 1;
+        _hold = reduced ? 0 : pause;
+        _anchor = point;
+        _away = direction.Normalized() * Mathf.Min(.34f, .18f * strength) * (reduced ? .35f : 1);
+        _kick = 1;
+    }
     public FighterView(Node3D root, AssetManifest assets, PokemonEntity unit, Color tint)
     {
         Transformation = new(root); PowerView = new(root);
@@ -81,10 +98,18 @@ internal sealed class FighterView
 
     public void Update(PokemonEntity unit, PokemonEntity rival, float time, float dt, SwitchManager team, SideConditions side, Vector3 p, bool predictedDodge, int slot, BattleWorld world)
     {
+        if (unit.Skills.Vanished) { Hide(); return; }
         _body.Visible = true;
+        if (_hold > 0) { _hold -= dt; p = _anchor; time = _pose; }
+        else
+        {
+            _pose = time;
+            _kick = Mathf.Max(0, _kick - dt * 5);
+            p += _away * (Mathf.Sin((1 - _kick) * 4.5f) * _kick);
+        }
         var cast = unit.Skills.Cast;
         bool counter = unit.Skills.CounterTicks > 0, guard = unit.Skills.ShieldTicks > 0;
-        Flash = Mathf.Max(0, Flash - dt * 6);
+        Flash = Mathf.Max(0, Flash - dt * 9);
         Power = Mathf.Max(0, Power - dt * 7);
         _stride = p.DistanceSquaredTo(_previous) > .00001f ? .07f : _stride - dt;
         bool moving = _stride > 0;
@@ -103,7 +128,8 @@ internal sealed class FighterView
         float red = team.Phase switch { SwitchPhase.Recalling => 1 - progress, SwitchPhase.Deploying => progress, _ => 0 };
         float scale = unit.IsDynamaxed ? 2.6f : 1f;
         h *= scale * (1 - .78f * red);
-        _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
+        float squash = _kick * _kick * .11f;
+        _body.Scale = new(h * image.GetWidth() / image.GetHeight() * (1 + squash), h * (1 - squash), 1);
         _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
         _reflection.Visible = true;
         _reflection.Scale = new(_body.Scale.X, h * 1.22f, 1);
@@ -134,7 +160,7 @@ internal sealed class FighterView
         bool channeling = team.Bag.Remaining > 0 && team.Bag.User == slot;
         if (channeling) tint = team.Bag.ActiveItem.Revives() ? new("ffd559") : new("58ffb1");
         _light.Position = p + new Vector3(0, 1.25f, .45f);
-        _light.LightColor = tint.Lerp(Colors.Red, red);
+        _light.LightColor = tint.Lerp(Colors.Red, red).Lerp(_glow, Mathf.Min(1, Power * 2));
         _light.LightEnergy = red * 4 + Power * 3 + (channeling ? 2f : 0f) + (counter || guard ? 1.7f : 0);
         _shadow.Show(footing, .91f * scale, new("111635"), 5);
         _marker.Show(footing, channeling ? 1.28f + .13f * Mathf.Sin(time * 13) : counter ? 1.32f : guard ? 1.15f : .94f * scale, tint, 3);

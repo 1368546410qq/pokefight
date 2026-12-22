@@ -98,6 +98,7 @@ public sealed partial class BattleWorld
         if (Alive(0) == 0 || Alive(1) == 0)
         {
             Phase = BattlePhase.Finished;
+            foreach (var active in _units) active.Skills.Cast = null;
             PauseTicks = 0;
             Winner = Alive(0) == 0 ? (Alive(1) == 0 ? null : 1) : 0;
             return;
@@ -126,7 +127,7 @@ public sealed partial class BattleWorld
     {
         var unit = _units[side];
         if (unit.Build.Item == "shedshell" || unit.Build.HasType("Ghost")) return false;
-        return unit.Conditions.Trapped || unit.BoundTicks > 0 || _units.Any(rival => rival.Team != unit.Team && rival.Hp > 0 && rival.Build.Ability switch
+        return _fairyLockUntil > ActiveTicks || unit.Conditions.Ingrain || unit.Conditions.Trapped || unit.BoundTicks > 0 || _units.Any(rival => rival.Team != unit.Team && rival.Hp > 0 && rival.Build.Ability switch
         {
             "shadowtag" => ShadowTrapped(side),
             "arenatrap" => !unit.IsAirborne,

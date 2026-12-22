@@ -1,0 +1,39 @@
+{
+  "id": "spectralthief",
+  "vfx": {
+    "preset": "strike",
+    "texture": "shadowball",
+    "dynamicLightColor": "#a476ff",
+    "intensity": 1.08,
+    "beats": 1,
+    "durationFrames": 21,
+    "cameraShake": 0.35,
+    "hitstopSec": 0.04,
+    "batch": 3,
+    "rank": 915
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.6,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

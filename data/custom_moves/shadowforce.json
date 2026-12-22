@@ -1,0 +1,49 @@
+{
+  "id": "shadowforce",
+  "vfx": {
+    "preset": "meteor",
+    "texture": "shadowball",
+    "dynamicLightColor": "#a476ff",
+    "intensity": 1.27,
+    "beats": 3,
+    "durationFrames": 23,
+    "cameraShake": 0.41,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 499
+  },
+  "chargeRule": {
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "mode": "ground_circle",
+    "autoLock": false,
+    "range": 12,
+    "radius": 1.7
+  },
+  "archetype": "invuln_phase",
+  "overrides": {
+    "chargeTimeSec": 0.25
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "ground_circle"
+    },
+    {
+      "atSec": 0.25,
+      "action": "vanish"
+    },
+    {
+      "atSec": 1.4,
+      "action": "land"
+    },
+    {
+      "atSec": 1.8,
+      "action": "end_recovery"
+    }
+  ]
+}

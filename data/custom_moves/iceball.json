@@ -1,0 +1,39 @@
+{
+  "id": "iceball",
+  "vfx": {
+    "preset": "vortex",
+    "texture": "gear",
+    "dynamicLightColor": "#77f5ff",
+    "intensity": 0.71,
+    "beats": 1,
+    "durationFrames": 19,
+    "cameraShake": 0.23,
+    "hitstopSec": 0.03,
+    "batch": 3,
+    "rank": 804
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.275
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

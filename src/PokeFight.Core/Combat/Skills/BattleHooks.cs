@@ -36,6 +36,7 @@ internal sealed class GuardHook : IBattleEventHook
         if (state.ShieldTicks == 0 || hit.Request.Target == hit.Request.Source) return;
         if (hit.Move.Id is "gmaxoneblow" or "gmaxrapidflow") return;
         if (state.MaxGuard) { hit.Cancelled = true; return; }
+        if (state.ShieldMove == "endure") return;
         if (hit.Move.Id == "feint")
         {
             state.ShieldTicks = 0;
@@ -47,7 +48,11 @@ internal sealed class GuardHook : IBattleEventHook
         if (effects.GetProperty("isZ").ValueKind != JsonValueKind.False ||
             effects.GetProperty("isMax").ValueKind != JsonValueKind.False)
             hit.Context = hit.Context with { FinalModifier4096 = hit.Context.FinalModifier4096 / 4 };
-        else hit.Cancelled = true;
+        else
+        {
+            hit.Cancelled = true;
+            world.GuardContact(hit, state.ShieldMove);
+        }
     }
 }
 

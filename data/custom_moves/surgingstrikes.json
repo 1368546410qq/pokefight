@@ -1,0 +1,39 @@
+{
+  "id": "surgingstrikes",
+  "vfx": {
+    "preset": "flurry",
+    "texture": "fist1",
+    "dynamicLightColor": "#36baff",
+    "intensity": 0.68,
+    "beats": 3,
+    "durationFrames": 19,
+    "cameraShake": 0.22,
+    "hitstopSec": 0.025,
+    "batch": 1,
+    "rank": 48
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "targeting": {
+    "radius": 1.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "cone_sector"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": true
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ]
+}

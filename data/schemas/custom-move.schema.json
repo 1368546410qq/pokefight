@@ -197,7 +197,16 @@
     "vfx": {
       "type": "object",
       "properties": {
-        "preset": { "type": "string" }
+        "preset": { "type": "string", "minLength": 1 },
+        "texture": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+        "dynamicLightColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "intensity": { "type": "number", "minimum": 0.1, "maximum": 2 },
+        "beats": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "durationFrames": { "type": "integer", "minimum": 6, "maximum": 120 },
+        "cameraShake": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hitstopSec": { "type": "number", "minimum": 0, "maximum": 0.05 },
+        "batch": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "rank": { "type": "integer", "minimum": 1, "maximum": 100000 }
       },
       "required": [],
       "additionalProperties": true

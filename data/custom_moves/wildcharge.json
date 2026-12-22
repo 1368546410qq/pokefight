@@ -1,0 +1,43 @@
+{
+  "id": "wildcharge",
+  "vfx": {
+    "preset": "bolt",
+    "texture": "lightning",
+    "dynamicLightColor": "#ffdc32",
+    "intensity": 1.22,
+    "beats": 1,
+    "durationFrames": 22,
+    "cameraShake": 0.39,
+    "hitstopSec": 0.05,
+    "batch": 2,
+    "rank": 119
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "archetype": "dash_attack",
+  "targeting": {
+    "mode": "line_skillshot",
+    "autoLock": false,
+    "range": 7,
+    "radius": 1
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.6,
+      "action": "dash",
+      "contact": true
+    },
+    {
+      "atSec": 0.85,
+      "action": "end_recovery"
+    }
+  ]
+}

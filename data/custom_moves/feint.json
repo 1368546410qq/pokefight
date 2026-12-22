@@ -1,0 +1,36 @@
+{
+  "id": "feint",
+  "vfx": {
+    "preset": "orb",
+    "texture": "impact",
+    "dynamicLightColor": "#ffe5bf",
+    "intensity": 0.71,
+    "beats": 1,
+    "durationFrames": 13,
+    "cameraShake": 0.23,
+    "hitstopSec": 0.03,
+    "batch": 2,
+    "rank": 237
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.35
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.22,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.4,
+      "action": "end_recovery"
+    }
+  ]
+}

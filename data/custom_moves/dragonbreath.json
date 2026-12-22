@@ -1,0 +1,37 @@
+{
+  "id": "dragonbreath",
+  "vfx": {
+    "preset": "beam",
+    "texture": "shine",
+    "dynamicLightColor": "#688cff",
+    "intensity": 0.9,
+    "beats": 1,
+    "durationFrames": 20,
+    "cameraShake": 0.29,
+    "hitstopSec": 0.04,
+    "batch": 2,
+    "rank": 490
+  },
+  "chargeRule": {
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "dodgeCancelBeforeRatio": 0.5
+  },
+  "timeline": [
+    {
+      "atSec": 0,
+      "action": "play_telegraph",
+      "shape": "line_skillshot"
+    },
+    {
+      "atSec": 0.45,
+      "action": "apply_damage",
+      "contact": false
+    },
+    {
+      "atSec": 0.65,
+      "action": "end_recovery"
+    }
+  ],
+  "archetype": "beam_channel"
+}

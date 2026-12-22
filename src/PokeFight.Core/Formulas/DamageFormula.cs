@@ -8,7 +8,7 @@ public enum Terrain { None, Electric, Grassy, Misty, Psychic }
 // Standalone calculations default to the maximum non-critical roll. The world samples unset values.
 public sealed record DamageContext(int? Roll = null, bool? Critical = null, int TargetsHit = 1,
     Weather Weather = Weather.Clear, Terrain Terrain = Terrain.None, bool SourceAirborne = false,
-    bool TargetAirborne = false, int? PowerOverride = null, int FinalModifier4096 = 4096);
+    bool TargetAirborne = false, int? PowerOverride = null, int FinalModifier4096 = 4096, bool WonderRoom = false);
 
 public sealed class DamageFormula(DataRegistry data)
 {
@@ -30,6 +30,17 @@ public sealed class DamageFormula(DataRegistry data)
         if (weather == Weather.StrongWinds && target.HasType("Flying") && Effectiveness(type, "Flying") > 1)
             effectiveness /= 2;
         return effectiveness;
+    }
+
+    public double Effectiveness(MoveDef move, Combatant target, Weather weather)
+    {
+        var chart = Effectiveness(move.Type, target, weather);
+        return move.Id switch
+        {
+            "freezedry" when target.HasType("Water") => chart * 4,
+            "flyingpress" => chart * Effectiveness("Flying", target, weather),
+            _ => chart
+        };
     }
 
     public static double Stab(Combatant source, string type)
@@ -70,7 +81,7 @@ public sealed class DamageFormula(DataRegistry data)
             c.Terrain == Terrain.Psychic && grounded && move.Priority > 0 ||
             c.Weather == Weather.HarshSun && m.Type == "Water" ||
             c.Weather == Weather.HeavyRain && m.Type == "Fire") return 0;
-        var effectiveness = Effectiveness(m.Type, target, c.Weather);
+        var effectiveness = Effectiveness(m, target, c.Weather);
         if (effectiveness == 0) return 0;
         if (target.Ability == "thickfat" && m.Type is "Fire" or "Ice" && m.Id != "gmaxfireball") power = Math.Max(1, Modify(power, 2048));
 
@@ -81,19 +92,23 @@ public sealed class DamageFormula(DataRegistry data)
             power = Math.Max(1, Modify(power, 2048));
 
         bool physical = m.Category == "Physical";
-        int offense = physical ? source.Stages.Atk : source.Stages.Spa;
-        int defense = physical ? target.Stages.Def : target.Stages.Spd;
+        bool useDef = physical || m.Id is "psyshock" or "psystrike" or "secretsword";
+        if (c.WonderRoom) useDef = !useDef;
+        var user = m.Id == "foulplay" ? target : source;
+        int offense = m.Id == "bodypress" ? source.Stages.Def : physical ? user.Stages.Atk : user.Stages.Spa;
+        int attack = m.Id == "bodypress" ? source.Stats.Def : physical ? user.Stats.Atk : user.Stats.Spa;
+        int defense = useDef ? target.Stages.Def : target.Stages.Spd;
         bool critical = c.Critical == true;
-        int atk = StatStages.Apply(physical ? source.Stats.Atk : source.Stats.Spa, critical ? Math.Max(0, offense) : offense);
-        int def = StatStages.Apply(physical ? target.Stats.Def : target.Stats.Spd, critical ? Math.Min(0, defense) : defense);
+        int atk = StatStages.Apply(attack, critical ? Math.Max(0, offense) : offense);
+        int def = StatStages.Apply(useDef ? target.Stats.Def : target.Stats.Spd, critical ? Math.Min(0, defense) : defense);
         bool guts = physical && source.Ability == "guts" && source.Status != MajorStatus.None;
         bool choice = m.Effects.GetProperty("isMax").ValueKind == System.Text.Json.JsonValueKind.False && source.Item == (physical ? "choiceband" : "choicespecs");
         if (guts || choice) atk = Modify(atk, guts && choice ? 9216 : 6144);
         if (physical && source.Ability is "hugepower" or "purepower") atk *= 2;
-        if (!physical && target.Item == "assaultvest" || target.Item == "eviolite" && data.Evolvable.Contains(target.Species.Id))
+        if (!useDef && target.Item == "assaultvest" || target.Item == "eviolite" && data.Evolvable.Contains(target.Species.Id))
             def = Modify(def, 6144);
-        if (physical && c.Weather == Weather.Snow && target.HasType("Ice") ||
-            !physical && c.Weather == Weather.Sandstorm && target.HasType("Rock")) def = Modify(def, 6144);
+        if (useDef && c.Weather == Weather.Snow && target.HasType("Ice") ||
+            !useDef && c.Weather == Weather.Sandstorm && target.HasType("Rock")) def = Modify(def, 6144);
 
         // Gen 9 ordering matters. Never combine the modifiers into one floating-point product.
         int damage = (int)((2 * source.Level / 5 + 2) * (long)power * atk / def / 50) + 2;
