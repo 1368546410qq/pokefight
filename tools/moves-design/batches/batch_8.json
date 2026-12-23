@@ -1,0 +1,1215 @@
+[
+ {
+  "id": "teleport",
+  "zh": "瞬间移动",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": -6,
+  "accuracy": true,
+  "target": "self",
+  "flags": [
+   "metronome"
+  ],
+  "effects": {
+   "selfSwitch": true,
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "User switches out.",
+  "archetype": "pivot_switch",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "User switches out."
+ },
+ {
+  "id": "temperflare",
+  "zh": "豁出去",
+  "typeZh": "火",
+  "category": "Physical",
+  "basePower": 75,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Power doubles if the user's last move failed.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Power doubles if the user's last move failed."
+ },
+ {
+  "id": "terablast",
+  "zh": "太晶爆发",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 80,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "mustpressure",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "If Terastallized: Phys. if Atk > SpA, type = Tera.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "If Terastallized: Phys. if Atk > SpA, type = Tera."
+ },
+ {
+  "id": "terastarstorm",
+  "zh": "晶光星群",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 120,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "failcopycat",
+   "failmimic",
+   "mirror",
+   "noassist",
+   "nosketch",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Terapagos-Stellar: Stellar type, hits both foes.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Terapagos-Stellar: Stellar type, hits both foes."
+ },
+ {
+  "id": "terrainpulse",
+  "zh": "大地波动",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 50,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "pulse"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "User on terrain: power doubles, type varies.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "User on terrain: power doubles, type varies."
+ },
+ {
+  "id": "thief",
+  "zh": "小偷",
+  "typeZh": "恶",
+  "category": "Physical",
+  "basePower": 60,
+  "basePP": 25,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "failcopycat",
+   "failmefirst",
+   "mirror",
+   "noassist",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "If the user has no item, it steals the target's.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "If the user has no item, it steals the target's."
+ },
+ {
+  "id": "thousandarrows",
+  "zh": "千箭齐发",
+  "typeZh": "地面",
+  "category": "Physical",
+  "basePower": 90,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "mirror",
+   "nonsky",
+   "protect"
+  ],
+  "effects": {
+   "volatileStatus": "smackdown",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Grounds adjacent foes. First hit neutral on Flying.",
+  "archetype": "aoe_ground",
+  "mode": "ground_circle",
+  "hitLayer": "anti_air",
+  "targetScope": "all_enemies",
+  "rest": "Grounds adjacent foes. First hit neutral on Flying."
+ },
+ {
+  "id": "thousandwaves",
+  "zh": "千波激荡",
+  "typeZh": "地面",
+  "category": "Physical",
+  "basePower": 90,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "mirror",
+   "nonsky",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Hits adjacent foes. Prevents them from switching.",
+  "archetype": "aoe_ground",
+  "mode": "ground_circle",
+  "hitLayer": "low_air",
+  "targetScope": "all_enemies",
+  "rest": "Prevents them from switching."
+ },
+ {
+  "id": "thrash",
+  "zh": "大闹一番",
+  "typeZh": "一般",
+  "category": "Physical",
+  "basePower": 120,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "randomNormal",
+  "flags": [
+   "contact",
+   "failinstruct",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "self": {
+    "volatileStatus": "lockedmove"
+   },
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lasts 2-3 turns. Confuses the user afterwards.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Lasts 2-3 turns. Confuses the user afterwards."
+ },
+ {
+  "id": "throatchop",
+  "zh": "深渊突刺",
+  "typeZh": "恶",
+  "category": "Physical",
+  "basePower": 80,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 100
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "For 2 turns, the target cannot use sound moves.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "For 2 turns, the target cannot use sound moves."
+ },
+ {
+  "id": "thunderclap",
+  "zh": "迅雷",
+  "typeZh": "电",
+  "category": "Special",
+  "basePower": 70,
+  "basePP": 5,
+  "priority": 1,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Usually goes first. Fails if target is not attacking.",
+  "archetype": "counter_stance",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Fails if target is not attacking."
+ },
+ {
+  "id": "tidyup",
+  "zh": "大扫除",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "self",
+  "flags": [],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "User +1 Atk, Spe. Clears all substitutes/hazards.",
+  "archetype": "buff_status",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "User +1 Atk, Spe. Clears all substitutes/hazards."
+ },
+ {
+  "id": "topsyturvy",
+  "zh": "颠倒",
+  "typeZh": "恶",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Inverts the target's stat stages.",
+  "archetype": "buff_status",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Inverts the target's stat stages."
+ },
+ {
+  "id": "torment",
+  "zh": "无理取闹",
+  "typeZh": "恶",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "bypasssub",
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "volatileStatus": "torment",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Target can't select the same move twice in a row.",
+  "archetype": "custom_script",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Target can't select the same move twice in a row."
+ },
+ {
+  "id": "toxic",
+  "zh": "剧毒",
+  "typeZh": "毒",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 90,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "status": "tox",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Badly poisons the target. Poison types can't miss.",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Poison types can't miss."
+ },
+ {
+  "id": "toxicspikes",
+  "zh": "毒菱",
+  "typeZh": "毒",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "foeSide",
+  "flags": [
+   "metronome",
+   "mustpressure",
+   "nonsky",
+   "reflectable"
+  ],
+  "effects": {
+   "sideCondition": "toxicspikes",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Poisons grounded foes on switch-in. Max 2 layers.",
+  "archetype": "field_hazard",
+  "mode": "ground_circle",
+  "hitLayer": "ground_only",
+  "targetScope": "all_enemies",
+  "rest": "Poisons grounded foes on switch-in. Max 2 layers."
+ },
+ {
+  "id": "toxicthread",
+  "zh": "毒丝",
+  "typeZh": "毒",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "status": "psn",
+   "boosts": {
+    "spe": -1
+   },
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lowers the target's Speed by 1 and poisons it.",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Lowers the target's Speed by 1 and poisons it."
+ },
+ {
+  "id": "transform",
+  "zh": "变身",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "failcopycat",
+   "failencore",
+   "failinstruct",
+   "failmimic",
+   "noassist"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Copies target's stats, moves, types, and Ability.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Copies target's stats, moves, types, and Ability."
+ },
+ {
+  "id": "trickortreat",
+  "zh": "万圣夜",
+  "typeZh": "幽灵",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Adds Ghost to the target's type(s).",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Adds Ghost to the target's type(s)."
+ },
+ {
+  "id": "trickroom",
+  "zh": "戏法空间",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 5,
+  "priority": -7,
+  "accuracy": true,
+  "target": "all",
+  "flags": [
+   "metronome",
+   "mirror"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Goes last. For 5 turns, turn order is reversed.",
+  "archetype": "field_hazard",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "all_adjacent",
+  "rest": "Goes last. For 5 turns, turn order is reversed."
+ },
+ {
+  "id": "triplearrows",
+  "zh": "三连箭",
+  "typeZh": "格斗",
+  "category": "Physical",
+  "basePower": 90,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 50,
+     "boosts": {
+      "def": -1
+     }
+    },
+    {
+     "chance": 30,
+     "volatileStatus": "flinch"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "High crit. Target: 50% -1 Defense, 30% flinch.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "High crit. Target: 50% -1 Defense, 30% flinch."
+ },
+ {
+  "id": "tripledive",
+  "zh": "三连钻",
+  "typeZh": "水",
+  "category": "Physical",
+  "basePower": 30,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 95,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Hits 3 times.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Hits 3 times."
+ },
+ {
+  "id": "trumpcard",
+  "zh": "王牌",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 0,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "More power the fewer PP this move has left.",
+  "archetype": "melee_strike",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "More power the fewer PP this move has left."
+ },
+ {
+  "id": "twineedle",
+  "zh": "双针",
+  "typeZh": "虫",
+  "category": "Physical",
+  "basePower": 25,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 20,
+     "status": "psn"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Hits 2 times. Each hit has 20% chance to poison.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Hits 2 times. Each hit has"
+ },
+ {
+  "id": "upperhand",
+  "zh": "快手还击",
+  "typeZh": "格斗",
+  "category": "Physical",
+  "basePower": 65,
+  "basePP": 15,
+  "priority": 3,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 100,
+     "volatileStatus": "flinch"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "100% flinch. Fails unless target using priority attack.",
+  "archetype": "counter_stance",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "100% flinch. Fails unless target using priority attack."
+ },
+ {
+  "id": "uproar",
+  "zh": "吵闹",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 90,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "randomNormal",
+  "flags": [
+   "bypasssub",
+   "failinstruct",
+   "metronome",
+   "mirror",
+   "nosleeptalk",
+   "protect",
+   "sound"
+  ],
+  "effects": {
+   "self": {
+    "volatileStatus": "uproar"
+   },
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lasts 3 turns. Active Pokemon cannot fall asleep.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Lasts 3 turns. Active Pokemon cannot fall asleep."
+ },
+ {
+  "id": "veeveevolley",
+  "zh": "砰砰击破",
+  "typeZh": "一般",
+  "category": "Physical",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Max happiness: 102 power. Can't miss.",
+  "archetype": "melee_strike",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Max happiness: 102 power. Can't miss."
+ },
+ {
+  "id": "venomdrench",
+  "zh": "毒液陷阱",
+  "typeZh": "毒",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lowers Atk/Sp. Atk/Speed of poisoned foes by 1.",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "all_enemies",
+  "rest": "Lowers Atk/SpAtk/Speed of poisoned foes by 1."
+ },
+ {
+  "id": "venoshock",
+  "zh": "毒液冲击",
+  "typeZh": "毒",
+  "category": "Special",
+  "basePower": 65,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Power doubles if the target is poisoned.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Power doubles if the target is poisoned."
+ },
+ {
+  "id": "vitalthrow",
+  "zh": "借力摔",
+  "typeZh": "格斗",
+  "category": "Physical",
+  "basePower": 70,
+  "basePP": 10,
+  "priority": -1,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "This move does not check accuracy. Goes last.",
+  "archetype": "melee_strike",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Goes last."
+ },
+ {
+  "id": "voltswitch",
+  "zh": "伏特替换",
+  "typeZh": "电",
+  "category": "Special",
+  "basePower": 70,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "selfSwitch": true,
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "User switches out after damaging the target.",
+  "archetype": "pivot_switch",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "User switches out after damaging the target."
+ },
+ {
+  "id": "wakeupslap",
+  "zh": "唤醒巴掌",
+  "typeZh": "格斗",
+  "category": "Physical",
+  "basePower": 70,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Power doubles if target is asleep, and wakes it.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Power doubles if target is asleep, and wakes it."
+ },
+ {
+  "id": "waterpledge",
+  "zh": "水之誓约",
+  "typeZh": "水",
+  "category": "Special",
+  "basePower": 80,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "nonsky",
+   "pledgecombo",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Use with Grass or Fire Pledge for added effect.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Use with Grass or Fire Pledge for added effect."
+ },
+ {
+  "id": "watersport",
+  "zh": "玩水",
+  "typeZh": "水",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": true,
+  "target": "all",
+  "flags": [
+   "metronome",
+   "nonsky"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "For 5 turns, Fire-type attacks have 1/3 power.",
+  "archetype": "field_hazard",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "all_adjacent",
+  "rest": "For 5 turns, Fire-type attacks have 1/3 power."
+ },
+ {
+  "id": "waterspout",
+  "zh": "喷水",
+  "typeZh": "水",
+  "category": "Special",
+  "basePower": 150,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Less power as user's HP decreases. Hits foe(s).",
+  "archetype": "aoe_ground",
+  "mode": "ground_circle",
+  "hitLayer": "low_air",
+  "targetScope": "all_enemies",
+  "rest": "Less power as user's HP decreases."
+ },
+ {
+  "id": "weatherball",
+  "zh": "气象球",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 50,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "bullet",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Power doubles and type varies in each weather.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Power doubles and type varies in each weather."
+ },
+ {
+  "id": "wildboltstorm",
+  "zh": "鸣雷风暴",
+  "typeZh": "电",
+  "category": "Special",
+  "basePower": 100,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 80,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "wind"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 20,
+     "status": "par"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "20% chance to paralyze foe(s). Rain: can't miss.",
+  "archetype": "aoe_ground",
+  "mode": "ground_circle",
+  "hitLayer": "low_air",
+  "targetScope": "all_enemies",
+  "rest": "Rain: can't miss."
+ },
+ {
+  "id": "wish",
+  "zh": "祈愿",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "self",
+  "flags": [
+   "heal",
+   "metronome",
+   "snatch"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Next turn, 50% of the user's max HP is restored.",
+  "archetype": "custom_script",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "Next turn, 50% of the user's max HP is restored."
+ },
+ {
+  "id": "wonderroom",
+  "zh": "奇妙空间",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "all",
+  "flags": [
+   "metronome",
+   "mirror"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "For 5 turns, all Defense and Sp. Def stats switch.",
+  "archetype": "field_hazard",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "all_adjacent",
+  "rest": "For 5 turns, all Defense and SpDef stats switch."
+ },
+ {
+  "id": "worryseed",
+  "zh": "烦恼种子",
+  "typeZh": "草",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "The target's Ability becomes Insomnia.",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "The target's Ability becomes Insomnia."
+ },
+ {
+  "id": "wringout",
+  "zh": "绞紧",
+  "typeZh": "一般",
+  "category": "Special",
+  "basePower": 0,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "More power the more HP the target has left.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "More power the more HP the target has left."
+ },
+ {
+  "id": "yawn",
+  "zh": "哈欠",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "volatileStatus": "yawn",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Puts the target to sleep after 1 turn.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Puts the target to sleep after 1 turn."
+ },
+ {
+  "id": "zippyzap",
+  "zh": "电电加速",
+  "typeZh": "电",
+  "category": "Physical",
+  "basePower": 80,
+  "basePP": 10,
+  "priority": 2,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 100,
+     "self": {
+      "boosts": {
+       "evasion": 1
+      }
+     }
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Goes first. Raises user's evasion by 1.",
+  "archetype": "dash_attack",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Goes first."
+ }
+]

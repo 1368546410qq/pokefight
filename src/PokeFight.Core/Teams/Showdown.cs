@@ -5,11 +5,11 @@ using PokeFight.Core.Formulas;
 namespace PokeFight.Core.Teams;
 
 public sealed record TeamSet(string Species, string Ability, string Item, string Nature, string Tera,
-    BaseStats Ivs, BaseStats Evs, string[] Moves, int Level, string Nickname, string Gender, bool Shiny, bool Gigantamax = false)
+    BaseStats Ivs, BaseStats Evs, string[] Moves, int Level, string Nickname, string Gender, bool Shiny, bool Gigantamax = false, int Friendship = 255)
 {
     // Singles normalizes levels. Tera is a loadout choice, not an active type override.
     public TeamMember ToMember(DataRegistry data) => new(new Combatant(data.Species[Species], data.Natures[Nature], 50, Ivs, Evs)
-    { Ability = Ability, Item = Item, PlannedTera = Tera, Gigantamax = Gigantamax, Gender = Gender }, Moves);
+    { Ability = Ability, Item = Item, PlannedTera = Tera, Gigantamax = Gigantamax, Gender = Gender, Friendship = Math.Clamp(Friendship, 0, 255) }, Moves);
 }
 
 public sealed class Showdown(DataRegistry data)
@@ -97,11 +97,27 @@ public sealed class Showdown(DataRegistry data)
     {
         var header = lines[0].Split(" @ ", 2, StringSplitOptions.TrimEntries);
         string name = header[0], gender = "", nick = "", item = "";
-        if (header.Length == 2 && !data.Items.ContainsKey(item = Id(header[1]))) throw new FormatException("未知携带物");
+        if (header.Length == 2)
+        {
+            string rawItem = header[1];
+            item = Id(rawItem);
+            if (!data.Items.ContainsKey(item))
+            {
+                string resolvedItem = data.Zh.ResolveItemId(rawItem);
+                if (resolvedItem.Length > 0 && data.Items.ContainsKey(resolvedItem)) item = resolvedItem;
+                else throw new FormatException("未知携带物");
+            }
+        }
         if (name.EndsWith(" (F)") || name.EndsWith(" (M)")) { gender = name[^2..^1]; name = name[..^4]; }
         int start = name.LastIndexOf(" (", StringComparison.Ordinal);
         if (start > 0 && name.EndsWith(')')) { nick = name[..start]; name = name[(start + 2)..^1]; }
-        if (!data.Species.TryGetValue(Id(name), out var species)) throw new FormatException($"未知物种 {name}");
+        string speciesKey = Id(name);
+        if (!data.Species.TryGetValue(speciesKey, out var species))
+        {
+            string resolvedSpecies = data.Zh.ResolveSpeciesId(name);
+            if (resolvedSpecies.Length == 0 || !data.Species.TryGetValue(resolvedSpecies, out species))
+                throw new FormatException($"未知物种 {name}");
+        }
         if (species.Id == "eternatuseternamax") throw new FormatException("无极巨化形态不可直接出战");
         if (species.IsGmax) throw new FormatException("请用原形态并设置 Gigantamax: Yes");
         if (species.IsMega) throw new FormatException("请使用进化前形态，在战斗中激活 Mega");
@@ -110,21 +126,42 @@ public sealed class Showdown(DataRegistry data)
         List<string> moves = [];
         foreach (var line in lines.Skip(1))
         {
-            if (line.StartsWith('-')) { moves.Add(Id(line[1..])); continue; }
+            if (line.StartsWith('-'))
+            {
+                string rawMove = line[1..].Trim();
+                string moveId = Id(rawMove);
+                if (!data.Upgrades.ContainsKey(moveId))
+                {
+                    string zhMove = data.Zh.ResolveMoveId(rawMove);
+                    if (zhMove.Length > 0) moveId = zhMove;
+                }
+                moves.Add(moveId);
+                continue;
+            }
             if (line.EndsWith(" Nature", StringComparison.OrdinalIgnoreCase)) { set = set with { Nature = Id(line[..^7]) }; continue; }
-            string[] pair = line.Split(':', 2, StringSplitOptions.TrimEntries);
+            if (line.EndsWith("性格", StringComparison.Ordinal))
+            {
+                string zhNat = data.Zh.ResolveNatureId(line[..^2]);
+                if (zhNat.Length > 0) { set = set with { Nature = zhNat }; continue; }
+            }
+            string[] pair = line.Split([':', '：'], 2, StringSplitOptions.TrimEntries);
             if (pair.Length != 2) throw new FormatException($"无法识别 {line}");
             string value = pair[1];
-            set = pair[0].ToLowerInvariant() switch
+            string key = pair[0].ToLowerInvariant();
+            string ResolveAbility(string v) => data.Abilities.ContainsKey(Id(v)) ? Id(v) : (data.Zh.ResolveAbilityId(v) is { Length: > 0 } r ? r : Id(v));
+            string ResolveTera(string v) => data.TypeChart.Keys.Append("Stellar").FirstOrDefault(t => Id(t) == Id(v))
+                ?? (data.Zh.ResolveType(v) is { Length: > 0 } rt ? rt : throw new FormatException("太晶属性无效"));
+            set = key switch
             {
-                "ability" => set with { Ability = Id(value) },
-                "level" when int.TryParse(value, out int level) && level is >= 1 and <= 100 => set with { Level = level },
-                "tera type" => set with { Tera = data.TypeChart.Keys.Append("Stellar").FirstOrDefault(t => Id(t) == Id(value)) ?? throw new FormatException("太晶属性无效") },
-                "evs" => set with { Evs = Spread(value, 0) },
-                "ivs" => set with { Ivs = Spread(value, 31) },
+                "ability" or "特性" => set with { Ability = ResolveAbility(value) },
+                "level" or "等级" when int.TryParse(value, out int level) && level is >= 1 and <= 100 => set with { Level = level },
+                "tera type" or "太晶属性" => set with { Tera = ResolveTera(value) },
+                "evs" or "努力值" => set with { Evs = Spread(value, 0) },
+                "ivs" or "个体值" => set with { Ivs = Spread(value, 31) },
                 "shiny" when value is "Yes" or "No" => set with { Shiny = value == "Yes" },
                 "gigantamax" when value is "Yes" or "No" => set with { Gigantamax = value == "Yes" },
-                "happiness" or "friendship" or "ball" or "pokeball" or "dynamax level" => set,
+                "happiness" or "friendship" or "亲密度" when int.TryParse(value, out int h) && h is >= 0 and <= 255 => set with { Friendship = h },
+                "ball" or "pokeball" or "dynamax level" => set,
                 _ => throw new FormatException($"无法识别 {line}")
             };
         }

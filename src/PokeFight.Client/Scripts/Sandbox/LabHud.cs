@@ -44,7 +44,7 @@ internal partial class BattleHud
         Text("点击切换", 155, 164, 14, muted);
         LabControl(LabAction.Player, "我方    " + SpeciesName(hero));
         LabControl(LabAction.Target, "陪练    " + SpeciesName(w.Units[1]));
-        LabControl(LabAction.Response, "反击    " + MoveName(w.Units[1].Skills.Moves[0]));
+        LabControl(LabAction.Response, "反击    " + MoveDisplayName(w.Units[1].Skills.Moves[0]));
         LabControl(LabAction.Weather, "天气    " + Main.Skies[(int)w.Weather]);
         LabControl(LabAction.Terrain, "场地    " + Main.Grounds[(int)w.Terrain]);
         LabControl(LabAction.Map, "地图    " + Game.Field.Name);
@@ -66,10 +66,18 @@ internal partial class BattleHud
         Plate(1007, 133, 249, 461, Ink);
         Text($"{"QERF"[lab.Selected]}   /   {(lab.Data.CustomMoves.Contains(move.Id) ? "精修" : "兜底")}", 1024, 164, 18, aqua);
         Text($"总伤害  {lab.Damage}", 1235 - _font.GetStringSize($"总伤害  {lab.Damage}", fontSize: 15).X, 163, 15, Gold);
-        FitText(move.Id, 1024, 197, 21, 212, Colors.White);
+        FitText(MoveDisplayName(move) + "  " + move.Id, 1024, 197, 19, 212, Colors.White);
         var look = Look(move);
         FitText($"第 {look.Batch} 批   #{look.Rank}   {look.Kind}   ·   顿帧 {look.Hold * 1000:0} ms",
             1010, 614, 15, 243, look.Hue);
+        string vfxHint = lab.Data.Zh.MoveVfx(move.Id);
+        if (vfxHint.Length > 0 && new Rect2(1010, 175, 244, 52).HasPoint(GetViewport().GetMousePosition()))
+        {
+            Plate(430, 170, 565, 92, Ink);
+            Text($"{MoveDisplayName(move)}  ·  特效与打击感说明", 448, 198, 15, aqua);
+            FitText(vfxHint.Length > 60 ? vfxHint[..60] : vfxHint, 448, 224, 13, 530, Frost);
+            if (vfxHint.Length > 60) FitText(vfxHint[60..], 448, 246, 13, 530, Frost);
+        }
         FitText(move.Realtime.Archetype + "   /   " + move.Realtime.Verticality.HitLayer, 1024, 221, 15, 215, muted);
         Text(wheel.Mode, 1024, 246, 16, Frost);
         FitText($"射程 {wheel.Range:0.##} m    半径 {wheel.Radius:0.##} m", 1024, 270, 15, 214, Frost);

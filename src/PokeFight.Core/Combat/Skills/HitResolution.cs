@@ -127,6 +127,13 @@ public sealed partial class BattleWorld
         if (target.Skills.ShieldTicks > 0 && !target.Skills.MaxGuard && target.Skills.ShieldMove == "endure")
             hit.Damage = Math.Min(hit.Damage, target.Hp - 1);
         BeforeItemDamage(target, hit);
+        if (AllowAffection && !target.AffectionEndured && target.Hp > 1 && hit.Damage >= target.Hp &&
+            target.Build.Friendship >= Profiles.FriendshipRules.SoulPartnerThreshold && NextRandom(100) < 5)
+        {
+            target.AffectionEndured = true;
+            hit.Damage = target.Hp - 1;
+            _events.Add(new(request.Target, move.Id, "affection_endure", new(target.Position.X, target.Position.Z)));
+        }
         int dealt = Math.Min(target.Hp, hit.Damage);
         if (dealt <= 0) return;
         target.TakeDamage(hit.Damage);

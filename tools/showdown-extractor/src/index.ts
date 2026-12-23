@@ -20,6 +20,8 @@ const pokedex = Dex.species.all().filter(official).map(s => ({
   gmaxMove: s.canGigantamax ? toID(s.canGigantamax) : undefined,
   gmaxForm: s.canGigantamax ? toID((s.id.startsWith('alcremie') ? 'alcremie' : s.id) + 'gmax') : undefined,
   cannotDynamax: s.cannotDynamax || undefined,
+  tier: s.tier || undefined,
+  doublesTier: s.doublesTier || undefined,
   types: s.types, baseStats: s.baseStats, weightKg: s.weightkg, prevo: toID(s.prevo),
   abilities: Object.fromEntries(Object.entries(s.abilities).map(([slot, name]) => [slot, toID(name)])),
   learnset: [...new Set(Dex.species.getFullLearnset(s.id).flatMap(pool => Object.keys(pool.learnset)))].sort(),

@@ -8,7 +8,7 @@ public sealed record BaseStats(int Hp, int Atk, int Def, int Spa, int Spd, int S
 public sealed record Species(string Id, int Num, string Name, string BaseSpecies, string Forme,
     ImmutableArray<string> Types, BaseStats BaseStats, double WeightKg, string Prevo,
     ImmutableDictionary<string, string> Abilities, ImmutableArray<string> Learnset,
-    string? GmaxMove = null, string? GmaxForm = null, bool CannotDynamax = false)
+    string? GmaxMove = null, string? GmaxForm = null, bool CannotDynamax = false, string? Tier = null, string? DoublesTier = null)
 {
     public bool IsGmax => Forme.EndsWith("Gmax", StringComparison.Ordinal);
     public bool IsMega => Forme.Split('-').Contains("Mega");

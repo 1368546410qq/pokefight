@@ -56,7 +56,7 @@ internal static class SocketSession
                 if (window.ElapsedMilliseconds >= 1000) { packets = 0; window.Restart(); }
                 if (++packets > 180) return;
                 var cmd = JsonSerializer.Deserialize<Command>(buffer.AsSpan(0, used), MatchProtocol.Json);
-                if (cmd == null || cmd.Kind is not ("join" or "quick" or "create" or "pick") || !battle.Connected(player)) return;
+                if (cmd == null || cmd.Kind is not ("join" or "quick" or "ranked" or "create" or "pick") || !battle.Connected(player)) return;
                 lobby.Receive(player, cmd);
             }
         }

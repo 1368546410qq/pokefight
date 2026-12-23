@@ -102,6 +102,11 @@ internal partial class BattleHud
                 Enqueue(new(look, "trail", from, to, .12f, slot));
                 return;
             case "warn": case "end_recovery": case "dive": case "switch": return;
+            case "lunge":
+                Enqueue(new(look, "lunge", new(e.Point.X * .001f, from.Y, e.Point.Z * .001f), from, .24f, slot));
+                Game.Sound("dash", 1.1f + look.Strength * .12f, -20);
+                Game.Fighters[slot].Light(look.Hue, Game.Reduced ? .22f : .65f);
+                return;
             case "takeoff": case "vanish": case "guard": case "restore": case "apply_field":
             case "apply_status": case "counter": case "blink": case "land": case "dash":
             case "apply_damage": case "launch": case "spawn_hitbox": break;

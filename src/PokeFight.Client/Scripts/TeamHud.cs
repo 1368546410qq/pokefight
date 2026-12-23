@@ -27,7 +27,7 @@ internal partial class BattleHud
         for (int i = 1; i <= 5; i++) if (Reserve(i).HasPoint(point)) return i;
         return 0;
     }
-    private static string SpeciesName(PokemonEntity u) => SpeciesLabel(u.Build.Species);
+    private string SpeciesName(PokemonEntity u) => Game.CurrentData.Zh.SpeciesName(u.Build.Species.Id, SpeciesLabel(u.Build.Species));
     internal static string SpeciesLabel(Species species) => species.Id switch
     {
         "absol" => "阿勃梭鲁",
@@ -50,6 +50,7 @@ internal partial class BattleHud
         "blastoise" => "水箭龟",
         _ => species.Name
     };
+    internal string MoveDisplayName(CompiledMoveDef move) => Game.CurrentData.Zh.MoveName(move.Id, MoveName(move));
     internal static string MoveName(CompiledMoveDef move) => move.Id switch
     {
         "helpinghand" => "帮手",
@@ -191,7 +192,7 @@ internal partial class BattleHud
             }
         int focus = Game.Hover >= 0 ? Game.Hover : picks.Count > 0 ? picks[^1] : 0;
         var unit = world.Teams[0].Roster[focus];
-        Text(SpeciesName(unit) + "    /    " + string.Join("     ", unit.Skills.Moves.Select(MoveName)), 76, 623, 19, Frost);
+        Text(SpeciesName(unit) + "    /    " + string.Join("     ", unit.Skills.Moves.Select(MoveDisplayName)), 76, 623, 19, Frost);
         PreviewBag(unit);
         Button(Confirm, ready ? "确认出战    Enter" : $"还需选择 {Game.Mode - picks.Count} 只", ready ? Gold : new("273c53"), ready ? Ink : Frost);
         if (Game.ItemMenu >= 0) ItemPicker();

@@ -2,6 +2,17 @@
 /external_assets/*
 !/external_assets/asset_manifest.example.json
 
+# Local packaged builds / release zips
+/dist/
+
+# Generator caches (PokeAPI CSVs / intermediate facts)
+tools/catalog-design/.cache/
+tools/moves-design/.cache/
+tools/i18n/.cache/
+
+# Runtime server account database
+data/server_accounts*.json
+
 # Godot and .NET
 .godot/
 .mono/

@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
-using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Combat;
+using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Formulas;
 using PokeFight.Core.Net;
+using PokeFight.Core.Profiles;
 using PokeFight.Core.Teams;
 using File = System.IO.File;
 
@@ -14,7 +15,7 @@ namespace PokeFight.Client;
 
 public partial class Main
 {
-    private static readonly Color Aqua = new("5ce6d4"), Soft = new("b7cddf"), Yellow = new("ffda78");
+    private static readonly Color Aqua = ChampionsTheme.Cyan, Soft = ChampionsTheme.TextMuted, Yellow = ChampionsTheme.Gold;
     internal static readonly string[] Skies = ["晴朗", "大晴天", "下雨", "沙暴", "下雪", "大日照", "大雨", "乱流"];
     internal static readonly string[] Grounds = ["普通场地", "电气场地", "青草场地", "薄雾场地", "精神场地"];
     private Control? _page;
@@ -60,14 +61,9 @@ public partial class Main
         node.Position = new(x, y); node.Size = new(w, h);
         return node;
     }
-    private static StyleBoxFlat Tile(Color color, int radius = 9)
-    {
-        var style = new StyleBoxFlat { BgColor = color };
-        style.SetCornerRadiusAll(radius);
-        style.SetContentMarginAll(6);
-        return style;
-    }
-    private void PanelAt(int x, int y, int w, int h) => Place(new Panel(), x, y, w, h).AddThemeStyleboxOverride("panel", Tile(new("12283ef8"), 14));
+    private static StyleBoxFlat Tile(Color color, int radius = 9) => ChampionsTheme.Pill(color, radius);
+    private void PanelAt(int x, int y, int w, int h) =>
+        Place(new Panel(), x, y, w, h).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardBg, ChampionsTheme.CardBorder, 14, 1));
     private Label Caption(string text, int x, int y, int width, int size = 16, Color? tint = null, bool center = false)
     {
         var label = Place(new Label
@@ -84,18 +80,18 @@ public partial class Main
     private Button ActionButton(string text, int x, int y, int width, Action action, bool primary = false, int height = 44)
     {
         var button = Place(new Button { Text = text, FocusMode = Control.FocusModeEnum.None, ClipText = true }, x, y, width, height);
-        button.AddThemeStyleboxOverride("normal", Tile(primary ? Aqua : new("25435e")));
-        button.AddThemeStyleboxOverride("hover", Tile(primary ? new("91f9e9") : new("386080")));
-        button.AddThemeStyleboxOverride("pressed", Tile(new("146a73")));
-        if (primary) foreach (string state in new[] { "font_color", "font_hover_color" }) button.AddThemeColorOverride(state, new("072537"));
+        button.AddThemeStyleboxOverride("normal", ChampionsTheme.Card(primary ? Aqua : new("203a56"), primary ? Aqua.Lightened(.25f) : ChampionsTheme.CardBorder, 10, 1));
+        button.AddThemeStyleboxOverride("hover", ChampionsTheme.Card(primary ? ChampionsTheme.CyanHover : new("2e5275"), ChampionsTheme.Cyan, 10, 1));
+        button.AddThemeStyleboxOverride("pressed", ChampionsTheme.Card(new("146a73"), ChampionsTheme.Cyan, 10, 1));
+        if (primary) foreach (string state in new[] { "font_color", "font_hover_color" }) button.AddThemeColorOverride(state, new("072030"));
         button.Pressed += action;
         return button;
     }
     private OptionButton SelectBox(IEnumerable<string> entries, int selected, int x, int y, int width, Action<int>? change = null)
     {
-        var box = Place(new OptionButton { FitToLongestItem = false, ClipText = true }, x, y, width, 38);
+        var box = Place(new OptionButton { FitToLongestItem = false, ClipText = true }, x, y, width, 36);
         foreach (string name in entries) box.AddItem(name);
-        box.Select(selected);
+        box.Select(Math.Clamp(selected, 0, Math.Max(0, box.ItemCount - 1)));
         if (change != null) box.ItemSelected += i => change((int)i);
         return box;
     }
@@ -121,10 +117,13 @@ public partial class Main
         ClosePage(); _hud.Visible = false;
         _page = new Control { Size = new(1280, 720), Theme = _theme };
         GetNode<CanvasLayer>("HUD").AddChild(_page);
-        Place(new ColorRect { Color = new("071828df") }, 0, 0, 1280, 720);
-        Caption(title, 52, 27, 290, 32, Colors.White);
-        Caption(subtitle, 345, 39, 650, 16, Aqua);
-        ActionButton(back, 1048, 29, 182, exit);
+        Place(new ColorRect { Color = ChampionsTheme.StadiumBg }, 0, 0, 1280, 720);
+        // Header strip (Pokémon Champions broadcast style)
+        Place(new Panel(), 0, 0, 1280, 74).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.HeaderBg, ChampionsTheme.CardBorder, 0, 1));
+        Place(new ColorRect { Color = Aqua }, 0, 72, 1280, 2);
+        Caption(title, 50, 16, 260, 28, Colors.White);
+        Caption(subtitle, 300, 24, 680, 14, Aqua);
+        ActionButton(back, 1068, 17, 162, exit, false, 40);
         if (_music.Stream == null && _assets.AudioFor("bgm", "bw-trainer") is { } song)
         {
             song.Loop = true; _music.Stream = song;
@@ -137,49 +136,101 @@ public partial class Main
 
     private static readonly string[] ModeLabels = ["竞技 · 四选二", "大乱斗 · 全开", "竞技 · 四选一", "仅 Mega", "仅太晶", "仅 Z 招式", "仅极巨化", "全部禁用"];
     private static readonly GimmickRuleSet?[] Modes = [null, GimmickRuleSet.FreeForAll, new(1), new(1, Gimmick.Mega), new(1, Gimmick.Terastallize), new(1, Gimmick.ZMove), new(1, Gimmick.Dynamax), new(1, Gimmick.None)];
+
     private void Lobby(string message = "")
     {
-        Page("联机大厅", "POKEFIGHT     /     单打与双打      ·      Lv. 50", "返回单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
-        ActionButton("对战录像", 845, 29, 173, ReplayList);
-        PanelAt(50, 100, 1180, 222);
-        Caption("出战队伍", 76, 117, 220, 20, Colors.White);
-        ActionButton("编辑队伍   /   Showdown", 957, 113, 248, () => Builder(0), true, 38);
-        for (int i = 0; i < 6; i++)
-        {
-            int x = 76 + i * 190; var set = _roster[i];
-            Picture(PortraitOf(set.Species), x + 22, 157, 126, 104);
-            Picture(_assets.ImageFor("items", set.Item), x + 130, 229, 32, 32);
-            Caption(_data.Species[set.Species].Name, x, 264, 174, 17, Colors.White, true);
-        }
-        PanelAt(50, 342, 524, 312); PanelAt(595, 342, 635, 312);
-        Caption("连接服务器", 76, 359, 300, 20, Colors.White);
-        Place(new LineEdit { Text = _address, PlaceholderText = "ws://主机地址:5000/ws" }, 76, 406, 472, 40).TextChanged += t => _address = t.Trim();
-        SelectBox(["6 选 3", "6 选 6", "单人双打", "四人 2v2"], _rules.FourPlayers ? 3 : _rules.Count == 4 ? 2 : _rules.Count == 3 ? 0 : 1, 76, 464, 157, i => _rules = _rules with { Count = i == 0 ? 3 : i == 1 ? 6 : 4, FourPlayers = i == 3 });
-        ActionButton("快速匹配   ·   标准规则", 248, 462, 300, () => ConnectRoom("quick"), true);
-        Caption("已有房间码？", 76, 528, 350);
-        Place(new LineEdit { Text = _code, MaxLength = 6, PlaceholderText = "六位房间码" }, 76, 572, 223, 42).TextChanged += t => _code = t.Trim();
-        ActionButton("加入私人房间", 312, 571, 236, () => ConnectRoom("join"));
-        Caption("私人房间", 621, 359, 226, 20, Colors.White);
+        bool isDoubles = _rules.Count == 4 || _rules.FourPlayers;
+        var pointEval = TierPoints.EvaluateTeam(_data, _roster, isDoubles);
+        Page("POKEFIGHT", "CHAMPIONS ARENA   /   即时竞技对战大厅   ·   Lv. 50", "单机选队", () => { ClosePage(); _music.Stop(); _music.Stream = null; ResetBattle(); });
+
+        // Top Header Utility Buttons & Trainer Badge
+        ActionButton("排行榜", 698, 17, 94, () => TrainerModal("rank"), false, 40);
+        ActionButton("录像", 802, 17, 82, ReplayList, false, 40);
         Button? mute = null;
-        string SoundLabel() => _muted ? "开启声音" : "静音";
-        mute = ActionButton(SoundLabel(), 1092, 358, 111, () => { ToggleSound(); mute!.Text = SoundLabel(); }, false, 36);
-        SelectBox(["允许背包", "禁用背包"], _rules.Items ? 0 : 1, 621, 407, 180, i => _rules = _rules with { Items = i == 0 });
-        SelectBox(ArenaStage.Times, (int)_rules.Lighting, 815, 407, 150, i => _rules = _rules with { Night = i == 1, Time = i == 1 ? DayPhase.Noon : (DayPhase)i });
-        SelectBox(Enumerable.Range(1, 5).Select(i => $"耐久  × {i}"), _rules.Durability / 100 - 1, 980, 407, 223, i => _rules = _rules with { Durability = (i + 1) * 100 });
-        SelectBox(Skies, (int)_rules.Weather, 621, 465, 180, i => _rules = _rules with { Weather = (Weather)i });
-        SelectBox(Grounds, (int)_rules.Terrain, 815, 465, 150, i => _rules = _rules with { Terrain = (Terrain)i });
-        Caption("我的训练家背包    /    Z · X · C", 621, 528, 310);
-        SelectBox(ModeLabels, Array.IndexOf(Modes, _rules.Gimmicks), 980, 520, 223, i => _rules = _rules with { Gimmicks = Modes[i] });
-        SelectBox(ArenaStage.Names, (int)_rules.Map, 815, 357, 245, i => _rules = _rules with { Map = (ArenaId)i });
-        ActionButton("创建私人房间", 980, 462, 223, () => ConnectRoom("create"), true);
+        string SoundLabel() => _muted ? "开音" : "静音";
+        mute = ActionButton(SoundLabel(), 894, 17, 74, () => { ToggleSound(); mute!.Text = SoundLabel(); }, false, 40);
+        ActionButton("训练家", 978, 17, 80, () => TrainerModal("profile"), false, 40);
+
+        // Trainer Mini Card Row
+        PanelAt(50, 88, 1180, 62);
+        Picture(TrainerSpriteOf(_profile.TrainerSprite), 62, 93, 52, 52);
+        Caption($"{_profile.DisplayName}  ·  {TrainerCatalog.NameOf(_profile.TrainerSprite)}", 124, 96, 260, 18, Colors.White);
+        Caption(_profile.IsLoggedIn ? $"云端账号 {_profile.Username}  ·  {_profile.Wins}胜/{_profile.Losses}负" : "本地训练家档案（点击右侧登录/注册以同步排位与亲密度）", 124, 122, 460, 12, _profile.IsLoggedIn ? ChampionsTheme.Green : Soft);
+        var rankTint = ChampionsTheme.RankColor(_profile.RankTier);
+        Place(new Panel(), 660, 99, 176, 40).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardAltBg, rankTint, 10, 1));
+        Caption($"{_profile.RankTier}  ·  {_profile.Rating} 分", 666, 106, 164, 14, rankTint, true);
+        ActionButton(_profile.IsLoggedIn ? "名片 / 形象" : "登录 / 注册", 856, 98, 168, () => TrainerModal(_profile.IsLoggedIn ? "profile" : "auth"), !_profile.IsLoggedIn, 40);
+        ActionButton("编辑队伍 / 汉化", 1038, 98, 176, () => Builder(0), true, 40);
+
+        // === Main 3-Column Pokémon Champions Mode Cards ===
+        // 1. Ranked Card
+        Place(new Panel(), 50, 166, 360, 264).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardBg, ChampionsTheme.Gold, 14, 2));
+        Place(new ColorRect { Color = ChampionsTheme.Gold }, 50, 166, 360, 4);
+        Caption("🏆 排位对战", 72, 182, 220, 22, ChampionsTheme.Gold);
+        Caption($"RANKED  ·  限总分 ≤ {pointEval.Budget}", 72, 214, 260, 13, Soft);
+        string budgetState = pointEval.IsLegal ? $"当前队伍 {pointEval.TotalPoints}/{pointEval.Budget} 分 · 排位合法" : $"当前队伍 {pointEval.TotalPoints}/{pointEval.Budget} 分 · 超出上限!";
+        Place(new Panel(), 72, 246, 316, 42).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardAltBg, pointEval.IsLegal ? ChampionsTheme.Green : ChampionsTheme.Crimson, 9, 1));
+        Caption(budgetState, 82, 254, 296, 14, pointEval.IsLegal ? ChampionsTheme.Green : ChampionsTheme.Crimson, true);
+        SelectBox(["排位单打 · 6选3", "排位双打 · 6选4"], _rules.Count == 4 ? 1 : 0, 72, 302, 316, i => { _rules = _rules with { Count = i == 0 ? 3 : 4, FourPlayers = false }; Lobby(); });
+        Caption("无训练家背包 · 关闭好感度挺住 · Elo 同阶匹配", 72, 344, 316, 12, Soft, true);
+        ActionButton("开始排位匹配", 72, 372, 316, () => ConnectRoom("ranked"), true, 46);
+
+        // 2. Casual Card
+        Place(new Panel(), 428, 166, 360, 264).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardBg, ChampionsTheme.Cyan, 14, 1));
+        Place(new ColorRect { Color = ChampionsTheme.Cyan }, 428, 166, 360, 4);
+        Caption("⚡ 休闲对战", 450, 182, 220, 22, ChampionsTheme.Cyan);
+        Caption("CASUAL  ·  无分级分值限制", 450, 214, 280, 13, Soft);
+        Caption("服务器地址", 450, 244, 200, 12, Soft);
+        Place(new LineEdit { Text = _address, PlaceholderText = "ws://主机地址:5000/ws" }, 450, 268, 316, 36).TextChanged += t => _address = t.Trim();
+        SelectBox(["6 选 3 单打", "6 选 6 单打", "单人双打 6选4", "四人真 2v2"], _rules.FourPlayers ? 3 : _rules.Count == 4 ? 2 : _rules.Count == 3 ? 0 : 1, 450, 314, 316, i => { _rules = _rules with { Count = i == 0 ? 3 : i == 1 ? 6 : 4, FourPlayers = i == 3 }; Lobby(); });
+        ActionButton("快速匹配 · 标准道馆", 450, 372, 316, () => ConnectRoom("quick"), true, 46);
+
+        // 3. Private Room Card
+        Place(new Panel(), 806, 166, 424, 264).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardBg, ChampionsTheme.CardBorder, 14, 1));
+        Place(new ColorRect { Color = new("7da8ff") }, 806, 166, 424, 4);
+        Caption("🏟 私人房间", 828, 182, 200, 22, Colors.White);
+        Place(new LineEdit { Text = _code, MaxLength = 6, PlaceholderText = "六位房间码" }, 1006, 182, 108, 34).TextChanged += t => _code = t.Trim();
+        ActionButton("加入", 1122, 182, 86, () => ConnectRoom("join"), false, 34);
+        SelectBox(ArenaStage.Names, (int)_rules.Map, 828, 226, 184, i => _rules = _rules with { Map = (ArenaId)i });
+        SelectBox(ArenaStage.Times, (int)_rules.Lighting, 1022, 226, 186, i => _rules = _rules with { Night = i == 1, Time = i == 1 ? DayPhase.Noon : (DayPhase)i });
+        SelectBox(Skies, (int)_rules.Weather, 828, 268, 122, i => _rules = _rules with { Weather = (Weather)i });
+        SelectBox(Grounds, (int)_rules.Terrain, 956, 268, 122, i => _rules = _rules with { Terrain = (Terrain)i });
+        SelectBox(Enumerable.Range(1, 5).Select(i => $"耐久×{i}"), _rules.Durability / 100 - 1, 1084, 268, 124, i => _rules = _rules with { Durability = (i + 1) * 100 });
+        SelectBox(["允许背包", "禁用背包"], _rules.Items ? 0 : 1, 828, 310, 118, i => _rules = _rules with { Items = i == 0 });
+        SelectBox(ModeLabels, Array.IndexOf(Modes, _rules.Gimmicks), 952, 310, 146, i => _rules = _rules with { Gimmicks = Modes[i] });
+        SelectBox(["挺住关", "挺住开"], _rules.AllowAffection ? 1 : 0, 1104, 310, 104, i => _rules = _rules with { AllowAffection = i == 1 });
         for (int i = 0; i < 3; i++)
         {
             int slot = i;
-            var bag = SelectBox(Pool.Select(BattleHud.Label), (int)_onlineBag[i], 621 + i * 198, 574, 186, n => _onlineBag[slot] = Pool[n]);
+            var bag = SelectBox(Pool.Select(BattleHud.Label), (int)_onlineBag[i], 828 + i * 128, 350, 122, n => _onlineBag[slot] = Pool[n]);
             for (int index = 1; index < Pool.Length; index++)
                 if (TrainerIcon(Pool[index]) is { } icon) bag.SetItemIcon(index, icon);
         }
-        Caption(message == "" ? "快速匹配采用标准道馆，按赛制分池。四人房前两位同队，每人从队伍前三只里选两只。加入时采用房主规则。" : message, 55, 668, 1170, 16, message == "" ? Soft : Yellow);
+        ActionButton("创建私人房间", 828, 390, 380, () => ConnectRoom("create"), false, 34);
+
+        // === Bottom 6-Slot Active Roster Strip ===
+        PanelAt(50, 444, 1180, 214);
+        Caption("出战阵容（点击任意成员直接编辑）", 74, 456, 360, 17, Colors.White);
+        Caption($"总携带分：{pointEval.TotalPoints} / {pointEval.Budget}（{(isDoubles ? "双打分级" : "单打分级")}）", 840, 456, 370, 14, pointEval.IsLegal ? Aqua : ChampionsTheme.Crimson);
+        for (int i = 0; i < 6; i++)
+        {
+            int idx = i;
+            int x = 72 + i * 190;
+            var set = _roster[i];
+            var sp = _data.Species[set.Species];
+            var mp = pointEval.Members[i];
+            var bond = _profile.GetBond(sp.Id);
+            Place(new Panel(), x, 488, 178, 154).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardAltBg, ChampionsTheme.CardBorder, 10, 1));
+            Picture(PortraitOf(set.Species), x + 30, 492, 112, 86);
+            Picture(_assets.ImageFor("items", set.Item), x + 138, 548, 28, 28);
+            Caption(_data.Zh.SpeciesName(sp.Id, sp.Name), x + 6, 574, 166, 15, Colors.White, true);
+            Caption($"{mp.EffectiveTier} · {mp.Points}分{(mp.MegaAdjusted ? "M" : "")}", x + 6, 598, 92, 11, ChampionsTheme.TierColor(mp.EffectiveTier));
+            Caption($"♥ Lv.{bond.BondLevel}", x + 98, 598, 72, 11, ChampionsTheme.BondColor(bond.BondLevel));
+            var hit = Place(new Button { Flat = true, FocusMode = Control.FocusModeEnum.None }, x, 488, 178, 154);
+            hit.Pressed += () => Builder(idx);
+        }
+
+        Caption(message == "" ? "提示：排位模式限定总携带分 ≤ 20（Mega 形态按较高分级计分）；并肩战斗会自动提升亲密度。" : message, 54, 672, 1170, 15, message == "" ? Soft : Yellow);
         GD.Print($"Lobby · icon={_assets.ImageFor("icons", "absol") != null} held={_assets.ImageFor("items", "lifeorb") != null} music={_music.Stream != null}");
     }
 
@@ -195,14 +246,15 @@ public partial class Main
             Gimmick.Dynamax => "仅极巨化",
             _ => rules.MaxGimmicksPerPlayer switch { 1 => "四选一", 4 => "大乱斗", _ => "四选二" }
         };
-        return $"{(r.FourPlayers ? "2v2" : r.Count == 4 ? "单人双打" : "单打")} 6选{r.Count}  ·  {ArenaStage.Names[(int)r.Map]}  ·  {ArenaStage.Times[(int)r.Lighting]}  ·  {Skies[(int)r.Weather]}  ·  {Grounds[(int)r.Terrain]}  ·  {(r.Items ? "背包" : "禁背包")}  ·  耐久×{r.Durability / 100}  ·  {label}";
+        string mode = r.Ranked ? "排位" : r.FourPlayers ? "2v2" : r.Count == 4 ? "单人双打" : "单打";
+        return $"{mode} 6选{r.Count}  ·  {ArenaStage.Names[(int)r.Map]}  ·  {ArenaStage.Times[(int)r.Lighting]}  ·  {Skies[(int)r.Weather]}  ·  {Grounds[(int)r.Terrain]}  ·  {(r.Items ? "背包" : "禁背包")}  ·  耐久×{r.Durability / 100}  ·  {label}";
     }
     private void Waiting(Notice notice)
     {
-        Page(notice.Code == null ? "快速匹配" : "私人房间", Summary(notice.Rules!), "取消并返回", () => LeaveOnline());
+        Page(notice.Rules?.Ranked == true ? "排位匹配中" : notice.Code == null ? "快速匹配" : "私人房间", Summary(notice.Rules!), "取消并返回", () => LeaveOnline());
         PanelAt(280, 166, 720, 360);
         if (notice.Rules!.FourPlayers) Caption($"{((notice.Side & 1) == 0 ? "青队" : "红队")}    ·    还需 {notice.Remaining} 人    /    前两位同队，后两位同队", 300, 465, 680, 17, Yellow, true);
-        Caption(notice.Code == null ? "正在寻找同赛制的对手" : "分享此房间码给其他玩家", 300, 216, 680, 22, Soft, true);
+        Caption(notice.Rules.Ranked ? "正在匹配段位相近的训练家…" : notice.Code == null ? "正在寻找同赛制的对手" : "分享此房间码给其他玩家", 300, 216, 680, 22, Soft, true);
         Caption(notice.Code ?? "匹配中…", 300, 287, 680, 52, Aqua, true);
         if (notice.Code != null) ActionButton("复制房间码", 510, 404, 260, () => DisplayServer.ClipboardSet(notice.Code), true);
     }
@@ -217,32 +269,39 @@ public partial class Main
     {
         Page("选择出战顺序", Summary(n.Rules!), "退出房间", () => LeaveOnline());
         _selecting = true; _confirmed = false; _order.Clear(); _count = n.Rules!.Picks;
-        PanelAt(50, 101, 1180, 218); PanelAt(50, 341, 1180, 320);
-        _ready = Caption("其余玩家正在选队", 78, 113, 450, 18, Soft);
-        _clock = Caption("", 967, 111, 230, 21, Yellow, true);
-        if (n.Rules.FourPlayers) Caption("搭档的候选阵容", 650, 352, 480, 19, Soft);
-        Caption(n.Rules.FourPlayers ? "我的阵容   /   三选二，第一位首发" : _count == 4 ? "我的阵容   /   前两位首发，后两位分别替补" : "我的阵容    /    第一位将首发", 78, 352, 600, 19, Aqua);
+        PanelAt(50, 96, 1180, 222); PanelAt(50, 336, 1180, 326);
+        _ready = Caption("其余玩家正在选队", 78, 108, 450, 17, Soft);
+        if (OnlineTrainers is { Length: >= 2 })
+        {
+            var opp = OnlineTrainers[(n.Side & 1) ^ 1];
+            Picture(TrainerSpriteOf(opp.TrainerSprite), 640, 100, 42, 42);
+            Caption($"对手：{opp.DisplayName} · {opp.RankTier}({opp.Rating})", 688, 108, 280, 14, ChampionsTheme.Crimson);
+        }
+        _clock = Caption("", 980, 108, 220, 20, Yellow, true);
+        if (n.Rules.FourPlayers) Caption("搭档的候选阵容", 650, 348, 480, 18, Soft);
+        Caption(n.Rules.FourPlayers ? "我的阵容   /   三选二，第一位首发" : _count == 4 ? "我的阵容   /   前两位首发，后两位分别替补" : "我的阵容    /    第一位将首发", 78, 348, 600, 18, Aqua);
         for (int i = 0; i < 6; i++)
         {
             int slot = i, x = 73 + i * 190;
             string rival = n.Opponent![i], mine = i >= 3 && n.Ally != null ? n.Ally[i - 3] : _roster[i].Species;
-            Picture(PortraitOf(rival), x + 22, 151, 125, 104);
-            Caption(_data.Species[rival].Name, x, 264, 174, 17, Soft, true);
-            Picture(PortraitOf(mine), x + 22, 390, 125, 98);
-            if (n.Rules.FourPlayers && i >= 3) { Caption(_data.Species[mine].Name, x, 499, 170, 17, Soft, true); continue; }
-            Picture(_assets.ImageFor("items", _roster[i].Item), x + 134, 455, 32, 32);
-            _cards[i] = ActionButton("", x, 495, 170, () => PickOnline(slot));
+            Picture(PortraitOf(rival), x + 22, 146, 125, 104);
+            Caption(_data.Zh.SpeciesName(rival), x, 260, 174, 16, Soft, true);
+            Picture(PortraitOf(mine), x + 22, 386, 125, 98);
+            if (n.Rules.FourPlayers && i >= 3) { Caption(_data.Zh.SpeciesName(mine), x, 496, 170, 16, Soft, true); continue; }
+            Picture(_assets.ImageFor("items", _roster[i].Item), x + 134, 451, 32, 32);
+            _cards[i] = ActionButton("", x, 492, 170, () => PickOnline(slot));
             _cards[i].MouseEntered += () => Describe(slot);
         }
-        _details = Caption("", 77, 566, 825, 16, Soft);
-        Caption(n.Rules.FourPlayers ? "1–3 选队   ·   再次点击撤回   ·   超时自动补齐" : "1–6 选队   ·   再次点击撤回   ·   超时自动补齐", 77, 604, 830, 15);
-        _lock = ActionButton("", 921, 576, 279, ConfirmOnline, true, 52);
+        _details = Caption("", 77, 566, 825, 15, Soft);
+        Caption(n.Rules.FourPlayers ? "1–3 选队   ·   再次点击撤回   ·   超时自动补齐" : "1–6 选队   ·   再次点击撤回   ·   超时自动补齐", 77, 604, 830, 14);
+        _lock = ActionButton("", 921, 574, 279, ConfirmOnline, true, 52);
         UpdateChoices(); Describe(0); Clock(n);
     }
     private void Describe(int i)
     {
         var set = _roster[i];
-        _details.Text = string.Join("  /  ", set.Moves.Select(m => _data.Moves[m].Base.Name)) + (set.Gigantamax ? "   ·   超极巨" : "") + "    ·    太晶 " + set.Tera + (set.Item == "" ? "" : "     ·     " + _data.Items[set.Item].Name);
+        string itemName = set.Item == "" ? "" : "  ·  " + _data.Zh.ItemName(set.Item, _data.Items[set.Item].Name);
+        _details.Text = string.Join(" / ", set.Moves.Select(m => _data.Zh.MoveName(m, _data.Moves[m].Base.Name))) + (set.Gigantamax ? "  ·  超极巨" : "") + "  ·  太晶" + _data.Zh.TypeName(set.Tera) + itemName;
     }
     private void Clock(Notice n)
     {
@@ -261,8 +320,8 @@ public partial class Main
         {
             if (_count == 2 && i >= 3) break;
             int rank = _order.IndexOf(i) + 1;
-            _cards[i].Text = (rank > 0 ? $"#{rank}  " : "") + _data.Species[_roster[i].Species].Name;
-            _cards[i].AddThemeStyleboxOverride("normal", Tile(rank == 1 ? new("8a6220") : rank > 0 ? new("13776f") : new("25435e")));
+            _cards[i].Text = (rank > 0 ? $"#{rank}  " : "") + _data.Zh.SpeciesName(_roster[i].Species);
+            _cards[i].AddThemeStyleboxOverride("normal", ChampionsTheme.Card(rank == 1 ? new("8a6220") : rank > 0 ? new("13776f") : new("203a56"), rank == 1 ? Yellow : Aqua, 10, 1));
         }
         _lock.Disabled = _confirmed || _order.Count != _count;
         _lock.Text = _confirmed ? "已锁定，等待对方" : _order.Count == _count ? "确认出战   Enter" : $"已选   {_order.Count} / {_count}";

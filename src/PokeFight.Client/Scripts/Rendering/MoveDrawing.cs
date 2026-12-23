@@ -28,6 +28,37 @@ internal partial class BattleHud
         DrawLine(start, end, Colors.White with { A = hue.A * .85f }, width * .33f, true);
     }
 
+    private void DrawAimAssist()
+    {
+        if (Game.Preview || Game.Watching || Game.Finished) return;
+        var target = Game.AimControls.CurrentAssistTarget;
+        if (target == null || target.Hp <= 0 || target.Skills.Vanished) return;
+        int idx = -1;
+        for (int i = 0; i < Game.World.Units.Count; i++)
+            if (Game.World.Units[i] == target) { idx = i; break; }
+        if (idx < 0) return;
+        var center = Screen(Game.DisplayPoint(idx) + Vector3.Up * (target.IsDynamaxed ? 2.1f : 1.0f));
+        bool locked = Game.AimControls.AssistMode == AimAssistMode.Lock;
+        float pulse = 1f + 0.08f * Mathf.Sin(Game.World.ActiveTicks * 0.14f);
+        float half = (target.IsDynamaxed ? 62f : 38f) * pulse;
+        Color ink = locked ? Gold : Main.Sides[0];
+        ink.A = locked ? 0.95f : 0.72f;
+        float arm = locked ? 14f : 10f;
+        float w = locked ? 3f : 2f;
+        for (int sx = -1; sx <= 1; sx += 2)
+            for (int sy = -1; sy <= 1; sy += 2)
+            {
+                var corner = center + new Vector2(sx * half, sy * half);
+                DrawLine(corner, corner + new Vector2(-sx * arm, 0), ink, w, true);
+                DrawLine(corner, corner + new Vector2(0, -sy * arm), ink, w, true);
+            }
+        if (locked)
+        {
+            DrawArc(center, half * 0.72f, 0, Mathf.Tau, 32, ink with { A = .26f }, 1.5f, true);
+            Text("LOCK", center.X, center.Y + half + 16, 11, Gold, true, true);
+        }
+    }
+
     private void DrawMoves()
     {
         if (_toggle > 0) Text(Game.Reduced ? "F7   减弱震动与闪光" : "F7   标准特效", 640, 550, 17, Frost, true, true);
@@ -38,6 +69,48 @@ internal partial class BattleHud
             var look = Look(cast.Move);
             float t = Mathf.Min(1, cast.Elapsed / (float)Math.Max(1, cast.ChargeTicks));
             var center = Screen(Game.DisplayPoint(i) + Vector3.Up);
+            var foot = Screen(Game.DisplayPoint(i) + Vector3.Up * .08f);
+            // Preset-aware telegraph aura
+            bool isMelee = cast.Move.Realtime.Archetype == "melee_strike";
+            if (isMelee)
+            {
+                DrawArc(foot, 34 + (1 - t) * 18, 0, Mathf.Tau, 32, look.Hue with { A = .35f + .45f * t }, 2.5f, true);
+                var wheel = cast.Wheel;
+                var dirTip = Screen(Game.DisplayPoint(i) + new Vector3((float)wheel.X, 0.08f, (float)wheel.Z) * (1.5f + t * 1.1f));
+                DrawLine(foot, dirTip, look.Hue with { A = .55f * t }, 3f, true);
+            }
+            else if (look.Kind is "bolt")
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    float ang = k * Mathf.Pi / 2 + t * 8;
+                    var p1 = center + Radial(ang, 36 + (1 - t) * 14);
+                    var p2 = center + Radial(ang + .5f, 18);
+                    DrawLine(p1, p2, look.Hue with { A = .75f * t }, 2f, true);
+                }
+            }
+            else if (look.Kind is "flare")
+            {
+                for (int k = 0; k < 6; k++)
+                {
+                    float ph = (t * 2.1f + k * .17f) % 1;
+                    var ember = foot + Radial(k * 1.05f + t * 3, 28 * (1 - ph * .4f)) + Vector2.Up * (ph * 62);
+                    DrawCircle(ember, 4 + 3 * (1 - ph), look.Hue with { A = (1 - ph) * .85f });
+                }
+            }
+            else if (look.Kind is "frost")
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    float ang = k * Mathf.Pi / 2 + t * 4;
+                    var shard = center + Radial(ang, 40 - t * 12);
+                    DrawColoredPolygon([shard + Vector2.Up * 6, shard + Vector2.Right * 4, shard + Vector2.Down * 6, shard + Vector2.Left * 4], look.Hue with { A = .75f });
+                }
+            }
+            else if (look.Kind is "guard" or "prism")
+            {
+                DrawArc(center, 44, 0, Mathf.Tau, 6, look.Hue with { A = .45f + .4f * t }, 3f, true);
+            }
             for (int k = 0; k < 9; k++)
             {
                 float phase = (t * 1.6f + k * .17f) % 1;
@@ -49,11 +122,35 @@ internal partial class BattleHud
         foreach (var cue in _cues)
         {
             if (!cue.Started) continue;
+            if (cue.Phase == "lunge") DrawLunge(cue);
             if (cue.Phase == "release") DrawRelease(cue);
             if (cue.Phase == "trail") Stamp(cue.Look, Screen(cue.To), 38 - cue.Age * 130, 1 - cue.Age / cue.Life);
         }
         foreach (var cue in _cues)
             if (cue.Started && cue.Phase is "impact" or "heal") DrawContact(cue);
+    }
+
+    private void DrawLunge(Cue cue)
+    {
+        var a = Screen(cue.From);
+        var b = Screen(cue.To);
+        float t = cue.Age / cue.Life;
+        float alpha = (1 - t) * (Game.Reduced ? .38f : .78f);
+        var dir = a.DistanceSquaredTo(b) > 1 ? a.DirectionTo(b) : Vector2.Right;
+        var normal = dir.Orthogonal();
+        for (int i = 0; i < 3; i++)
+        {
+            float u = i * 0.34f + 0.08f;
+            var p = a.Lerp(b, u);
+            float rad = 16 + i * 5;
+            DrawCircle(p, rad, cue.Look.Hue with { A = alpha * (0.2f + i * 0.12f) });
+            DrawArc(p, rad, 0, Mathf.Tau, 18, Colors.White with { A = alpha * 0.45f }, 1.5f, true);
+        }
+        for (int side = -1; side <= 1; side++)
+        {
+            var offset = normal * (side * 16);
+            DrawLine(a + offset, b + offset, cue.Look.Hue with { A = alpha * 0.65f }, side == 0 ? 4f : 2f, true);
+        }
     }
 
     private void DrawContact(Cue cue)
@@ -65,18 +162,28 @@ internal partial class BattleHud
         float burst = Mathf.Min(1, age / .25f);
         if (!heal && burst < 1)
         {
-            float scale = cue.Look.Strength * (hit.Critical ? 1.3f : 1) * (hit.Count > 1 ? .72f : 1);
+            float comboBoost = hit.Count > 1 ? 0.78f + hit.Strike * 0.08f : 1f;
+            float superBoost = hit.Effectiveness > 1 ? 1.24f : hit.Effectiveness < 1 ? 0.78f : 1f;
+            float scale = cue.Look.Strength * (hit.Critical ? 1.35f : 1) * comboBoost * superBoost;
             float alpha = (1 - burst) * (Game.Reduced ? .48f : 1);
-            Color hue = (hit.Critical ? Gold : cue.Look.Hue) with { A = alpha };
-            DrawArc(center, (9 + burst * 44) * scale, 0, Mathf.Tau, 36, hue, 3, true);
-            DrawCircle(center, 23 * (1 - burst) * scale, Colors.White with { A = alpha * .64f });
-            int sparks = hit.Critical ? 16 : 10;
+            Color hue = (hit.Critical ? Gold : hit.Effectiveness > 1 ? new Color("ff654d") : cue.Look.Hue) with { A = alpha };
+            DrawArc(center, (9 + burst * 48) * scale, 0, Mathf.Tau, 36, hue, hit.Effectiveness > 1 ? 4.2f : 3f, true);
+            if (hit.Effectiveness > 1)
+                DrawArc(center, (18 + burst * 72) * scale, 0, Mathf.Tau, 40, Gold with { A = alpha * .8f }, 2.4f, true);
+            DrawCircle(center, 25 * (1 - burst) * scale, Colors.White with { A = alpha * .72f });
+            if (hit.Critical && burst < 0.7f)
+            {
+                float star = (1 - burst / 0.7f) * 68f * scale;
+                Ray(center - Vector2.Right * star, center + Vector2.Right * star, Gold with { A = alpha }, 5f);
+                Ray(center - Vector2.Up * star, center + Vector2.Up * star, Gold with { A = alpha }, 5f);
+            }
+            int sparks = hit.Critical ? 18 : hit.Effectiveness > 1 ? 14 : 10;
             for (int i = 0; i < sparks; i++)
             {
                 var axis = Radial(i * Mathf.Tau / sparks + hit.Strike * .74f, scale * (i % 2 == 0 ? 1 : .62f));
-                var side = axis.Orthogonal() * (1 - burst) * 7;
-                var root = center + axis * (burst * 80);
-                var tip = root + axis * ((1 - burst) * 61);
+                var side = axis.Orthogonal() * (1 - burst) * 7.5f;
+                var root = center + axis * (burst * 84);
+                var tip = root + axis * ((1 - burst) * 66);
                 if (burst < .98f) DrawColoredPolygon([root + side, tip, root - side], hue);
                 DrawLine(root, tip, Colors.White with { A = alpha }, 1.8f, true);
             }

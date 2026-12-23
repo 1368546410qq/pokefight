@@ -1,0 +1,2954 @@
+{
+ "10000000voltthunderbolt": {
+  "zh": "千万伏特"
+ },
+ "absorb": {
+  "zh": "吸取"
+ },
+ "accelerock": {
+  "zh": "冲岩"
+ },
+ "acid": {
+  "zh": "溶解液"
+ },
+ "acidarmor": {
+  "zh": "溶化"
+ },
+ "aciddownpour": {
+  "zh": "强酸剧毒灭绝雨"
+ },
+ "acidspray": {
+  "zh": "酸液炸弹"
+ },
+ "acrobatics": {
+  "zh": "杂技"
+ },
+ "acupressure": {
+  "zh": "点穴"
+ },
+ "aerialace": {
+  "zh": "燕返"
+ },
+ "aeroblast": {
+  "zh": "气旋攻击"
+ },
+ "afteryou": {
+  "zh": "您先请"
+ },
+ "agility": {
+  "zh": "高速移动"
+ },
+ "aircutter": {
+  "zh": "空气利刃"
+ },
+ "airslash": {
+  "zh": "空气之刃"
+ },
+ "alloutpummeling": {
+  "zh": "全力无双激烈拳"
+ },
+ "alluringvoice": {
+  "zh": "魅诱之声"
+ },
+ "allyswitch": {
+  "zh": "交换场地"
+ },
+ "amnesia": {
+  "zh": "瞬间失忆"
+ },
+ "anchorshot": {
+  "zh": "掷锚"
+ },
+ "ancientpower": {
+  "zh": "原始之力"
+ },
+ "appleacid": {
+  "zh": "苹果酸"
+ },
+ "aquacutter": {
+  "zh": "水波刀"
+ },
+ "aquajet": {
+  "zh": "水流喷射"
+ },
+ "aquaring": {
+  "zh": "水流环"
+ },
+ "aquastep": {
+  "zh": "流水旋舞"
+ },
+ "aquatail": {
+  "zh": "水流尾"
+ },
+ "armorcannon": {
+  "zh": "铠农炮"
+ },
+ "armthrust": {
+  "zh": "猛推"
+ },
+ "aromatherapy": {
+  "zh": "芳香治疗"
+ },
+ "aromaticmist": {
+  "zh": "芳香薄雾"
+ },
+ "assist": {
+  "zh": "借助"
+ },
+ "assurance": {
+  "zh": "恶意追击"
+ },
+ "astonish": {
+  "zh": "惊吓"
+ },
+ "astralbarrage": {
+  "zh": "星碎"
+ },
+ "attackorder": {
+  "zh": "攻击指令"
+ },
+ "attract": {
+  "zh": "迷人"
+ },
+ "aurasphere": {
+  "zh": "波导弹"
+ },
+ "aurawheel": {
+  "zh": "气场轮"
+ },
+ "aurorabeam": {
+  "zh": "极光束"
+ },
+ "auroraveil": {
+  "zh": "极光幕"
+ },
+ "autotomize": {
+  "zh": "身体轻量化"
+ },
+ "avalanche": {
+  "zh": "雪崩"
+ },
+ "axekick": {
+  "zh": "下压踢"
+ },
+ "babydolleyes": {
+  "zh": "圆瞳"
+ },
+ "baddybad": {
+  "zh": "坏坏领域"
+ },
+ "banefulbunker": {
+  "zh": "碉堡"
+ },
+ "barbbarrage": {
+  "zh": "毒千针"
+ },
+ "barrage": {
+  "zh": "投球"
+ },
+ "barrier": {
+  "zh": "屏障"
+ },
+ "batonpass": {
+  "zh": "接棒"
+ },
+ "beakblast": {
+  "zh": "鸟嘴加农炮"
+ },
+ "beatup": {
+  "zh": "围攻"
+ },
+ "behemothbash": {
+  "zh": "巨兽弹"
+ },
+ "behemothblade": {
+  "zh": "巨兽斩"
+ },
+ "belch": {
+  "zh": "打嗝"
+ },
+ "bellydrum": {
+  "zh": "腹鼓"
+ },
+ "bestow": {
+  "zh": "传递礼物"
+ },
+ "bide": {
+  "zh": "忍耐"
+ },
+ "bind": {
+  "zh": "绑紧"
+ },
+ "bite": {
+  "zh": "咬住"
+ },
+ "bitterblade": {
+  "zh": "悔念剑"
+ },
+ "bittermalice": {
+  "zh": "冤冤相报"
+ },
+ "blackholeeclipse": {
+  "zh": "黑洞吞噬万物灭"
+ },
+ "blastburn": {
+  "zh": "爆炸烈焰"
+ },
+ "blazekick": {
+  "zh": "火焰踢"
+ },
+ "blazingtorque": {
+  "zh": "灼热暴冲"
+ },
+ "bleakwindstorm": {
+  "zh": "枯叶风暴"
+ },
+ "blizzard": {
+  "zh": "暴风雪"
+ },
+ "block": {
+  "zh": "挡路"
+ },
+ "bloodmoon": {
+  "zh": "血月"
+ },
+ "bloomdoom": {
+  "zh": "绚烂缤纷花怒放"
+ },
+ "blueflare": {
+  "zh": "青焰"
+ },
+ "bodypress": {
+  "zh": "扑击"
+ },
+ "bodyslam": {
+  "zh": "泰山压顶"
+ },
+ "boltbeak": {
+  "zh": "电喙"
+ },
+ "boltstrike": {
+  "zh": "雷击"
+ },
+ "boneclub": {
+  "zh": "骨棒"
+ },
+ "bonemerang": {
+  "zh": "骨头回力镖"
+ },
+ "bonerush": {
+  "zh": "骨棒乱打"
+ },
+ "boomburst": {
+  "zh": "爆音波"
+ },
+ "bounce": {
+  "zh": "弹跳"
+ },
+ "bouncybubble": {
+  "zh": "活活气泡"
+ },
+ "branchpoke": {
+  "zh": "木枝突刺"
+ },
+ "bravebird": {
+  "zh": "勇鸟猛攻"
+ },
+ "breakingswipe": {
+  "zh": "广域破坏"
+ },
+ "breakneckblitz": {
+  "zh": "究极无敌大冲撞"
+ },
+ "brickbreak": {
+  "zh": "劈瓦"
+ },
+ "brine": {
+  "zh": "盐水"
+ },
+ "brutalswing": {
+  "zh": "狂舞挥打"
+ },
+ "bubble": {
+  "zh": "泡沫"
+ },
+ "bubblebeam": {
+  "zh": "泡沫光线"
+ },
+ "bugbite": {
+  "zh": "虫咬"
+ },
+ "bugbuzz": {
+  "zh": "虫鸣"
+ },
+ "bulkup": {
+  "zh": "健美"
+ },
+ "bulldoze": {
+  "zh": "重踏"
+ },
+ "bulletpunch": {
+  "zh": "子弹拳"
+ },
+ "bulletseed": {
+  "zh": "种子机关枪"
+ },
+ "burningbulwark": {
+  "zh": "火焰守护"
+ },
+ "burningjealousy": {
+  "zh": "妒火"
+ },
+ "burnup": {
+  "zh": "燃尽"
+ },
+ "buzzybuzz": {
+  "zh": "麻麻电击"
+ },
+ "calmmind": {
+  "zh": "冥想"
+ },
+ "camouflage": {
+  "zh": "保护色"
+ },
+ "captivate": {
+  "zh": "诱惑"
+ },
+ "catastropika": {
+  "zh": "皮卡皮卡必杀击"
+ },
+ "ceaselessedge": {
+  "zh": "秘剑・千重涛"
+ },
+ "celebrate": {
+  "zh": "庆祝"
+ },
+ "charge": {
+  "zh": "充电"
+ },
+ "chargebeam": {
+  "zh": "充电光束"
+ },
+ "charm": {
+  "zh": "撒娇"
+ },
+ "chatter": {
+  "zh": "喋喋不休"
+ },
+ "chillingwater": {
+  "zh": "泼冷水"
+ },
+ "chillyreception": {
+  "zh": "冷笑话"
+ },
+ "chipaway": {
+  "zh": "逐步击破"
+ },
+ "chloroblast": {
+  "zh": "叶绿爆震"
+ },
+ "circlethrow": {
+  "zh": "巴投"
+ },
+ "clamp": {
+  "zh": "贝壳夹击"
+ },
+ "clangingscales": {
+  "zh": "鳞片噪音"
+ },
+ "clangoroussoul": {
+  "zh": "魂舞烈音爆"
+ },
+ "clangoroussoulblaze": {
+  "zh": "炽魂热舞烈音爆"
+ },
+ "clearsmog": {
+  "zh": "清除之烟"
+ },
+ "closecombat": {
+  "zh": "近身战"
+ },
+ "coaching": {
+  "zh": "指导"
+ },
+ "coil": {
+  "zh": "盘蜷"
+ },
+ "collisioncourse": {
+  "zh": "全开猛撞"
+ },
+ "combattorque": {
+  "zh": "格斗暴冲"
+ },
+ "cometpunch": {
+  "zh": "连续拳"
+ },
+ "comeuppance": {
+  "zh": "复仇"
+ },
+ "confide": {
+  "zh": "密语"
+ },
+ "confuseray": {
+  "zh": "奇异之光"
+ },
+ "confusion": {
+  "zh": "念力"
+ },
+ "constrict": {
+  "zh": "缠绕"
+ },
+ "continentalcrush": {
+  "zh": "毁天灭地巨岩坠"
+ },
+ "conversion": {
+  "zh": "纹理"
+ },
+ "conversion2": {
+  "zh": "纹理２"
+ },
+ "copycat": {
+  "zh": "仿效"
+ },
+ "coreenforcer": {
+  "zh": "核心惩罚者"
+ },
+ "corkscrewcrash": {
+  "zh": "超绝螺旋连击"
+ },
+ "corrosivegas": {
+  "zh": "腐蚀气体"
+ },
+ "cosmicpower": {
+  "zh": "宇宙力量"
+ },
+ "cottonguard": {
+  "zh": "棉花防守"
+ },
+ "cottonspore": {
+  "zh": "棉孢子"
+ },
+ "counter": {
+  "zh": "双倍奉还"
+ },
+ "courtchange": {
+  "zh": "换场"
+ },
+ "covet": {
+  "zh": "渴望"
+ },
+ "crabhammer": {
+  "zh": "蟹钳锤"
+ },
+ "craftyshield": {
+  "zh": "戏法防守"
+ },
+ "crosschop": {
+  "zh": "十字劈"
+ },
+ "crosspoison": {
+  "zh": "十字毒刃"
+ },
+ "crunch": {
+  "zh": "咬碎"
+ },
+ "crushclaw": {
+  "zh": "撕裂爪"
+ },
+ "crushgrip": {
+  "zh": "捏碎"
+ },
+ "curse": {
+  "zh": "咒术"
+ },
+ "cut": {
+  "zh": "居合劈"
+ },
+ "darkestlariat": {
+  "zh": "ＤＤ金勾臂"
+ },
+ "darkpulse": {
+  "zh": "恶之波动"
+ },
+ "darkvoid": {
+  "zh": "暗黑洞"
+ },
+ "dazzlinggleam": {
+  "zh": "魔法闪耀"
+ },
+ "decorate": {
+  "zh": "装饰"
+ },
+ "defendorder": {
+  "zh": "防御指令"
+ },
+ "defensecurl": {
+  "zh": "变圆"
+ },
+ "defog": {
+  "zh": "清除浓雾"
+ },
+ "destinybond": {
+  "zh": "同命"
+ },
+ "detect": {
+  "zh": "看穿"
+ },
+ "devastatingdrake": {
+  "zh": "究极巨龙震天地"
+ },
+ "diamondstorm": {
+  "zh": "钻石风暴"
+ },
+ "dig": {
+  "zh": "挖洞"
+ },
+ "direclaw": {
+  "zh": "克命爪"
+ },
+ "disable": {
+  "zh": "定身法"
+ },
+ "disarmingvoice": {
+  "zh": "魅惑之声"
+ },
+ "discharge": {
+  "zh": "放电"
+ },
+ "dive": {
+  "zh": "潜水"
+ },
+ "dizzypunch": {
+  "zh": "迷昏拳"
+ },
+ "doodle": {
+  "zh": "描绘"
+ },
+ "doomdesire": {
+  "zh": "破灭之愿"
+ },
+ "doubleedge": {
+  "zh": "舍身冲撞"
+ },
+ "doublehit": {
+  "zh": "二连击"
+ },
+ "doubleironbash": {
+  "zh": "钢拳双击"
+ },
+ "doublekick": {
+  "zh": "二连踢"
+ },
+ "doubleshock": {
+  "zh": "电光双击"
+ },
+ "doubleslap": {
+  "zh": "连环巴掌"
+ },
+ "doubleteam": {
+  "zh": "影子分身"
+ },
+ "dracometeor": {
+  "zh": "流星群"
+ },
+ "dragonascent": {
+  "zh": "画龙点睛"
+ },
+ "dragonbreath": {
+  "zh": "龙息"
+ },
+ "dragoncheer": {
+  "zh": "龙声鼓舞"
+ },
+ "dragonclaw": {
+  "zh": "龙爪"
+ },
+ "dragondance": {
+  "zh": "龙之舞"
+ },
+ "dragondarts": {
+  "zh": "龙箭"
+ },
+ "dragonenergy": {
+  "zh": "巨龙威能"
+ },
+ "dragonhammer": {
+  "zh": "龙锤"
+ },
+ "dragonpulse": {
+  "zh": "龙之波动"
+ },
+ "dragonrage": {
+  "zh": "龙之怒"
+ },
+ "dragonrush": {
+  "zh": "龙之俯冲"
+ },
+ "dragontail": {
+  "zh": "龙尾"
+ },
+ "drainingkiss": {
+  "zh": "吸取之吻"
+ },
+ "drainpunch": {
+  "zh": "吸取拳"
+ },
+ "dreameater": {
+  "zh": "食梦"
+ },
+ "drillpeck": {
+  "zh": "啄钻"
+ },
+ "drillrun": {
+  "zh": "直冲钻"
+ },
+ "drumbeating": {
+  "zh": "鼓击"
+ },
+ "dualchop": {
+  "zh": "二连劈"
+ },
+ "dualwingbeat": {
+  "zh": "双翼"
+ },
+ "dynamaxcannon": {
+  "zh": "极巨炮"
+ },
+ "dynamicpunch": {
+  "zh": "爆裂拳"
+ },
+ "earthpower": {
+  "zh": "大地之力"
+ },
+ "earthquake": {
+  "zh": "地震"
+ },
+ "echoedvoice": {
+  "zh": "回声"
+ },
+ "eerieimpulse": {
+  "zh": "怪异电波"
+ },
+ "eeriespell": {
+  "zh": "诡异咒语"
+ },
+ "eggbomb": {
+  "zh": "炸蛋"
+ },
+ "electricterrain": {
+  "zh": "电气场地"
+ },
+ "electrify": {
+  "zh": "输电"
+ },
+ "electroball": {
+  "zh": "电球"
+ },
+ "electrodrift": {
+  "zh": "闪电猛冲"
+ },
+ "electroshot": {
+  "zh": "电光束"
+ },
+ "electroweb": {
+  "zh": "电网"
+ },
+ "embargo": {
+  "zh": "查封"
+ },
+ "ember": {
+  "zh": "火花"
+ },
+ "encore": {
+  "zh": "再来一次"
+ },
+ "endeavor": {
+  "zh": "蛮干"
+ },
+ "endure": {
+  "zh": "挺住"
+ },
+ "energyball": {
+  "zh": "能量球"
+ },
+ "entrainment": {
+  "zh": "找伙伴"
+ },
+ "eruption": {
+  "zh": "喷火"
+ },
+ "esperwing": {
+  "zh": "气场之翼"
+ },
+ "eternabeam": {
+  "zh": "无极光束"
+ },
+ "expandingforce": {
+  "zh": "广域战力"
+ },
+ "explosion": {
+  "zh": "大爆炸"
+ },
+ "extrasensory": {
+  "zh": "神通力"
+ },
+ "extremeevoboost": {
+  "zh": "九彩升华齐聚顶"
+ },
+ "extremespeed": {
+  "zh": "神速"
+ },
+ "facade": {
+  "zh": "硬撑"
+ },
+ "fairylock": {
+  "zh": "妖精之锁"
+ },
+ "fairywind": {
+  "zh": "妖精之风"
+ },
+ "fakeout": {
+  "zh": "击掌奇袭"
+ },
+ "faketears": {
+  "zh": "假哭"
+ },
+ "falsesurrender": {
+  "zh": "假跪真撞"
+ },
+ "falseswipe": {
+  "zh": "点到为止"
+ },
+ "featherdance": {
+  "zh": "羽毛舞"
+ },
+ "feint": {
+  "zh": "佯攻"
+ },
+ "feintattack": {
+  "zh": "出奇一击"
+ },
+ "fellstinger": {
+  "zh": "致命针刺"
+ },
+ "ficklebeam": {
+  "zh": "随机光"
+ },
+ "fierydance": {
+  "zh": "火之舞"
+ },
+ "fierywrath": {
+  "zh": "怒火中烧"
+ },
+ "filletaway": {
+  "zh": "甩肉"
+ },
+ "finalgambit": {
+  "zh": "搏命"
+ },
+ "fireblast": {
+  "zh": "大字爆炎"
+ },
+ "firefang": {
+  "zh": "火焰牙"
+ },
+ "firelash": {
+  "zh": "火焰鞭"
+ },
+ "firepledge": {
+  "zh": "火之誓约"
+ },
+ "firepunch": {
+  "zh": "火焰拳"
+ },
+ "firespin": {
+  "zh": "火焰旋涡"
+ },
+ "firstimpression": {
+  "zh": "迎头一击"
+ },
+ "fishiousrend": {
+  "zh": "鳃咬"
+ },
+ "fissure": {
+  "zh": "地裂"
+ },
+ "flail": {
+  "zh": "抓狂"
+ },
+ "flameburst": {
+  "zh": "烈焰溅射"
+ },
+ "flamecharge": {
+  "zh": "蓄能焰袭"
+ },
+ "flamethrower": {
+  "zh": "喷射火焰"
+ },
+ "flamewheel": {
+  "zh": "火焰轮"
+ },
+ "flareblitz": {
+  "zh": "闪焰冲锋"
+ },
+ "flash": {
+  "zh": "闪光"
+ },
+ "flashcannon": {
+  "zh": "加农光炮"
+ },
+ "flatter": {
+  "zh": "吹捧"
+ },
+ "fleurcannon": {
+  "zh": "花朵加农炮"
+ },
+ "fling": {
+  "zh": "投掷"
+ },
+ "flipturn": {
+  "zh": "快速折返"
+ },
+ "floatyfall": {
+  "zh": "飘飘坠落"
+ },
+ "floralhealing": {
+  "zh": "花疗"
+ },
+ "flowershield": {
+  "zh": "鲜花防守"
+ },
+ "flowertrick": {
+  "zh": "千变万花"
+ },
+ "fly": {
+  "zh": "飞翔"
+ },
+ "flyingpress": {
+  "zh": "飞身重压"
+ },
+ "focusblast": {
+  "zh": "真气弹"
+ },
+ "focusenergy": {
+  "zh": "聚气"
+ },
+ "focuspunch": {
+  "zh": "真气拳"
+ },
+ "followme": {
+  "zh": "看我嘛"
+ },
+ "forcepalm": {
+  "zh": "发劲"
+ },
+ "foresight": {
+  "zh": "识破"
+ },
+ "forestscurse": {
+  "zh": "森林咒术"
+ },
+ "foulplay": {
+  "zh": "移花接木"
+ },
+ "freezedry": {
+  "zh": "冷冻干燥"
+ },
+ "freezeshock": {
+  "zh": "冰冻伏特"
+ },
+ "freezingglare": {
+  "zh": "冰冷视线"
+ },
+ "freezyfrost": {
+  "zh": "冰冰霜冻"
+ },
+ "frenzyplant": {
+  "zh": "疯狂植物"
+ },
+ "frostbreath": {
+  "zh": "冰息"
+ },
+ "frustration": {
+  "zh": "迁怒"
+ },
+ "furyattack": {
+  "zh": "乱击"
+ },
+ "furycutter": {
+  "zh": "连斩"
+ },
+ "furyswipes": {
+  "zh": "乱抓"
+ },
+ "fusionbolt": {
+  "zh": "交错闪电"
+ },
+ "fusionflare": {
+  "zh": "交错火焰"
+ },
+ "futuresight": {
+  "zh": "预知未来"
+ },
+ "gastroacid": {
+  "zh": "胃液"
+ },
+ "geargrind": {
+  "zh": "齿轮飞盘"
+ },
+ "gearup": {
+  "zh": "辅助齿轮"
+ },
+ "genesissupernova": {
+  "zh": "起源超新星大爆炸"
+ },
+ "geomancy": {
+  "zh": "大地掌控"
+ },
+ "gigadrain": {
+  "zh": "终极吸取"
+ },
+ "gigaimpact": {
+  "zh": "终极冲击"
+ },
+ "gigatonhammer": {
+  "zh": "巨力锤"
+ },
+ "gigavolthavoc": {
+  "zh": "终极伏特狂雷闪"
+ },
+ "glaciallance": {
+  "zh": "雪矛"
+ },
+ "glaciate": {
+  "zh": "冰封世界"
+ },
+ "glaiverush": {
+  "zh": "巨剑突击"
+ },
+ "glare": {
+  "zh": "大蛇瞪眼"
+ },
+ "glitzyglow": {
+  "zh": "哗哗气场"
+ },
+ "gmaxbefuddle": {
+  "zh": "超极巨蝶影蛊惑",
+  "gmaxEffect": "让全体对手陷入中毒、麻痹或睡眠状态。",
+  "gmaxSpecies": "巴大蝶",
+  "gmaxType": "虫"
+ },
+ "gmaxcannonade": {
+  "zh": "超极巨水炮轰灭",
+  "gmaxEffect": "在４回合内给予全体水属性以外的对手伤害。",
+  "gmaxSpecies": "水箭龟",
+  "gmaxType": "水"
+ },
+ "gmaxcentiferno": {
+  "zh": "超极巨百火焚野",
+  "gmaxEffect": "让全体对手陷入束缚状态。",
+  "gmaxSpecies": "焚焰蚣",
+  "gmaxType": "火"
+ },
+ "gmaxchistrike": {
+  "zh": "超极巨会心一击",
+  "gmaxEffect": "会提高全体我方的击中要害率。",
+  "gmaxSpecies": "怪力",
+  "gmaxType": "格斗"
+ },
+ "gmaxcuddle": {
+  "zh": "超极巨热情拥抱",
+  "gmaxEffect": "让全体对手陷入着迷状态。",
+  "gmaxSpecies": "伊布",
+  "gmaxType": "一般"
+ },
+ "gmaxdepletion": {
+  "zh": "超极巨劣化衰变",
+  "gmaxEffect": "减少全体对手最后使用的招式的ＰＰ。",
+  "gmaxSpecies": "铝钢龙",
+  "gmaxType": "龙"
+ },
+ "gmaxdrumsolo": {
+  "zh": "超极巨狂擂乱打",
+  "gmaxEffect": "不会受到对手特性的干扰。",
+  "gmaxSpecies": "轰擂金刚猩",
+  "gmaxType": "草"
+ },
+ "gmaxfinale": {
+  "zh": "超极巨幸福圆满",
+  "gmaxEffect": "回复全体我方的ＨＰ。",
+  "gmaxSpecies": "霜奶仙",
+  "gmaxType": "妖精"
+ },
+ "gmaxfireball": {
+  "zh": "超极巨破阵火球",
+  "gmaxEffect": "不会受到对手特性的干扰。",
+  "gmaxSpecies": "闪焰王牌",
+  "gmaxType": "火"
+ },
+ "gmaxfoamburst": {
+  "zh": "超极巨激漩泡涡",
+  "gmaxEffect": "大幅降低全体对手的速度。",
+  "gmaxSpecies": "巨钳蟹",
+  "gmaxType": "水"
+ },
+ "gmaxgoldrush": {
+  "zh": "超极巨特大金币",
+  "gmaxEffect": "让全体对手陷入混乱状态，并可获得金钱。",
+  "gmaxSpecies": "喵喵",
+  "gmaxType": "一般"
+ },
+ "gmaxgravitas": {
+  "zh": "超极巨天道七星",
+  "gmaxEffect": "在５回合内重力发生变化。",
+  "gmaxSpecies": "以欧路普",
+  "gmaxType": "超能力"
+ },
+ "gmaxhydrosnipe": {
+  "zh": "超极巨狙击神射",
+  "gmaxEffect": "不会受到对手特性的干扰。",
+  "gmaxSpecies": "千面避役",
+  "gmaxType": "水"
+ },
+ "gmaxmalodor": {
+  "zh": "超极巨臭气冲天",
+  "gmaxEffect": "让全体对手陷入中毒状态。",
+  "gmaxSpecies": "灰尘山",
+  "gmaxType": "毒"
+ },
+ "gmaxmeltdown": {
+  "zh": "超极巨液金熔击",
+  "gmaxEffect": "在３回合内让全体对手陷入无理取闹状态。",
+  "gmaxSpecies": "美录梅塔",
+  "gmaxType": "钢"
+ },
+ "gmaxoneblow": {
+  "zh": "超极巨夺命一击",
+  "gmaxEffect": "可以无视极巨防壁等引发的守住状态。",
+  "gmaxSpecies": "武道熊师（一击流）",
+  "gmaxType": "恶"
+ },
+ "gmaxrapidflow": {
+  "zh": "超极巨流水连击",
+  "gmaxEffect": "可以无视极巨防壁等引发的守住状态。",
+  "gmaxSpecies": "武道熊师（连击流）",
+  "gmaxType": "水"
+ },
+ "gmaxreplenish": {
+  "zh": "超极巨资源再生",
+  "gmaxEffect": "有50%的几率获得已经吃掉的树果。",
+  "gmaxSpecies": "卡比兽",
+  "gmaxType": "一般"
+ },
+ "gmaxresonance": {
+  "zh": "超极巨极光旋律",
+  "gmaxEffect": "在５回合内减弱受到的伤害。",
+  "gmaxSpecies": "拉普拉斯",
+  "gmaxType": "冰"
+ },
+ "gmaxsandblast": {
+  "zh": "超极巨沙尘漫天",
+  "gmaxEffect": "让全体对手陷入束缚状态。",
+  "gmaxSpecies": "沙螺蟒",
+  "gmaxType": "地面"
+ },
+ "gmaxsmite": {
+  "zh": "超极巨天谴雷诛",
+  "gmaxEffect": "让全体对手陷入混乱状态。",
+  "gmaxSpecies": "布莉姆温",
+  "gmaxType": "妖精"
+ },
+ "gmaxsnooze": {
+  "zh": "超极巨睡魔降临",
+  "gmaxEffect": "有50%的几率使目标陷入瞌睡状态。",
+  "gmaxSpecies": "长毛巨魔",
+  "gmaxType": "恶"
+ },
+ "gmaxsteelsurge": {
+  "zh": "超极巨钢铁阵法",
+  "gmaxEffect": "会向对手场上发射无数锐利的刺。",
+  "gmaxSpecies": "大王铜象",
+  "gmaxType": "钢"
+ },
+ "gmaxstonesurge": {
+  "zh": "超极巨岩阵以待",
+  "gmaxEffect": "会向对手场上发射无数锐利的岩石。",
+  "gmaxSpecies": "暴噬龟",
+  "gmaxType": "水"
+ },
+ "gmaxstunshock": {
+  "zh": "超极巨异毒电场",
+  "gmaxEffect": "让全体对手陷入中毒或麻痹状态。",
+  "gmaxSpecies": "颤弦蝾螈",
+  "gmaxType": "电"
+ },
+ "gmaxsweetness": {
+  "zh": "超极巨琼浆玉液",
+  "gmaxEffect": "治愈全体我方的异常状态。",
+  "gmaxSpecies": "丰蜜龙",
+  "gmaxType": "草"
+ },
+ "gmaxtartness": {
+  "zh": "超极巨酸不溜丢",
+  "gmaxEffect": "降低全体对手的闪避率。",
+  "gmaxSpecies": "苹裹龙",
+  "gmaxType": "草"
+ },
+ "gmaxterror": {
+  "zh": "超极巨幻影幽魂",
+  "gmaxEffect": "让全体对手陷入无法逃走状态。",
+  "gmaxSpecies": "耿鬼",
+  "gmaxType": "幽灵"
+ },
+ "gmaxvinelash": {
+  "zh": "超极巨灰飞鞭灭",
+  "gmaxEffect": "在４回合内给予全体草属性以外的对手伤害。",
+  "gmaxSpecies": "妙蛙花",
+  "gmaxType": "草"
+ },
+ "gmaxvolcalith": {
+  "zh": "超极巨炎石喷发",
+  "gmaxEffect": "在４回合内给予全体岩石属性以外的对手伤害。",
+  "gmaxSpecies": "巨炭山",
+  "gmaxType": "岩石"
+ },
+ "gmaxvoltcrash": {
+  "zh": "超极巨万雷轰顶",
+  "gmaxEffect": "让全体对手陷入麻痹状态。",
+  "gmaxSpecies": "皮卡丘",
+  "gmaxType": "电"
+ },
+ "gmaxwildfire": {
+  "zh": "超极巨深渊灭焰",
+  "gmaxEffect": "在４回合内给予全体火属性以外的对手伤害。",
+  "gmaxSpecies": "喷火龙",
+  "gmaxType": "火"
+ },
+ "gmaxwindrage": {
+  "zh": "超极巨旋风袭卷",
+  "gmaxEffect": "可消除对手的反射壁、光墙、神秘守护、白雾，双方的撒菱、毒菱、隐形岩、黏黏网、超极巨钢铁阵法和场地型状态。",
+  "gmaxSpecies": "钢铠鸦",
+  "gmaxType": "飞行"
+ },
+ "grassknot": {
+  "zh": "打草结"
+ },
+ "grasspledge": {
+  "zh": "草之誓约"
+ },
+ "grasswhistle": {
+  "zh": "草笛"
+ },
+ "grassyglide": {
+  "zh": "青草滑梯"
+ },
+ "grassyterrain": {
+  "zh": "青草场地"
+ },
+ "gravapple": {
+  "zh": "万有引力"
+ },
+ "gravity": {
+  "zh": "重力"
+ },
+ "growl": {
+  "zh": "叫声"
+ },
+ "growth": {
+  "zh": "生长"
+ },
+ "grudge": {
+  "zh": "怨念"
+ },
+ "guardianofalola": {
+  "zh": "巨人卫士・阿罗拉"
+ },
+ "guardsplit": {
+  "zh": "防守平分"
+ },
+ "guardswap": {
+  "zh": "防守互换"
+ },
+ "guillotine": {
+  "zh": "极落钳"
+ },
+ "gunkshot": {
+  "zh": "垃圾射击"
+ },
+ "gust": {
+  "zh": "起风"
+ },
+ "gyroball": {
+  "zh": "陀螺球"
+ },
+ "hail": {
+  "zh": "冰雹"
+ },
+ "hammerarm": {
+  "zh": "臂锤"
+ },
+ "happyhour": {
+  "zh": "欢乐时光"
+ },
+ "harden": {
+  "zh": "变硬"
+ },
+ "hardpress": {
+  "zh": "硬压"
+ },
+ "haze": {
+  "zh": "黑雾"
+ },
+ "headbutt": {
+  "zh": "头锤"
+ },
+ "headcharge": {
+  "zh": "爆炸头突击"
+ },
+ "headlongrush": {
+  "zh": "突飞猛扑"
+ },
+ "headsmash": {
+  "zh": "双刃头锤"
+ },
+ "healbell": {
+  "zh": "治愈铃声"
+ },
+ "healblock": {
+  "zh": "回复封锁"
+ },
+ "healingwish": {
+  "zh": "治愈之愿"
+ },
+ "healorder": {
+  "zh": "回复指令"
+ },
+ "healpulse": {
+  "zh": "治愈波动"
+ },
+ "heartstamp": {
+  "zh": "爱心印章"
+ },
+ "heartswap": {
+  "zh": "心灵互换"
+ },
+ "heatcrash": {
+  "zh": "高温重压"
+ },
+ "heatwave": {
+  "zh": "热风"
+ },
+ "heavyslam": {
+  "zh": "重磅冲撞"
+ },
+ "helpinghand": {
+  "zh": "帮助"
+ },
+ "hex": {
+  "zh": "祸不单行"
+ },
+ "hiddenpower": {
+  "zh": "觉醒力量"
+ },
+ "hiddenpowerbug": {
+  "zh": "觉醒力量（虫）"
+ },
+ "hiddenpowerdark": {
+  "zh": "觉醒力量（恶）"
+ },
+ "hiddenpowerdragon": {
+  "zh": "觉醒力量（龙）"
+ },
+ "hiddenpowerelectric": {
+  "zh": "觉醒力量（电）"
+ },
+ "hiddenpowerfighting": {
+  "zh": "觉醒力量（格斗）"
+ },
+ "hiddenpowerfire": {
+  "zh": "觉醒力量（火）"
+ },
+ "hiddenpowerflying": {
+  "zh": "觉醒力量（飞行）"
+ },
+ "hiddenpowerghost": {
+  "zh": "觉醒力量（幽灵）"
+ },
+ "hiddenpowergrass": {
+  "zh": "觉醒力量（草）"
+ },
+ "hiddenpowerground": {
+  "zh": "觉醒力量（地面）"
+ },
+ "hiddenpowerice": {
+  "zh": "觉醒力量（冰）"
+ },
+ "hiddenpowerpoison": {
+  "zh": "觉醒力量（毒）"
+ },
+ "hiddenpowerpsychic": {
+  "zh": "觉醒力量（超能力）"
+ },
+ "hiddenpowerrock": {
+  "zh": "觉醒力量（岩石）"
+ },
+ "hiddenpowersteel": {
+  "zh": "觉醒力量（钢）"
+ },
+ "hiddenpowerwater": {
+  "zh": "觉醒力量（水）"
+ },
+ "highhorsepower": {
+  "zh": "十万马力"
+ },
+ "highjumpkick": {
+  "zh": "飞膝踢"
+ },
+ "holdback": {
+  "zh": "手下留情"
+ },
+ "holdhands": {
+  "zh": "牵手"
+ },
+ "honeclaws": {
+  "zh": "磨爪"
+ },
+ "hornattack": {
+  "zh": "角撞"
+ },
+ "horndrill": {
+  "zh": "角钻"
+ },
+ "hornleech": {
+  "zh": "木角"
+ },
+ "howl": {
+  "zh": "长嚎"
+ },
+ "hurricane": {
+  "zh": "暴风"
+ },
+ "hydrocannon": {
+  "zh": "加农水炮"
+ },
+ "hydropump": {
+  "zh": "水炮"
+ },
+ "hydrosteam": {
+  "zh": "水蒸气"
+ },
+ "hydrovortex": {
+  "zh": "超级水流大漩涡"
+ },
+ "hyperbeam": {
+  "zh": "破坏光线"
+ },
+ "hyperdrill": {
+  "zh": "强力钻"
+ },
+ "hyperfang": {
+  "zh": "终结门牙"
+ },
+ "hyperspacefury": {
+  "zh": "异次元猛攻"
+ },
+ "hyperspacehole": {
+  "zh": "异次元洞"
+ },
+ "hypervoice": {
+  "zh": "巨声"
+ },
+ "hypnosis": {
+  "zh": "催眠术"
+ },
+ "iceball": {
+  "zh": "冰球"
+ },
+ "icebeam": {
+  "zh": "冰冻光束"
+ },
+ "iceburn": {
+  "zh": "极寒冷焰"
+ },
+ "icefang": {
+  "zh": "冰冻牙"
+ },
+ "icehammer": {
+  "zh": "冰锤"
+ },
+ "icepunch": {
+  "zh": "冰冻拳"
+ },
+ "iceshard": {
+  "zh": "冰砾"
+ },
+ "icespinner": {
+  "zh": "冰旋"
+ },
+ "iciclecrash": {
+  "zh": "冰柱坠击"
+ },
+ "iciclespear": {
+  "zh": "冰锥"
+ },
+ "icywind": {
+  "zh": "冰冻之风"
+ },
+ "imprison": {
+  "zh": "封印"
+ },
+ "incinerate": {
+  "zh": "烧净"
+ },
+ "infernalparade": {
+  "zh": "群魔乱舞"
+ },
+ "inferno": {
+  "zh": "烈火深渊"
+ },
+ "infernooverdrive": {
+  "zh": "超强极限爆焰弹"
+ },
+ "infestation": {
+  "zh": "纠缠不休"
+ },
+ "ingrain": {
+  "zh": "扎根"
+ },
+ "instruct": {
+  "zh": "号令"
+ },
+ "iondeluge": {
+  "zh": "等离子浴"
+ },
+ "irondefense": {
+  "zh": "铁壁"
+ },
+ "ironhead": {
+  "zh": "铁头"
+ },
+ "irontail": {
+  "zh": "铁尾"
+ },
+ "ivycudgel": {
+  "zh": "棘藤棒"
+ },
+ "jawlock": {
+  "zh": "紧咬不放"
+ },
+ "jetpunch": {
+  "zh": "喷射拳"
+ },
+ "judgment": {
+  "zh": "制裁光砾"
+ },
+ "jumpkick": {
+  "zh": "飞踢"
+ },
+ "junglehealing": {
+  "zh": "丛林治疗"
+ },
+ "karatechop": {
+  "zh": "空手劈"
+ },
+ "kinesis": {
+  "zh": "折弯汤匙"
+ },
+ "kingsshield": {
+  "zh": "王者盾牌"
+ },
+ "knockoff": {
+  "zh": "拍落"
+ },
+ "kowtowcleave": {
+  "zh": "仆刀"
+ },
+ "landswrath": {
+  "zh": "大地神力"
+ },
+ "laserfocus": {
+  "zh": "磨砺"
+ },
+ "lashout": {
+  "zh": "泄愤"
+ },
+ "lastresort": {
+  "zh": "珍藏"
+ },
+ "lastrespects": {
+  "zh": "扫墓"
+ },
+ "lavaplume": {
+  "zh": "喷烟"
+ },
+ "leafage": {
+  "zh": "树叶"
+ },
+ "leafblade": {
+  "zh": "叶刃"
+ },
+ "leafstorm": {
+  "zh": "飞叶风暴"
+ },
+ "leaftornado": {
+  "zh": "青草搅拌器"
+ },
+ "leechlife": {
+  "zh": "汲取"
+ },
+ "leechseed": {
+  "zh": "寄生种子"
+ },
+ "leer": {
+  "zh": "瞪眼"
+ },
+ "letssnuggleforever": {
+  "zh": "亲密无间大乱揍"
+ },
+ "lick": {
+  "zh": "舌舔"
+ },
+ "lifedew": {
+  "zh": "生命水滴"
+ },
+ "lightofruin": {
+  "zh": "破灭之光"
+ },
+ "lightscreen": {
+  "zh": "光墙"
+ },
+ "lightthatburnsthesky": {
+  "zh": "焚天灭世炽光爆"
+ },
+ "liquidation": {
+  "zh": "水流裂破"
+ },
+ "lockon": {
+  "zh": "锁定"
+ },
+ "lovelykiss": {
+  "zh": "恶魔之吻"
+ },
+ "lowkick": {
+  "zh": "踢倒"
+ },
+ "lowsweep": {
+  "zh": "下盘踢"
+ },
+ "luckychant": {
+  "zh": "幸运咒语"
+ },
+ "luminacrash": {
+  "zh": "琉光冲激"
+ },
+ "lunarblessing": {
+  "zh": "新月祈祷"
+ },
+ "lunardance": {
+  "zh": "新月舞"
+ },
+ "lunge": {
+  "zh": "猛扑"
+ },
+ "lusterpurge": {
+  "zh": "洁净光芒"
+ },
+ "machpunch": {
+  "zh": "音速拳"
+ },
+ "magicalleaf": {
+  "zh": "魔法叶"
+ },
+ "magicaltorque": {
+  "zh": "魔法暴冲"
+ },
+ "magiccoat": {
+  "zh": "魔法反射"
+ },
+ "magicpowder": {
+  "zh": "魔法粉"
+ },
+ "magicroom": {
+  "zh": "魔法空间"
+ },
+ "magmastorm": {
+  "zh": "熔岩风暴"
+ },
+ "magnetbomb": {
+  "zh": "磁铁炸弹"
+ },
+ "magneticflux": {
+  "zh": "磁场操控"
+ },
+ "magnetrise": {
+  "zh": "电磁飘浮"
+ },
+ "magnitude": {
+  "zh": "震级"
+ },
+ "makeitrain": {
+  "zh": "淘金潮"
+ },
+ "maliciousmoonsault": {
+  "zh": "极恶飞跃粉碎击"
+ },
+ "malignantchain": {
+  "zh": "邪毒锁链"
+ },
+ "matblock": {
+  "zh": "掀榻榻米"
+ },
+ "matchagotcha": {
+  "zh": "刷刷茶炮"
+ },
+ "maxairstream": {
+  "zh": "极巨飞冲"
+ },
+ "maxdarkness": {
+  "zh": "极巨恶霸"
+ },
+ "maxflare": {
+  "zh": "极巨火爆"
+ },
+ "maxflutterby": {
+  "zh": "极巨虫蛊"
+ },
+ "maxgeyser": {
+  "zh": "极巨水流"
+ },
+ "maxguard": {
+  "zh": "极巨防壁"
+ },
+ "maxhailstorm": {
+  "zh": "极巨寒冰"
+ },
+ "maxknuckle": {
+  "zh": "极巨拳斗"
+ },
+ "maxlightning": {
+  "zh": "极巨闪电"
+ },
+ "maxmindstorm": {
+  "zh": "极巨超能"
+ },
+ "maxooze": {
+  "zh": "极巨酸毒"
+ },
+ "maxovergrowth": {
+  "zh": "极巨草原"
+ },
+ "maxphantasm": {
+  "zh": "极巨幽魂"
+ },
+ "maxquake": {
+  "zh": "极巨大地"
+ },
+ "maxrockfall": {
+  "zh": "极巨岩石"
+ },
+ "maxstarfall": {
+  "zh": "极巨妖精"
+ },
+ "maxsteelspike": {
+  "zh": "极巨钢铁"
+ },
+ "maxstrike": {
+  "zh": "极巨攻击"
+ },
+ "maxwyrmwind": {
+  "zh": "极巨龙骑"
+ },
+ "meanlook": {
+  "zh": "黑色目光"
+ },
+ "meditate": {
+  "zh": "瑜伽姿势"
+ },
+ "mefirst": {
+  "zh": "抢先一步"
+ },
+ "megadrain": {
+  "zh": "超级吸取"
+ },
+ "megahorn": {
+  "zh": "超级角击"
+ },
+ "megakick": {
+  "zh": "百万吨重踢"
+ },
+ "megapunch": {
+  "zh": "百万吨重拳"
+ },
+ "memento": {
+  "zh": "临别礼物"
+ },
+ "menacingmoonrazemaelstrom": {
+  "zh": "月华飞溅落灵霄"
+ },
+ "metalburst": {
+  "zh": "金属爆炸"
+ },
+ "metalclaw": {
+  "zh": "金属爪"
+ },
+ "metalsound": {
+  "zh": "金属音"
+ },
+ "meteorassault": {
+  "zh": "流星突击"
+ },
+ "meteorbeam": {
+  "zh": "流星光束"
+ },
+ "meteormash": {
+  "zh": "彗星拳"
+ },
+ "metronome": {
+  "zh": "挥指"
+ },
+ "mightycleave": {
+  "zh": "强刃攻击"
+ },
+ "milkdrink": {
+  "zh": "喝牛奶"
+ },
+ "mimic": {
+  "zh": "模仿"
+ },
+ "mindblown": {
+  "zh": "惊爆大头"
+ },
+ "mindreader": {
+  "zh": "心之眼"
+ },
+ "minimize": {
+  "zh": "变小"
+ },
+ "miracleeye": {
+  "zh": "奇迹之眼"
+ },
+ "mirrorcoat": {
+  "zh": "镜面反射"
+ },
+ "mirrormove": {
+  "zh": "鹦鹉学舌"
+ },
+ "mirrorshot": {
+  "zh": "镜光射击"
+ },
+ "mist": {
+  "zh": "白雾"
+ },
+ "mistball": {
+  "zh": "薄雾球"
+ },
+ "mistyexplosion": {
+  "zh": "薄雾炸裂"
+ },
+ "mistyterrain": {
+  "zh": "薄雾场地"
+ },
+ "moonblast": {
+  "zh": "月亮之力"
+ },
+ "moongeistbeam": {
+  "zh": "暗影之光"
+ },
+ "moonlight": {
+  "zh": "月光"
+ },
+ "morningsun": {
+  "zh": "晨光"
+ },
+ "mortalspin": {
+  "zh": "晶光转转"
+ },
+ "mountaingale": {
+  "zh": "冰山风"
+ },
+ "mudbomb": {
+  "zh": "泥巴炸弹"
+ },
+ "muddywater": {
+  "zh": "浊流"
+ },
+ "mudshot": {
+  "zh": "泥巴射击"
+ },
+ "mudslap": {
+  "zh": "掷泥"
+ },
+ "mudsport": {
+  "zh": "玩泥巴"
+ },
+ "multiattack": {
+  "zh": "多属性攻击"
+ },
+ "mysticalfire": {
+  "zh": "魔法火焰"
+ },
+ "mysticalpower": {
+  "zh": "神秘之力"
+ },
+ "nastyplot": {
+  "zh": "诡计"
+ },
+ "naturalgift": {
+  "zh": "自然之恩"
+ },
+ "naturepower": {
+  "zh": "自然之力"
+ },
+ "naturesmadness": {
+  "zh": "自然之怒"
+ },
+ "needlearm": {
+  "zh": "尖刺臂"
+ },
+ "neverendingnightmare": {
+  "zh": "无尽暗夜之诱惑"
+ },
+ "nightdaze": {
+  "zh": "暗黑爆破"
+ },
+ "nightmare": {
+  "zh": "恶梦"
+ },
+ "nightshade": {
+  "zh": "黑夜魔影"
+ },
+ "nightslash": {
+  "zh": "暗袭要害"
+ },
+ "nihillight": {
+  "zh": "归无之光"
+ },
+ "nobleroar": {
+  "zh": "战吼"
+ },
+ "noretreat": {
+  "zh": "背水一战"
+ },
+ "noxioustorque": {
+  "zh": "剧毒暴冲"
+ },
+ "nuzzle": {
+  "zh": "蹭蹭脸颊"
+ },
+ "oblivionwing": {
+  "zh": "归天之翼"
+ },
+ "obstruct": {
+  "zh": "拦堵"
+ },
+ "oceanicoperetta": {
+  "zh": "海神庄严交响乐"
+ },
+ "octazooka": {
+  "zh": "章鱼桶炮"
+ },
+ "octolock": {
+  "zh": "蛸固"
+ },
+ "odorsleuth": {
+  "zh": "气味侦测"
+ },
+ "ominouswind": {
+  "zh": "奇异之风"
+ },
+ "orderup": {
+  "zh": "上菜"
+ },
+ "originpulse": {
+  "zh": "根源波动"
+ },
+ "outrage": {
+  "zh": "逆鳞"
+ },
+ "overdrive": {
+  "zh": "破音"
+ },
+ "overheat": {
+  "zh": "过热"
+ },
+ "painsplit": {
+  "zh": "分担痛楚"
+ },
+ "paraboliccharge": {
+  "zh": "抛物面充电"
+ },
+ "partingshot": {
+  "zh": "抛下狠话"
+ },
+ "payback": {
+  "zh": "以牙还牙"
+ },
+ "payday": {
+  "zh": "聚宝功"
+ },
+ "peck": {
+  "zh": "啄"
+ },
+ "perishsong": {
+  "zh": "终焉之歌"
+ },
+ "petalblizzard": {
+  "zh": "落英缤纷"
+ },
+ "petaldance": {
+  "zh": "花瓣舞"
+ },
+ "phantomforce": {
+  "zh": "潜灵奇袭"
+ },
+ "photongeyser": {
+  "zh": "光子喷涌"
+ },
+ "pikapapow": {
+  "zh": "闪闪雷光"
+ },
+ "pinmissile": {
+  "zh": "飞弹针"
+ },
+ "plasmafists": {
+  "zh": "等离子闪电拳"
+ },
+ "playnice": {
+  "zh": "和睦相处"
+ },
+ "playrough": {
+  "zh": "嬉闹"
+ },
+ "pluck": {
+  "zh": "啄食"
+ },
+ "poisonfang": {
+  "zh": "剧毒牙"
+ },
+ "poisongas": {
+  "zh": "毒瓦斯"
+ },
+ "poisonjab": {
+  "zh": "毒击"
+ },
+ "poisonpowder": {
+  "zh": "毒粉"
+ },
+ "poisonsting": {
+  "zh": "毒针"
+ },
+ "poisontail": {
+  "zh": "毒尾"
+ },
+ "pollenpuff": {
+  "zh": "花粉团"
+ },
+ "poltergeist": {
+  "zh": "灵骚"
+ },
+ "populationbomb": {
+  "zh": "鼠数儿"
+ },
+ "pounce": {
+  "zh": "虫扑"
+ },
+ "pound": {
+  "zh": "拍击"
+ },
+ "powder": {
+  "zh": "粉尘"
+ },
+ "powdersnow": {
+  "zh": "细雪"
+ },
+ "powergem": {
+  "zh": "力量宝石"
+ },
+ "powershift": {
+  "zh": "力量转换"
+ },
+ "powersplit": {
+  "zh": "力量平分"
+ },
+ "powerswap": {
+  "zh": "力量互换"
+ },
+ "powertrick": {
+  "zh": "力量戏法"
+ },
+ "powertrip": {
+  "zh": "嚣张"
+ },
+ "poweruppunch": {
+  "zh": "增强拳"
+ },
+ "powerwhip": {
+  "zh": "强力鞭打"
+ },
+ "precipiceblades": {
+  "zh": "断崖之剑"
+ },
+ "present": {
+  "zh": "礼物"
+ },
+ "prismaticlaser": {
+  "zh": "棱镜镭射"
+ },
+ "protect": {
+  "zh": "守住"
+ },
+ "psybeam": {
+  "zh": "幻象光线"
+ },
+ "psyblade": {
+  "zh": "精神剑"
+ },
+ "psychic": {
+  "zh": "精神强念"
+ },
+ "psychicfangs": {
+  "zh": "精神之牙"
+ },
+ "psychicnoise": {
+  "zh": "精神噪音"
+ },
+ "psychicterrain": {
+  "zh": "精神场地"
+ },
+ "psychoboost": {
+  "zh": "精神突进"
+ },
+ "psychocut": {
+  "zh": "精神利刃"
+ },
+ "psychoshift": {
+  "zh": "精神转移"
+ },
+ "psychup": {
+  "zh": "自我暗示"
+ },
+ "psyshieldbash": {
+  "zh": "屏障猛攻"
+ },
+ "psyshock": {
+  "zh": "精神冲击"
+ },
+ "psystrike": {
+  "zh": "精神击破"
+ },
+ "psywave": {
+  "zh": "精神波"
+ },
+ "pulverizingpancake": {
+  "zh": "认真起来大爆击"
+ },
+ "punishment": {
+  "zh": "惩罚"
+ },
+ "purify": {
+  "zh": "净化"
+ },
+ "pursuit": {
+  "zh": "追打"
+ },
+ "pyroball": {
+  "zh": "火焰球"
+ },
+ "quash": {
+  "zh": "延后"
+ },
+ "quickattack": {
+  "zh": "电光一闪"
+ },
+ "quickguard": {
+  "zh": "快速防守"
+ },
+ "quiverdance": {
+  "zh": "蝶舞"
+ },
+ "rage": {
+  "zh": "愤怒"
+ },
+ "ragefist": {
+  "zh": "愤怒之拳"
+ },
+ "ragepowder": {
+  "zh": "愤怒粉"
+ },
+ "ragingbull": {
+  "zh": "怒牛"
+ },
+ "ragingfury": {
+  "zh": "大愤慨"
+ },
+ "raindance": {
+  "zh": "求雨"
+ },
+ "rapidspin": {
+  "zh": "高速旋转"
+ },
+ "razorleaf": {
+  "zh": "飞叶快刀"
+ },
+ "razorshell": {
+  "zh": "贝壳刃"
+ },
+ "razorwind": {
+  "zh": "旋风刀"
+ },
+ "recover": {
+  "zh": "自我再生"
+ },
+ "recycle": {
+  "zh": "回收利用"
+ },
+ "reflect": {
+  "zh": "反射壁"
+ },
+ "reflecttype": {
+  "zh": "镜面属性"
+ },
+ "refresh": {
+  "zh": "焕然一新"
+ },
+ "relicsong": {
+  "zh": "古老之歌"
+ },
+ "rest": {
+  "zh": "睡觉"
+ },
+ "retaliate": {
+  "zh": "报仇"
+ },
+ "return": {
+  "zh": "报恩"
+ },
+ "revelationdance": {
+  "zh": "觉醒之舞"
+ },
+ "revenge": {
+  "zh": "报复"
+ },
+ "reversal": {
+  "zh": "绝处逢生"
+ },
+ "revivalblessing": {
+  "zh": "复生祈祷"
+ },
+ "risingvoltage": {
+  "zh": "电力上升"
+ },
+ "roar": {
+  "zh": "吼叫"
+ },
+ "roaroftime": {
+  "zh": "时光咆哮"
+ },
+ "rockblast": {
+  "zh": "岩石爆击"
+ },
+ "rockclimb": {
+  "zh": "攀岩"
+ },
+ "rockpolish": {
+  "zh": "岩石打磨"
+ },
+ "rockslide": {
+  "zh": "岩崩"
+ },
+ "rocksmash": {
+  "zh": "碎岩"
+ },
+ "rockthrow": {
+  "zh": "落石"
+ },
+ "rocktomb": {
+  "zh": "岩石封锁"
+ },
+ "rockwrecker": {
+  "zh": "岩石炮"
+ },
+ "roleplay": {
+  "zh": "扮演"
+ },
+ "rollingkick": {
+  "zh": "回旋踢"
+ },
+ "rollout": {
+  "zh": "滚动"
+ },
+ "roost": {
+  "zh": "羽栖"
+ },
+ "rototiller": {
+  "zh": "耕地"
+ },
+ "round": {
+  "zh": "轮唱"
+ },
+ "ruination": {
+  "zh": "大灾难"
+ },
+ "sacredfire": {
+  "zh": "神圣之火"
+ },
+ "sacredsword": {
+  "zh": "圣剑"
+ },
+ "safeguard": {
+  "zh": "神秘守护"
+ },
+ "saltcure": {
+  "zh": "盐腌"
+ },
+ "sandattack": {
+  "zh": "泼沙"
+ },
+ "sandsearstorm": {
+  "zh": "热沙风暴"
+ },
+ "sandstorm": {
+  "zh": "沙暴"
+ },
+ "sandtomb": {
+  "zh": "流沙深渊"
+ },
+ "sappyseed": {
+  "zh": "茁茁炸弹"
+ },
+ "savagespinout": {
+  "zh": "绝对捕食回旋斩"
+ },
+ "scald": {
+  "zh": "热水"
+ },
+ "scaleshot": {
+  "zh": "鳞射"
+ },
+ "scaryface": {
+  "zh": "可怕面孔"
+ },
+ "scorchingsands": {
+  "zh": "热沙大地"
+ },
+ "scratch": {
+  "zh": "抓"
+ },
+ "screech": {
+  "zh": "刺耳声"
+ },
+ "searingshot": {
+  "zh": "火焰弹"
+ },
+ "searingsunrazesmash": {
+  "zh": "日光回旋下苍穹"
+ },
+ "secretpower": {
+  "zh": "秘密之力"
+ },
+ "secretsword": {
+  "zh": "神秘之剑"
+ },
+ "seedbomb": {
+  "zh": "种子炸弹"
+ },
+ "seedflare": {
+  "zh": "种子闪光"
+ },
+ "seismictoss": {
+  "zh": "地球上投"
+ },
+ "selfdestruct": {
+  "zh": "玉石俱碎"
+ },
+ "shadowball": {
+  "zh": "暗影球"
+ },
+ "shadowbone": {
+  "zh": "暗影之骨"
+ },
+ "shadowclaw": {
+  "zh": "暗影爪"
+ },
+ "shadowforce": {
+  "zh": "暗影潜袭"
+ },
+ "shadowpunch": {
+  "zh": "暗影拳"
+ },
+ "shadowsneak": {
+  "zh": "影子偷袭"
+ },
+ "sharpen": {
+  "zh": "棱角化"
+ },
+ "shatteredpsyche": {
+  "zh": "至高精神破坏波"
+ },
+ "shedtail": {
+  "zh": "断尾"
+ },
+ "sheercold": {
+  "zh": "绝对零度"
+ },
+ "shellsidearm": {
+  "zh": "臂贝武器"
+ },
+ "shellsmash": {
+  "zh": "破壳"
+ },
+ "shelltrap": {
+  "zh": "陷阱甲壳"
+ },
+ "shelter": {
+  "zh": "闭关"
+ },
+ "shiftgear": {
+  "zh": "换档"
+ },
+ "shockwave": {
+  "zh": "电击波"
+ },
+ "shoreup": {
+  "zh": "集沙"
+ },
+ "signalbeam": {
+  "zh": "信号光束"
+ },
+ "silktrap": {
+  "zh": "线阱"
+ },
+ "silverwind": {
+  "zh": "银色旋风"
+ },
+ "simplebeam": {
+  "zh": "单纯光束"
+ },
+ "sing": {
+  "zh": "唱歌"
+ },
+ "sinisterarrowraid": {
+  "zh": "遮天蔽日暗影箭"
+ },
+ "sizzlyslide": {
+  "zh": "熊熊火爆"
+ },
+ "sketch": {
+  "zh": "写生"
+ },
+ "skillswap": {
+  "zh": "特性互换"
+ },
+ "skittersmack": {
+  "zh": "爬击"
+ },
+ "skullbash": {
+  "zh": "火箭头锤"
+ },
+ "skyattack": {
+  "zh": "神鸟猛击"
+ },
+ "skydrop": {
+  "zh": "自由落体"
+ },
+ "skyuppercut": {
+  "zh": "冲天拳"
+ },
+ "slackoff": {
+  "zh": "偷懒"
+ },
+ "slam": {
+  "zh": "摔打"
+ },
+ "slash": {
+  "zh": "劈开"
+ },
+ "sleeppowder": {
+  "zh": "催眠粉"
+ },
+ "sleeptalk": {
+  "zh": "梦话"
+ },
+ "sludge": {
+  "zh": "污泥攻击"
+ },
+ "sludgebomb": {
+  "zh": "污泥炸弹"
+ },
+ "sludgewave": {
+  "zh": "污泥波"
+ },
+ "smackdown": {
+  "zh": "击落"
+ },
+ "smartstrike": {
+  "zh": "修长之角"
+ },
+ "smellingsalts": {
+  "zh": "清醒"
+ },
+ "smog": {
+  "zh": "浊雾"
+ },
+ "smokescreen": {
+  "zh": "烟幕"
+ },
+ "snaptrap": {
+  "zh": "捕兽夹"
+ },
+ "snarl": {
+  "zh": "大声咆哮"
+ },
+ "snatch": {
+  "zh": "化为己用"
+ },
+ "snipeshot": {
+  "zh": "狙击"
+ },
+ "snore": {
+  "zh": "打鼾"
+ },
+ "snowscape": {
+  "zh": "雪景"
+ },
+ "soak": {
+  "zh": "浸水"
+ },
+ "softboiled": {
+  "zh": "生蛋"
+ },
+ "solarbeam": {
+  "zh": "日光束"
+ },
+ "solarblade": {
+  "zh": "日光刃"
+ },
+ "sonicboom": {
+  "zh": "音爆"
+ },
+ "soulstealing7starstrike": {
+  "zh": "七星夺魂腿"
+ },
+ "spacialrend": {
+  "zh": "亚空裂斩"
+ },
+ "spark": {
+  "zh": "电光"
+ },
+ "sparklingaria": {
+  "zh": "泡影的咏叹调"
+ },
+ "sparklyswirl": {
+  "zh": "亮亮风暴"
+ },
+ "spectralthief": {
+  "zh": "暗影偷盗"
+ },
+ "speedswap": {
+  "zh": "速度互换"
+ },
+ "spicyextract": {
+  "zh": "辣椒精华"
+ },
+ "spiderweb": {
+  "zh": "蛛网"
+ },
+ "spikecannon": {
+  "zh": "尖刺加农炮"
+ },
+ "spikes": {
+  "zh": "撒菱"
+ },
+ "spikyshield": {
+  "zh": "尖刺防守"
+ },
+ "spinout": {
+  "zh": "疾速转轮"
+ },
+ "spiritbreak": {
+  "zh": "灵魂冲击"
+ },
+ "spiritshackle": {
+  "zh": "缝影"
+ },
+ "spite": {
+  "zh": "怨恨"
+ },
+ "spitup": {
+  "zh": "喷出"
+ },
+ "splash": {
+  "zh": "跃起"
+ },
+ "splinteredstormshards": {
+  "zh": "狼啸石牙飓风暴"
+ },
+ "splishysplash": {
+  "zh": "滔滔冲浪"
+ },
+ "spore": {
+  "zh": "蘑菇孢子"
+ },
+ "spotlight": {
+  "zh": "聚光灯"
+ },
+ "springtidestorm": {
+  "zh": "阳春风暴"
+ },
+ "stealthrock": {
+  "zh": "隐形岩"
+ },
+ "steameruption": {
+  "zh": "蒸汽爆炸"
+ },
+ "steamroller": {
+  "zh": "疯狂滚压"
+ },
+ "steelbeam": {
+  "zh": "铁蹄光线"
+ },
+ "steelroller": {
+  "zh": "铁滚轮"
+ },
+ "steelwing": {
+  "zh": "钢翼"
+ },
+ "stickyweb": {
+  "zh": "黏黏网"
+ },
+ "stockpile": {
+  "zh": "蓄力"
+ },
+ "stokedsparksurfer": {
+  "zh": "驾雷驭电戏冲浪"
+ },
+ "stomp": {
+  "zh": "踩踏"
+ },
+ "stompingtantrum": {
+  "zh": "跺脚"
+ },
+ "stoneaxe": {
+  "zh": "岩斧"
+ },
+ "stoneedge": {
+  "zh": "尖石攻击"
+ },
+ "storedpower": {
+  "zh": "辅助力量"
+ },
+ "stormthrow": {
+  "zh": "山岚摔"
+ },
+ "strangesteam": {
+  "zh": "神奇蒸汽"
+ },
+ "strength": {
+  "zh": "怪力"
+ },
+ "strengthsap": {
+  "zh": "吸取力量"
+ },
+ "stringshot": {
+  "zh": "吐丝"
+ },
+ "struggle": {
+  "zh": "挣扎"
+ },
+ "strugglebug": {
+  "zh": "虫之抵抗"
+ },
+ "stuffcheeks": {
+  "zh": "大快朵颐"
+ },
+ "stunspore": {
+  "zh": "麻痹粉"
+ },
+ "submission": {
+  "zh": "深渊翻滚"
+ },
+ "substitute": {
+  "zh": "替身"
+ },
+ "subzeroslammer": {
+  "zh": "激狂大地万里冰"
+ },
+ "suckerpunch": {
+  "zh": "突袭"
+ },
+ "sunnyday": {
+  "zh": "大晴天"
+ },
+ "sunsteelstrike": {
+  "zh": "流星闪冲"
+ },
+ "supercellslam": {
+  "zh": "闪电强袭"
+ },
+ "superfang": {
+  "zh": "愤怒门牙"
+ },
+ "superpower": {
+  "zh": "蛮力"
+ },
+ "supersonic": {
+  "zh": "超音波"
+ },
+ "supersonicskystrike": {
+  "zh": "极速俯冲轰烈撞"
+ },
+ "surf": {
+  "zh": "冲浪"
+ },
+ "surgingstrikes": {
+  "zh": "水流连打"
+ },
+ "swagger": {
+  "zh": "虚张声势"
+ },
+ "swallow": {
+  "zh": "吞下"
+ },
+ "sweetkiss": {
+  "zh": "天使之吻"
+ },
+ "sweetscent": {
+  "zh": "甜甜香气"
+ },
+ "swift": {
+  "zh": "高速星星"
+ },
+ "switcheroo": {
+  "zh": "掉包"
+ },
+ "swordsdance": {
+  "zh": "剑舞"
+ },
+ "synchronoise": {
+  "zh": "同步干扰"
+ },
+ "synthesis": {
+  "zh": "光合作用"
+ },
+ "syrupbomb": {
+  "zh": "糖浆炸弹"
+ },
+ "tachyoncutter": {
+  "zh": "迅子利刃"
+ },
+ "tackle": {
+  "zh": "撞击"
+ },
+ "tailglow": {
+  "zh": "萤火"
+ },
+ "tailslap": {
+  "zh": "扫尾拍打"
+ },
+ "tailwhip": {
+  "zh": "摇尾巴"
+ },
+ "tailwind": {
+  "zh": "顺风"
+ },
+ "takedown": {
+  "zh": "猛撞"
+ },
+ "takeheart": {
+  "zh": "勇气填充"
+ },
+ "tarshot": {
+  "zh": "沥青射击"
+ },
+ "taunt": {
+  "zh": "挑衅"
+ },
+ "tearfullook": {
+  "zh": "泪眼汪汪"
+ },
+ "teatime": {
+  "zh": "茶会"
+ },
+ "technoblast": {
+  "zh": "高科技光炮"
+ },
+ "tectonicrage": {
+  "zh": "地隆啸天大终结"
+ },
+ "teeterdance": {
+  "zh": "摇晃舞"
+ },
+ "telekinesis": {
+  "zh": "意念移物"
+ },
+ "teleport": {
+  "zh": "瞬间移动"
+ },
+ "temperflare": {
+  "zh": "豁出去"
+ },
+ "terablast": {
+  "zh": "太晶爆发"
+ },
+ "terastarstorm": {
+  "zh": "晶光星群"
+ },
+ "terrainpulse": {
+  "zh": "大地波动"
+ },
+ "thief": {
+  "zh": "小偷"
+ },
+ "thousandarrows": {
+  "zh": "千箭齐发"
+ },
+ "thousandwaves": {
+  "zh": "千波激荡"
+ },
+ "thrash": {
+  "zh": "大闹一番"
+ },
+ "throatchop": {
+  "zh": "深渊突刺"
+ },
+ "thunder": {
+  "zh": "打雷"
+ },
+ "thunderbolt": {
+  "zh": "十万伏特"
+ },
+ "thundercage": {
+  "zh": "雷电囚笼"
+ },
+ "thunderclap": {
+  "zh": "迅雷"
+ },
+ "thunderfang": {
+  "zh": "雷电牙"
+ },
+ "thunderouskick": {
+  "zh": "雷鸣蹴击"
+ },
+ "thunderpunch": {
+  "zh": "雷电拳"
+ },
+ "thundershock": {
+  "zh": "电击"
+ },
+ "thunderwave": {
+  "zh": "电磁波"
+ },
+ "tickle": {
+  "zh": "挠痒"
+ },
+ "tidyup": {
+  "zh": "大扫除"
+ },
+ "topsyturvy": {
+  "zh": "颠倒"
+ },
+ "torchsong": {
+  "zh": "闪焰高歌"
+ },
+ "torment": {
+  "zh": "无理取闹"
+ },
+ "toxic": {
+  "zh": "剧毒"
+ },
+ "toxicspikes": {
+  "zh": "毒菱"
+ },
+ "toxicthread": {
+  "zh": "毒丝"
+ },
+ "trailblaze": {
+  "zh": "起草"
+ },
+ "transform": {
+  "zh": "变身"
+ },
+ "triattack": {
+  "zh": "三重攻击"
+ },
+ "trick": {
+  "zh": "戏法"
+ },
+ "trickortreat": {
+  "zh": "万圣夜"
+ },
+ "trickroom": {
+  "zh": "戏法空间"
+ },
+ "triplearrows": {
+  "zh": "三连箭"
+ },
+ "tripleaxel": {
+  "zh": "三旋击"
+ },
+ "tripledive": {
+  "zh": "三连钻"
+ },
+ "triplekick": {
+  "zh": "三连踢"
+ },
+ "tropkick": {
+  "zh": "热带踢"
+ },
+ "trumpcard": {
+  "zh": "王牌"
+ },
+ "twinbeam": {
+  "zh": "双光束"
+ },
+ "twineedle": {
+  "zh": "双针"
+ },
+ "twinkletackle": {
+  "zh": "可爱星星飞天撞"
+ },
+ "twister": {
+  "zh": "龙卷风"
+ },
+ "upperhand": {
+  "zh": "快手还击"
+ },
+ "uproar": {
+  "zh": "吵闹"
+ },
+ "uturn": {
+  "zh": "急速折返"
+ },
+ "vacuumwave": {
+  "zh": "真空波"
+ },
+ "vcreate": {
+  "zh": "Ｖ热焰"
+ },
+ "veeveevolley": {
+  "zh": "砰砰击破"
+ },
+ "venomdrench": {
+  "zh": "毒液陷阱"
+ },
+ "venoshock": {
+  "zh": "毒液冲击"
+ },
+ "victorydance": {
+  "zh": "胜利之舞"
+ },
+ "vinewhip": {
+  "zh": "藤鞭"
+ },
+ "visegrip": {
+  "zh": "夹住"
+ },
+ "vitalthrow": {
+  "zh": "借力摔"
+ },
+ "voltswitch": {
+  "zh": "伏特替换"
+ },
+ "volttackle": {
+  "zh": "伏特攻击"
+ },
+ "wakeupslap": {
+  "zh": "唤醒巴掌"
+ },
+ "waterfall": {
+  "zh": "攀瀑"
+ },
+ "watergun": {
+  "zh": "水枪"
+ },
+ "waterpledge": {
+  "zh": "水之誓约"
+ },
+ "waterpulse": {
+  "zh": "水之波动"
+ },
+ "watershuriken": {
+  "zh": "飞水手里剑"
+ },
+ "watersport": {
+  "zh": "玩水"
+ },
+ "waterspout": {
+  "zh": "喷水"
+ },
+ "wavecrash": {
+  "zh": "波动冲"
+ },
+ "weatherball": {
+  "zh": "气象球"
+ },
+ "whirlpool": {
+  "zh": "潮旋"
+ },
+ "whirlwind": {
+  "zh": "吹飞"
+ },
+ "wickedblow": {
+  "zh": "暗冥强击"
+ },
+ "wickedtorque": {
+  "zh": "黑暗暴冲"
+ },
+ "wideguard": {
+  "zh": "广域防守"
+ },
+ "wildboltstorm": {
+  "zh": "鸣雷风暴"
+ },
+ "wildcharge": {
+  "zh": "疯狂伏特"
+ },
+ "willowisp": {
+  "zh": "磷火"
+ },
+ "wingattack": {
+  "zh": "翅膀攻击"
+ },
+ "wish": {
+  "zh": "祈愿"
+ },
+ "withdraw": {
+  "zh": "缩入壳中"
+ },
+ "wonderroom": {
+  "zh": "奇妙空间"
+ },
+ "woodhammer": {
+  "zh": "木槌"
+ },
+ "workup": {
+  "zh": "自我激励"
+ },
+ "worryseed": {
+  "zh": "烦恼种子"
+ },
+ "wrap": {
+  "zh": "紧束"
+ },
+ "wringout": {
+  "zh": "绞紧"
+ },
+ "xscissor": {
+  "zh": "十字剪"
+ },
+ "yawn": {
+  "zh": "哈欠"
+ },
+ "zapcannon": {
+  "zh": "电磁炮"
+ },
+ "zenheadbutt": {
+  "zh": "意念头锤"
+ },
+ "zingzap": {
+  "zh": "麻麻刺刺"
+ },
+ "zippyzap": {
+  "zh": "电电加速"
+ }
+}

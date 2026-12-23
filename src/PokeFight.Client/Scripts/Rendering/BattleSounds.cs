@@ -53,6 +53,7 @@ internal sealed class BattleSounds
                 "shield" => (.55 * Wave(659) + .35 * Wave(994)) * Math.Exp(-17 * t),
                 "chime" => (.5 * Wave(784) + .4 * Wave(1175)) * Math.Exp(-10 * t),
                 "swing" => noise * Math.Sin(t * 22) * Math.Exp(-13 * t),
+                "dash" => (low * 1.4 + noise * .55) * Math.Sin(Math.Min(1, t * 8) * Math.PI) * Math.Exp(-11 * t),
                 "critical" => .62 * thump + .45 * Wave(1318) * Math.Exp(-17 * t) + .6 * snap,
                 "heavy" => thump + low * Math.Exp(-16 * t) + snap * .6,
                 _ => .75 * Wave(168 + 175 * Math.Exp(-45 * t)) * Math.Exp(-24 * t) + .7 * snap

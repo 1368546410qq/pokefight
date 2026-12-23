@@ -17,6 +17,9 @@ internal partial class BattleHud : Control
     {
         public float Age;
     }
+    private float _toastAge;
+    private string _toast = "";
+    internal void ShowToast(string message) { _toast = message; _toastAge = 1.6f; }
     private readonly List<Effect> _effects = [];
     private Vector2 Screen(Vector3 p) => Game.Lens.UnprojectPosition(p);
     public override void _Ready() => TextureFilter = TextureFilterEnum.Nearest;
@@ -32,6 +35,7 @@ internal partial class BattleHud : Control
         if (e.Action == "hazard")
             _effects.Add(new("text", at, end, "−" + e.Damage, e.Slot == Game.LocalSide ? Gold : new("ff8b77"), .8f));
         if (e.Action == "disguise") _effects.Add(new("text", at, end, "画皮破裂", Gold, .85f));
+        if (e.Action == "affection_endure") _effects.Add(new("text", at, end, "♥ 羁绊挺住!", new("ff73b6"), 1.2f));
         if (e.Action == "blink")
         {
             _effects.Add(new("blink", oldPosition + Vector3.Up, end, "", new("efaaff"), .34f));
@@ -40,6 +44,8 @@ internal partial class BattleHud : Control
     }
     public void Update(float dt)
     {
+        _toggle = Mathf.Max(0, _toggle - dt);
+        if (_toastAge > 0) _toastAge = Mathf.Max(0, _toastAge - dt);
         UpdateEffects(dt);
         for (int i = 0; i < Game.World.Units.Count; i++)
         {
@@ -133,7 +139,7 @@ internal partial class BattleHud : Control
         else if (unit.Skills.Cast is { Released: false } cast)
         {
             Bar(point.X - 42, point.Y - 6, 84, 6, (float)cast.Elapsed / cast.ChargeTicks, color);
-            string move = MoveName(cast.Move);
+            string move = MoveDisplayName(cast.Move);
             Text(move, point.X, point.Y - 15, 16, Colors.White, true, true);
         }
         else DrawColoredPolygon([point + new Vector2(-8, -8), point + new Vector2(8, -8), point + new Vector2(0, 1)], color);
@@ -194,9 +200,14 @@ internal partial class BattleHud : Control
             Plate(x + 10, 629, 36, 40, hue);
             Text("QERF"[j].ToString(), x + 28, 657, 22, Ink, true);
             if (move.ZPowered) Box(x + 5, 613, 132, 4, Gold);
-            FitText((move.ZPowered && PowerName(move.Id) == null ? "Z " : "") + MoveName(move), x + 53, 646, move.ZPowered || hero.IsDynamaxed ? 14 : 19, 87, move.ZPowered ? Gold : itemLocked ? hue : Colors.White);
+            FitText((move.ZPowered && PowerName(move.Id) == null ? "Z " : "") + MoveDisplayName(move), x + 53, 646, move.ZPowered || hero.IsDynamaxed ? 14 : 19, 87, move.ZPowered ? Gold : itemLocked ? hue : Colors.White);
             if (locked.Length > 0) { Text(locked, x + 55, 671, 14, Main.Sides[1]); continue; }
             if (cd == 0) Text((move.ZPowered ? "Z · " : "") + $"{type}  {category}" + (move.Priority > 0 ? $" +{move.Priority}" : ""), x + 55, 671, 13, hue);
+            if (move.Realtime.Archetype == "melee_strike" && locked.Length == 0)
+            {
+                Plate(x + 96, 616, 41, 18, new("ff9b42d0"));
+                Text("突进", x + 116, 630, 11, Ink, true);
+            }
             if (cd > 0)
             {
                 Plate(x + 6, 623, 44, 54, new("101727ab"));
@@ -233,7 +244,14 @@ internal partial class BattleHud : Control
             }
         }
         if (Game.World.Doubles) DoublesStatus(); else { Status(0); Status(1); }
+        DrawAimAssist();
         Skills();
+        if (_toastAge > 0 && _toast.Length > 0)
+        {
+            float alpha = Mathf.Min(1, _toastAge * 2.5f);
+            Plate(510, 522, 260, 34, Ink with { A = .9f * alpha });
+            Text(_toast, 640, 545, 16, Gold with { A = alpha }, true);
+        }
         if (Game.Lab != null) { SandboxHud(Game.Lab); return; }
         TeamBar(); FieldStatus();
         Plate(556, 24, 168, 72, Ink);
@@ -243,16 +261,39 @@ internal partial class BattleHud : Control
         Text(Game.Watching ? "WASD  平移    滚轮  缩放" : "WASD  移动      Shift  冲刺", 32, 652, 16, Colors.White, outline: true);
         Text(Game.Watching ? "Home  跟随    M  静音" : "Space  跳跃      右键  闪避", 32, 680, 16, Colors.White, outline: true);
         BattleBag(); GimmickBar();
-        Text(Game.Watching ? "空格 暂停   Tab 倍速   Esc 退出" : Game.Online ? "M 静音    V 景深    Esc 离开" : "N 昼夜    V 景深    Esc 暂停", 32, 706, 15, Frost, outline: true);
+        if (Game.Watching) Text("空格 暂停   Tab 倍速   Esc 退出", 32, 706, 15, Frost, outline: true);
+        else Text($"M 静音   V 景深   T 辅瞄:{Game.AimControls.AssistLabel}   Esc {(Game.Online ? "离开" : "暂停")}", 32, 706, 15, Frost, outline: true);
         if (Game.Watching) Text(Game.ReplayLabel, 640, 18, 13, Gold, true, true);
         if (Game.Online && !Game.Finished) Text($"UDP   {Game.Rtt} ms", 640, 18, 13, Frost, true, true);
         if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 508, 52, 16, Frost, true, true);
         if (Game.Frozen && !Game.Watching || Game.Finished)
         {
-            Box(0, 0, 1280, 720, new("09152a88"));
-            Plate(420, 285, 440, 150, Ink);
-            Text(Game.Finished ? Game.World.Winner is null ? "平局" : Game.World.Winner == (Game.LocalSide & 1) ? "对战胜利" : "对战失利" : "暂停中", 640, 353, 38, Gold, true);
-            Text(Game.Watching ? "Enter   返回录像列表" : Game.Online ? Game.OnlineResult : Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, 401, 18, Frost, true);
+            Box(0, 0, 1280, 720, new("09152a99"));
+            bool showSummary = Game.Finished && (Game.LastRatingDelta != null || Game.LastFriendshipGains is { Length: > 0 });
+            Plate(360, showSummary ? 210 : 285, 560, showSummary ? 300 : 150, Ink);
+            Text(Game.Finished ? Game.World.Winner is null ? "平局" : Game.World.Winner == (Game.LocalSide & 1) ? "对战胜利" : "对战失利" : "暂停中", 640, showSummary ? 268 : 353, 38, Gold, true);
+            if (showSummary)
+            {
+                int sy = 306;
+                if (Game.LastRatingDelta is int delta && Game.LastNewRating is int rating)
+                {
+                    string sign = delta >= 0 ? "+" : "";
+                    Text($"排位积分：{sign}{delta}  →  {rating} 分（{Game.LastRankTier}）", 640, sy, 18, delta >= 0 ? ChampionsTheme.Green : ChampionsTheme.Crimson, true);
+                    sy += 30;
+                }
+                if (Game.LastFriendshipGains is { Length: > 0 } gains)
+                {
+                    Text("亲密度成长", 640, sy, 15, Frost, true);
+                    sy += 24;
+                    foreach (var g in gains)
+                    {
+                        string spName = Game.CurrentData.Zh.SpeciesName(g.SpeciesId);
+                        Text($"{spName}   ♥ {g.Before} → {g.After} (+{g.Delta})", 640, sy, 14, ChampionsTheme.BondColor(Core.Profiles.FriendshipRules.LevelOf(g.After)), true);
+                        sy += 22;
+                    }
+                }
+            }
+            Text(Game.Watching ? "Enter   返回录像列表" : Game.Online ? Game.OnlineResult : Game.Finished ? "Enter   再战一局" : "Esc   继续对战       Enter   重新开始", 640, showSummary ? 482 : 401, 18, Frost, true);
         }
     }
 }

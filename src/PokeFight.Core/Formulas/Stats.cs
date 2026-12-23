@@ -32,6 +32,7 @@ public sealed record Combatant
     public bool Gravity { get; init; }
     public string Gender { get; init; } = "";
     public bool Gigantamax { get; init; }
+    public int Friendship { get; init; } = 255;
     public string? PlannedTera { get; init; }
     public string? TeraType { get; init; }
     public StatStages Stages { get; init; }
@@ -58,6 +59,7 @@ public sealed record Combatant
         Ability = ability,
         Item = Item,
         Gigantamax = Gigantamax,
+        Friendship = Friendship,
         Gravity = Gravity,
         Gender = Gender,
         Stages = Stages,

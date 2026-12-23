@@ -2,10 +2,11 @@ using PokeFight.Core.Combat;
 using PokeFight.Core.Data;
 using PokeFight.Core.Combat.Skills;
 using PokeFight.Core.Net;
+using PokeFight.Core.Profiles;
 
 namespace PokeFight.Server.Simulation;
 
-public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notice> send)
+public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notice> send, TrainerSummary[]? trainers = null, Action? onBeforeResult = null)
 {
     private long _started;
     private readonly BattleWorld _world = setup.Preview(data);
@@ -17,12 +18,13 @@ public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notic
     private readonly List<SkillEvent[]> _events = new(2);
     private readonly List<FrameInput[]> _frames = new(2);
     public bool Finished => _world.Phase == BattlePhase.Finished;
+    public int? Winner => _world.Winner;
 
     public void Preview()
     {
         for (int side = 0; side < _world.Players; side++)
             send(side, new("preview", Side: side, Rules: setup.Rules,
-                Opponent: _world.Teams.Where((_, i) => (i & 1) != (side & 1)).SelectMany(t => t.Roster).Select(u => u.Build.Species.Id).ToArray(), Remaining: _world.PauseTicks, Ally: _world.FourPlayers ? setup.Teams[side ^ 2].Take(3).Select(t => t.Species).ToArray() : null));
+                Opponent: _world.Teams.Where((_, i) => (i & 1) != (side & 1)).SelectMany(t => t.Roster).Select(u => u.Build.Species.Id).ToArray(), Remaining: _world.PauseTicks, Ally: _world.FourPlayers ? setup.Teams[side ^ 2].Take(3).Select(t => t.Species).ToArray() : null, Trainers: trainers));
     }
 
     private void Countdown()
@@ -104,6 +106,7 @@ public sealed class Match(DataRegistry data, MatchSetup setup, Action<int, Notic
         _events.Add(_world.Events.ToArray());
         if (_frames.Count == 2 || Finished)
         {
+            if (Finished) onBeforeResult?.Invoke();
             Broadcast(new("frames", Frames: _frames.ToArray(), Events: _events.ToArray(), Delays: _delays.ToArray(), State: MatchState.Read(_world)));
             _frames.Clear();
             _events.Clear();

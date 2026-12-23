@@ -43,7 +43,7 @@ public partial class Main
     }
     private void Reconcile(Notice n)
     {
-        bool Jumped(int side) => n.Events!.Any(events => events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash"));
+        bool Jumped(int side) => n.Events!.Any(events => events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash" or "lunge"));
         var before = Point(_prediction!.Motion);
         _prediction.Confirm(n.Ack);
         for (int side = 0; side < World.Units.Count; side++)
@@ -51,16 +51,31 @@ public partial class Main
         _offset = Jumped(LocalSide) ? Vector3.Zero : (_offset + before - Point(_prediction.Motion)).LimitLength(1.5f);
     }
 
+    internal Core.Profiles.TrainerSummary[]? OnlineTrainers { get; private set; }
+    internal int? LastRatingDelta { get; private set; }
+    internal int? LastNewRating { get; private set; }
+    internal string? LastRankTier { get; private set; }
+    internal Core.Profiles.FriendshipGain[]? LastFriendshipGains { get; private set; }
+    private bool _offlineRecorded;
+
     private void ConnectRoom(string kind)
     {
         if (!Uri.TryCreate(_address, UriKind.Absolute, out var uri) || uri.Scheme is not ("ws" or "wss"))
         { Lobby("请输入 ws:// 或 wss:// 服务器地址"); return; }
         if (kind == "join" && _code.Length != 6) { Lobby("请输入六位房间码"); return; }
+        if (kind == "ranked")
+        {
+            bool doubles = _rules.Count == 4 || _rules.FourPlayers;
+            var eval = Core.Teams.TierPoints.EvaluateTeam(_data, _roster, doubles);
+            if (!eval.IsLegal) { Lobby($"排位队伍总分 {eval.TotalPoints} 超出上限 {eval.Budget}，请先调整队伍"); return; }
+        }
         _socket = new WebSocketPeer { InboundBufferSize = 512 * 1024, OutboundBufferSize = 128 * 1024, MaxQueuedPackets = 180 };
         if (_socket.ConnectToUrl(_address) != Error.Ok) { LeaveOnline("无法连接服务器"); return; }
         _waiting = false;
         _since = Time.GetTicksMsec();
-        _pendingJoin = new(kind, _codec.Export(_roster), _onlineBag, _rules, _code);
+        LastRatingDelta = null; LastNewRating = null; LastRankTier = null; LastFriendshipGains = null; OnlineTrainers = null;
+        var rules = kind == "ranked" ? new RoomRules(_rules.Count == 4 ? 4 : 3, Items: false, FourPlayers: _rules.FourPlayers, Ranked: true, AllowAffection: false) : _rules;
+        _pendingJoin = new(kind, _codec.Export(_roster), _onlineBag, rules, _code, Token: _profile.Token);
         Page("正在连接", _address, "取消", () => LeaveOnline());
     }
     private void Send(Command command)
@@ -144,8 +159,15 @@ public partial class Main
                 _link = new BattleLink(new Uri(_address).DnsSafeHost, _testPort == 0 ? n.Port : _testPort, n.Ticket!);
                 return;
             case "result": _result = n.State; return;
+            case "profile_update":
+                LastRatingDelta = n.RatingDelta;
+                LastNewRating = n.NewRating;
+                LastRankTier = n.RankTier;
+                LastFriendshipGains = n.FriendshipGains;
+                _profile.ApplyOnlineUpdate(n.NewRating, n.RankTier, n.FriendshipGains);
+                return;
             case "waiting": _waiting = true; Waiting(n); break;
-            case "preview": _waiting = false; TeamSelect(n); break;
+            case "preview": _waiting = false; OnlineTrainers = n.Trainers; TeamSelect(n); break;
             case "clock": Clock(n); break;
             case "start":
                 var start = n.Start!;
@@ -167,7 +189,7 @@ public partial class Main
                     var before = Point(World.Units[LocalSide]);
                     World.Step(n.Frames[i], rewind: n.Delays![i]);
                     FollowControl();
-                    for (int side = 0; side < World.Units.Count; side++) _remote[side].Push(World.Tick, World.Units[side].Position, World.Events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash"));
+                    for (int side = 0; side < World.Units.Count; side++) _remote[side].Push(World.Tick, World.Units[side].Position, World.Events.Any(e => e.Slot == side && e.Action is "blink" or "switch" or "land" or "dash" or "lunge"));
                     if (!World.Events.SequenceEqual(n.Events![i])) { LeaveOnline($"第 {World.Tick} 帧事件与服务器不一致"); return; }
                     _recording!.Append(World, n.Frames[i], n.Delays[i]);
                     RenderStep(BattleWorld.DeltaSeconds, before);

@@ -4,5 +4,46 @@
     "absol/front/cast": { "files": ["sprites/cast-1.png", "sprites/cast-2.png"], "fps": 6 },
     "arcanine/front/idle": { "files": ["sprites/rival.png"] }
   },
-  "audio": {}
+  "types": {
+    "electric": "sprites/types/Electric.png"
+  },
+  "categories": {
+    "physical": "sprites/categories/Physical.png",
+    "special": "sprites/categories/Special.png",
+    "status": "sprites/categories/Status.png"
+  },
+  "items": {
+    "leftovers": "sprites/items/leftovers.png"
+  },
+  "trainerItems": {
+    "fullrestore": "sprites/trainer_items/fullrestore.png"
+  },
+  "fx": {
+    "fireball": "sprites/fx/fireball.png",
+    "lightning": "sprites/fx/lightning.png"
+  },
+  "arenaBgs": {
+    "bg-meadow": "sprites/arenas_bg/bg-meadow.png"
+  },
+  "misc": {
+    "mega": "sprites/misc/mega.png"
+  },
+  "substitutes": {
+    "front": "sprites/substitutes/substitute-front.png",
+    "back": "sprites/substitutes/substitute-back.png"
+  },
+  "icons": {
+    "absol": "sprites/icons/0359.png"
+  },
+  "trainers": {
+    "red": "sprites/trainers/red.png"
+  },
+  "audio": {
+    "cries": {
+      "absol": "audio/cries/absol.ogg"
+    },
+    "bgm": {
+      "bw-trainer": "audio/bgm/bw-trainer.ogg"
+    }
+  }
 }

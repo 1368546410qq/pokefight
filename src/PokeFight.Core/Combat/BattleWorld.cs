@@ -43,7 +43,8 @@ public sealed partial class BattleWorld
     public BattlePhase Phase { get; private set; }
     public int PauseTicks { get; private set; }
 
-    public BattleWorld(DataRegistry data, Arena? arena = null, int durabilityPercent = 300, uint seed = 1, bool trainerItemsEnabled = true, GimmickRuleSet? gimmicks = null)
+    public bool AllowAffection { get; }
+    public BattleWorld(DataRegistry data, Arena? arena = null, int durabilityPercent = 300, uint seed = 1, bool trainerItemsEnabled = true, GimmickRuleSet? gimmicks = null, bool allowAffection = false)
     {
         if (durabilityPercent is <= 0 or > 10000) throw new ArgumentOutOfRangeException(nameof(durabilityPercent));
         _data = data;
@@ -52,6 +53,7 @@ public sealed partial class BattleWorld
         _durabilityPercent = durabilityPercent;
         _seed = seed;
         TrainerItemsEnabled = trainerItemsEnabled;
+        AllowAffection = allowAffection;
         Gimmicks = new(gimmicks ?? new());
         Units = _units.AsReadOnly();
     }

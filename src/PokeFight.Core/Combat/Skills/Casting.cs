@@ -152,6 +152,11 @@ public sealed partial class BattleWorld
                 unit.Place(_arena, wheel.Center);
                 goto case "apply_damage";
             case "apply_damage":
+                if (cast.Move.Realtime.Archetype == "melee_strike" && !state.HighAir && !state.Vanished && !state.Diving)
+                {
+                    ApplyMeleeLunge(slot, unit, cast);
+                    wheel = cast.Wheel;
+                }
                 if (cast.Move.Realtime.Doubles.TargetScope is "all_adjacent" or "all_enemies")
                 {
                     var targets = Candidates(unit, cast).ToArray();
@@ -220,6 +225,41 @@ public sealed partial class BattleWorld
         if (action == "apply_damage" && cast.Move.Id is "selfdestruct" or "explosion" or "mistyexplosion") unit.TakeDamage(unit.Hp);
         var mark = cast.LockedTarget?.Position;
         _events.Add(new(slot, cast.Move.Id, action, mark is { } p ? new(p.X, p.Z) : cast.Wheel.Center));
+    }
+
+    private void ApplyMeleeLunge(int slot, PokemonEntity unit, MoveTimeline cast)
+    {
+        var wheel = cast.Wheel;
+        double lungeMm = cast.Move.Priority > 0 ? 2800 : cast.Move.Base.BasePower >= 120 ? 2000 : 2400;
+        double clear = _arena.ClearRange(wheel.Origin, wheel.X, wheel.Z, wheel.Range + lungeMm);
+        double maxForward = Math.Min(wheel.Range + lungeMm, clear);
+        double coneBase = Math.Max(wheel.Shape.Radius * 1000, 1400);
+        PokemonEntity? target = null;
+        double bestForward = double.MaxValue;
+        foreach (var other in _units)
+        {
+            if (other == unit || other.Team == unit.Team || other.Hp == 0 || !ContactAllowed(unit, other, cast)) continue;
+            var p = ContactPoint(unit, other, cast);
+            double forward = wheel.Forward(p);
+            if (forward < 0 || forward > maxForward) continue;
+            double dx = p.X - wheel.Origin.X, dz = p.Z - wheel.Origin.Z;
+            double lateral = Math.Abs(dx * wheel.Z - dz * wheel.X);
+            if (lateral > coneBase + forward * 0.45 + ExtraRadius(unit, other, cast)) continue;
+            if (forward < bestForward) { bestForward = forward; target = other; }
+        }
+        double stepDist;
+        if (target != null)
+        {
+            double stopGap = unit.Radius + target.Radius + 120;
+            stepDist = Math.Clamp(bestForward - stopGap, 0, lungeMm);
+        }
+        else stepDist = lungeMm * 0.6;
+        if (stepDist <= 50) return;
+        var origin = unit.Position;
+        unit.Dash(_arena, wheel.Along(stepDist));
+        if (unit.Position.X == origin.X && unit.Position.Z == origin.Z) return;
+        cast.Wheel = Wheel(wheel.Shape, unit.Position, new(unit.Position.X + (int)(wheel.X * 10000), unit.Position.Z + (int)(wheel.Z * 10000)));
+        _events.Add(new(slot, cast.Move.Id, "lunge", new(origin.X, origin.Z)));
     }
 
     private void Descend(PokemonEntity unit, MoveTimeline cast)

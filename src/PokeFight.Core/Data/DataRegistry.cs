@@ -25,6 +25,7 @@ public sealed class DataRegistry
     public IReadOnlyDictionary<string, CompiledMoveDef> MaxMoves { get; }
     public IReadOnlySet<string> CustomMoves { get; }
     public IReadOnlyDictionary<string, CompiledMoveDef> Moves { get; }
+    public Localization Zh { get; }
 
     public static DataRegistry Load(string dataDirectory) =>
         new(Path.Combine(dataDirectory, "generated"), Path.Combine(dataDirectory, "custom_moves"));
@@ -90,6 +91,7 @@ public sealed class DataRegistry
             : FrozenSet<string>.Empty;
         Moves = moves.ToFrozenDictionary(p => p.Key, p => new CompiledMoveDef(p.Value, realtime[p.Key]));
         Upgrades = Index<MoveUpgrade>("move_upgrades", m => m.Id).ToFrozenDictionary();
+        Zh = Localization.LoadIfPresent(generated);
         MaxMoves = Moves.Values.Where(m => m.Base.Effects.GetProperty("isMax").ValueKind == JsonValueKind.True && m.Id != "maxguard")
             .ToFrozenDictionary(m => m.Base.Type);
         if (MaxMoves.Count != TypeChart.Count || Upgrades.Keys.Any(id => !Moves.ContainsKey(id)) || Moves.Values.Any(m =>

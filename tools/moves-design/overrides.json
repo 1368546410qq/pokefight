@@ -1,0 +1,193 @@
+{
+  "suckerpunch": {
+    "archetype": "counter_stance",
+    "mode": "self_instant",
+    "chargeTimeSec": 0.15,
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "hitLayer": "low_air",
+    "targetScope": "single_enemy",
+    "range": 0,
+    "radius": 0,
+    "accuracyScaleFactor": 1,
+    "scatterRadius": 0,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "note": "启动后进入 2.0s 暗影警戒态。窗口内一旦受到敌方物理/特殊攻击判定即将命中：立即获得 0.35s 无敌躲避该次攻击，并瞬移至攻击者身后发动高伤恶系背刺。若 2.0s 内对手仅移动、闪避或使用变化技，则架势失效并直接进入冷却。仅触发于针对自己的攻击；处于精神场地且自身在地面时无法命中地面敌人（原版先制失效）。"
+  },
+  "aurasphere": {
+    "archetype": "projectile",
+    "mode": "auto_lock_range",
+    "chargeTimeSec": 0.45,
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "hitLayer": "low_air",
+    "targetScope": "single_enemy",
+    "range": 12,
+    "radius": 1,
+    "accuracyScaleFactor": 1,
+    "scatterRadius": 0,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "autoLock": true,
+    "note": "射程 12m 内自动锁定敌方宝可梦，发射强追踪格斗能量球（速度暂定 24m/s），无需手动预判瞄准，常规走位不可甩开（仅可被守住、闪避无敌帧或幽灵属性免疫规避）。双打时优先锁定准星/朝向最近的敌方，若敌方开启「看我嘛」则强制改锁嘲讽者。"
+  },
+  "thunderbolt": {
+    "archetype": "beam_channel",
+    "mode": "line_skillshot",
+    "chargeTimeSec": 0.48,
+    "moveMode": "slow_move",
+    "interruptible": "interruptible",
+    "hitLayer": "low_air",
+    "targetScope": "single_enemy",
+    "range": 13,
+    "radius": 0.7,
+    "accuracyScaleFactor": 1,
+    "scatterRadius": 0,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "note": "沿轮盘方向瞬发高速雷电束（射程 13m，判定半宽 0.7m 标准宽裕），命中造成电系伤害并有 10% 概率附加麻痹。单体敌方；场上存在「避雷针」特性单位时弹道自动偏折被其吸收。"
+  },
+  "thunder": {
+    "archetype": "aoe_ground",
+    "mode": "ground_circle",
+    "chargeTimeSec": 0.65,
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "hitLayer": "anti_air",
+    "bonusAgainstStates": [
+      {
+        "state": "high_air",
+        "damageMultiplier": 2
+      }
+    ],
+    "evadableByJumpPeak": false,
+    "targetScope": "single_enemy",
+    "range": 12,
+    "radius": 1.1,
+    "accuracyScaleFactor": 0.55,
+    "scatterRadius": 0.35,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "note": "在轮盘指定点显示 0.6s 雷云预警后劈下天雷（0.65s 蓄力 + 0.6s 预警后结算）。常规天气下有效核心半径较小（1.1m 且带 0.35m 偏移环，考验预判），30% 概率麻痹。雨天升级为射程内必中自动锁定；晴天预警追加 0.3s 且半径减半；可双倍命中「飞翔」高空目标，同样受「避雷针」吸引。"
+  },
+  "earthquake": {
+    "archetype": "aoe_ground",
+    "mode": "self_ring",
+    "chargeTimeSec": 0.6,
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "hitLayer": "ground_only",
+    "bonusAgainstStates": [
+      {
+        "state": "burrowed",
+        "damageMultiplier": 2
+      }
+    ],
+    "evadableByJumpPeak": true,
+    "targetScope": "all_adjacent",
+    "range": 9,
+    "radius": 9,
+    "accuracyScaleFactor": 1,
+    "scatterRadius": 0,
+    "friendlyFire": true,
+    "spreadMultiplier": 0.75,
+    "note": "猛踏地面向四周扩散 9m 环形地震波（扩展速度 28m/s，每个目标只判定一次，首次有效接触时按圈内可受击人数确定 0.75× 分摊）。处于跳跃腾空最高段、飞行系/漂浮特性目标完全免疫；命中地下「挖洞」目标造成双倍伤害。青草场地伤害减半。"
+  },
+  "protect": {
+    "archetype": "shield_guard",
+    "mode": "self_instant",
+    "chargeTimeSec": 0.06,
+    "moveMode": "free_move",
+    "interruptible": "interruptible",
+    "hitLayer": "low_air",
+    "targetScope": "ally_target",
+    "range": 0,
+    "radius": 0,
+    "accuracyScaleFactor": 1,
+    "scatterRadius": 0,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "note": "展开绿色菱形护盾持续 1.0s，完全格挡绝大部分敌方技能伤害与控制（Z 招式与极巨招式可穿透 25% 伤害）。若在冷却结束后 6s 内连续再次释放，护盾持续时间减半、后续冷却 +50% 基础值（最多叠三层）。被「佯攻」命中直接碎盾并硬直。"
+  },
+  "uturn": {
+    "archetype": "pivot_switch",
+    "mode": "line_skillshot",
+    "chargeTimeSec": 0.4,
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "hitLayer": "low_air",
+    "targetScope": "single_enemy",
+    "range": 7,
+    "radius": 1,
+    "accuracyScaleFactor": 1,
+    "scatterRadius": 0,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "note": "向前高速突进 7m 撞击目标造成虫系伤害（判定半宽 1m）；一旦命中目标，立即向后空翻收回精灵球并无前摇切出预选队友（不消耗常规换人冷却）；若空招则不触发换人。命中后 1s 内可选择替补；入场保护 12 帧。"
+  },
+  "fly": {
+    "archetype": "invuln_phase",
+    "mode": "ground_circle",
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "interruptible": "interruptible",
+    "hitLayer": "low_air",
+    "targetScope": "single_enemy",
+    "range": 12,
+    "radius": 1.7,
+    "accuracyScaleFactor": 0.85,
+    "scatterRadius": 0,
+    "friendlyFire": false,
+    "spreadMultiplier": 1,
+    "note": "起飞 0.25s 后进入高空不可选中态（滞空 1.2s，可通过轮盘微调落点并在地面显示阴影预警），随后 0.3s 高速俯冲砸击目标落点。滞空期间可被「打雷/暴风」双倍命中并击落。双打中可用于躲避队友地震。"
+  },
+  "dig": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 1.7,
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "hitLayer": "low_air"
+  },
+  "dive": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 1.7,
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "hitLayer": "low_air"
+  },
+  "bounce": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 1.7,
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "hitLayer": "low_air"
+  },
+  "phantomforce": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 1.7,
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "hitLayer": "low_air"
+  },
+  "shadowforce": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 1.7,
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "hitLayer": "low_air"
+  },
+  "skydrop": {
+    "mode": "ground_circle",
+    "range": 12,
+    "radius": 1.7,
+    "chargeTimeSec": 0.25,
+    "moveMode": "locked",
+    "hitLayer": "low_air"
+  }
+}

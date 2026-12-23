@@ -1,0 +1,1271 @@
+[
+ {
+  "id": "moongeistbeam",
+  "zh": "暗影之光",
+  "typeZh": "幽灵",
+  "category": "Special",
+  "basePower": 100,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Ignores the Abilities of other Pokemon.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Ignores the Abilities of other Pokemon."
+ },
+ {
+  "id": "mortalspin",
+  "zh": "晶光转转",
+  "typeZh": "毒",
+  "category": "Physical",
+  "basePower": 30,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 100,
+     "status": "psn"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Poisons foes, frees user from hazards/bind/leech.",
+  "archetype": "aoe_ground",
+  "mode": "ground_circle",
+  "hitLayer": "low_air",
+  "targetScope": "all_enemies",
+  "rest": "Poisons foes, frees user from hazards/bind/leech."
+ },
+ {
+  "id": "mudsport",
+  "zh": "玩泥巴",
+  "typeZh": "地面",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": true,
+  "target": "all",
+  "flags": [
+   "metronome",
+   "nonsky"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "For 5 turns, Electric-type attacks have 1/3 power.",
+  "archetype": "field_hazard",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "all_adjacent",
+  "rest": "For 5 turns, Electric-type attacks have 1/3 power."
+ },
+ {
+  "id": "multiattack",
+  "zh": "多属性攻击",
+  "typeZh": "一般",
+  "category": "Physical",
+  "basePower": 120,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Type varies based on the held Memory.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Type varies based on the held Memory."
+ },
+ {
+  "id": "naturalgift",
+  "zh": "自然之恩",
+  "typeZh": "一般",
+  "category": "Physical",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Power and type depends on the user's Berry.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Power and type depends on the user's Berry."
+ },
+ {
+  "id": "naturepower",
+  "zh": "自然之力",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "failcopycat",
+   "failencore",
+   "failinstruct",
+   "failmimic",
+   "noassist",
+   "nosleeptalk"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Attack depends on terrain (default Tri Attack).",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Attack depends on terrain (default Tri Attack)."
+ },
+ {
+  "id": "nightmare",
+  "zh": "恶梦",
+  "typeZh": "幽灵",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "volatileStatus": "nightmare",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "A sleeping target is hurt by 1/4 max HP per turn.",
+  "archetype": "custom_script",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "A sleeping target is hurt by 1/4 max HP per turn."
+ },
+ {
+  "id": "noretreat",
+  "zh": "背水一战",
+  "typeZh": "格斗",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": true,
+  "target": "self",
+  "flags": [
+   "metronome",
+   "snatch"
+  ],
+  "effects": {
+   "volatileStatus": "noretreat",
+   "boosts": {
+    "atk": 1,
+    "def": 1,
+    "spa": 1,
+    "spd": 1,
+    "spe": 1
+   },
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Raises all stats by 1 (not acc/eva). Traps user.",
+  "archetype": "buff_status",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "Raises all stats by 1 (not acc/eva). Traps user."
+ },
+ {
+  "id": "obstruct",
+  "zh": "拦堵",
+  "typeZh": "恶",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 4,
+  "accuracy": 100,
+  "target": "self",
+  "flags": [
+   "failinstruct"
+  ],
+  "effects": {
+   "volatileStatus": "obstruct",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Protects from damaging attacks. Contact: -2 Def.",
+  "archetype": "shield_guard",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "Protects from damaging attacks. Contact: -2 Def."
+ },
+ {
+  "id": "octolock",
+  "zh": "蛸固",
+  "typeZh": "格斗",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "volatileStatus": "octolock",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Traps target, lowers Def and SpD by 1 each turn.",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Traps target, lowers Def and SpD by 1 each turn."
+ },
+ {
+  "id": "odorsleuth",
+  "zh": "气味侦测",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 40,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "bypasssub",
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "volatileStatus": "foresight",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Fighting, Normal hit Ghost. Evasiveness ignored.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Fighting, Normal hit Ghost. Evasiveness ignored."
+ },
+ {
+  "id": "orderup",
+  "zh": "上菜",
+  "typeZh": "龙",
+  "category": "Physical",
+  "basePower": 80,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe."
+ },
+ {
+  "id": "outrage",
+  "zh": "逆鳞",
+  "typeZh": "龙",
+  "category": "Physical",
+  "basePower": 120,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "randomNormal",
+  "flags": [
+   "contact",
+   "failinstruct",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "self": {
+    "volatileStatus": "lockedmove"
+   },
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lasts 2-3 turns. Confuses the user afterwards.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Lasts 2-3 turns. Confuses the user afterwards."
+ },
+ {
+  "id": "painsplit",
+  "zh": "分担痛楚",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Shares HP of user and target equally.",
+  "archetype": "buff_status",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Shares HP of user and target equally."
+ },
+ {
+  "id": "partingshot",
+  "zh": "抛下狠话",
+  "typeZh": "恶",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "bypasssub",
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable",
+   "sound"
+  ],
+  "effects": {
+   "selfSwitch": true,
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lowers target's Atk, Sp. Atk by 1. User switches.",
+  "archetype": "pivot_switch",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "User switches."
+ },
+ {
+  "id": "payback",
+  "zh": "以牙还牙",
+  "typeZh": "恶",
+  "category": "Physical",
+  "basePower": 50,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Power doubles if the user moves after the target.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Power doubles if the user moves after the target."
+ },
+ {
+  "id": "payday",
+  "zh": "聚宝功",
+  "typeZh": "一般",
+  "category": "Physical",
+  "basePower": 40,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Scatters coins.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Scatters coins."
+ },
+ {
+  "id": "petaldance",
+  "zh": "花瓣舞",
+  "typeZh": "草",
+  "category": "Special",
+  "basePower": 120,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "randomNormal",
+  "flags": [
+   "contact",
+   "dance",
+   "failinstruct",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "self": {
+    "volatileStatus": "lockedmove"
+   },
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Lasts 2-3 turns. Confuses the user afterwards.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Lasts 2-3 turns. Confuses the user afterwards."
+ },
+ {
+  "id": "phantomforce",
+  "zh": "潜灵奇袭",
+  "typeZh": "幽灵",
+  "category": "Physical",
+  "basePower": 90,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "charge",
+   "contact",
+   "failinstruct",
+   "metronome",
+   "mirror",
+   "noassist",
+   "nosleeptalk"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Disappears turn 1. Hits turn 2. Breaks protection.",
+  "archetype": "invuln_phase",
+  "mode": "ground_circle",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Disappears turn 1. Hits turn 2. Breaks protection."
+ },
+ {
+  "id": "photongeyser",
+  "zh": "光子喷涌",
+  "typeZh": "超能力",
+  "category": "Special",
+  "basePower": 100,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Physical if user's Atk > Sp. Atk. Ignores Abilities.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Physical if user's Atk > SpAtk. Ignores Abilities."
+ },
+ {
+  "id": "pikapapow",
+  "zh": "闪闪雷光",
+  "typeZh": "电",
+  "category": "Special",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Max happiness: 102 power. Can't miss.",
+  "archetype": "projectile",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Max happiness: 102 power. Can't miss."
+ },
+ {
+  "id": "plasmafists",
+  "zh": "等离子闪电拳",
+  "typeZh": "电",
+  "category": "Physical",
+  "basePower": 100,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "mirror",
+   "protect",
+   "punch"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Normal moves become Electric type this turn.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Normal moves become Electric type this turn."
+ },
+ {
+  "id": "pluck",
+  "zh": "啄食",
+  "typeZh": "飞行",
+  "category": "Physical",
+  "basePower": 60,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "any",
+  "flags": [
+   "contact",
+   "distance",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "User steals and eats the target's Berry.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "User steals and eats the target's Berry."
+ },
+ {
+  "id": "poisongas",
+  "zh": "毒瓦斯",
+  "typeZh": "毒",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 40,
+  "priority": 0,
+  "accuracy": 90,
+  "target": "allAdjacentFoes",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "status": "psn",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Poisons the foe(s).",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "all_enemies",
+  "rest": "Poisons the foe(s)."
+ },
+ {
+  "id": "pollenpuff",
+  "zh": "花粉团",
+  "typeZh": "虫",
+  "category": "Special",
+  "basePower": 90,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "bullet",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "If the target is an ally, heals 50% of its max HP.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "If the target is an ally, heals 50% of its max HP."
+ },
+ {
+  "id": "poltergeist",
+  "zh": "灵骚",
+  "typeZh": "幽灵",
+  "category": "Physical",
+  "basePower": 110,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 90,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Fails if the target has no held item.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Fails if the target has no held item."
+ },
+ {
+  "id": "powder",
+  "zh": "粉尘",
+  "typeZh": "虫",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 1,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "bypasssub",
+   "metronome",
+   "mirror",
+   "powder",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "volatileStatus": "powder",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "If using a Fire move, target loses 1/4 max HP.",
+  "archetype": "buff_status",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "If using a Fire move, target loses 1/4 max HP."
+ },
+ {
+  "id": "powershift",
+  "zh": "力量转换",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "self",
+  "flags": [
+   "snatch"
+  ],
+  "effects": {
+   "volatileStatus": "powershift",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Switches user's Attack and Defense stats.",
+  "archetype": "custom_script",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "Switches user's Attack and Defense stats."
+ },
+ {
+  "id": "powersplit",
+  "zh": "力量平分",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "metronome",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Averages Attack and Sp. Atk stats with target.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Averages Attack and SpAtk stats with target."
+ },
+ {
+  "id": "powerswap",
+  "zh": "力量互换",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "bypasssub",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Swaps Attack and Sp. Atk stat stages with target.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Swaps Attack and SpAtk stat stages with target."
+ },
+ {
+  "id": "powertrick",
+  "zh": "力量戏法",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "self",
+  "flags": [
+   "metronome",
+   "snatch"
+  ],
+  "effects": {
+   "volatileStatus": "powertrick",
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Switches user's Attack and Defense stats.",
+  "archetype": "custom_script",
+  "mode": "self_instant",
+  "hitLayer": "low_air",
+  "targetScope": "ally_target",
+  "rest": "Switches user's Attack and Defense stats."
+ },
+ {
+  "id": "powertrip",
+  "zh": "嚣张",
+  "typeZh": "恶",
+  "category": "Physical",
+  "basePower": 20,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": " + 20 power for each of the user's stat boosts.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "+ 20 power for each of the user's stat boosts."
+ },
+ {
+  "id": "present",
+  "zh": "礼物",
+  "typeZh": "一般",
+  "category": "Physical",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 90,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "40, 80, 120 power, or heals target 1/4 max HP.",
+  "archetype": "custom_script",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "40, 80, 120 power, or heals target 1/4 max HP."
+ },
+ {
+  "id": "psyblade",
+  "zh": "精神剑",
+  "typeZh": "超能力",
+  "category": "Physical",
+  "basePower": 80,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect",
+   "slicing"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "During Electric Terrain: 1.5x power.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "During Electric Terrain: 1.5x power."
+ },
+ {
+  "id": "psychicfangs",
+  "zh": "精神之牙",
+  "typeZh": "超能力",
+  "category": "Physical",
+  "basePower": 85,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "bite",
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Destroys screens, unless the target is immune.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Destroys screens, unless the target is immune."
+ },
+ {
+  "id": "psychicnoise",
+  "zh": "精神噪音",
+  "typeZh": "超能力",
+  "category": "Special",
+  "basePower": 75,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "bypasssub",
+   "metronome",
+   "mirror",
+   "protect",
+   "sound"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 100,
+     "volatileStatus": "healblock"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "For 2 turns, the target is prevented from healing.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "For 2 turns, the target is prevented from healing."
+ },
+ {
+  "id": "psychoshift",
+  "zh": "精神转移",
+  "typeZh": "超能力",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "self": {},
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Transfers the user's status ailment to the target.",
+  "archetype": "custom_script",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Transfers the user's status ailment to the target."
+ },
+ {
+  "id": "psychup",
+  "zh": "自我暗示",
+  "typeZh": "一般",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "allyanim",
+   "bypasssub",
+   "metronome"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Copies the target's current stat stages.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Copies the target's current stat stages."
+ },
+ {
+  "id": "psyshock",
+  "zh": "精神冲击",
+  "typeZh": "超能力",
+  "category": "Special",
+  "basePower": 80,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Damages target based on Defense, not Sp. Def.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Damages target based on Defense, not SpDef."
+ },
+ {
+  "id": "psystrike",
+  "zh": "精神击破",
+  "typeZh": "超能力",
+  "category": "Special",
+  "basePower": 100,
+  "basePP": 10,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Damages target based on Defense, not Sp. Def.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Damages target based on Defense, not SpDef."
+ },
+ {
+  "id": "psywave",
+  "zh": "精神波",
+  "typeZh": "超能力",
+  "category": "Special",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Random damage equal to 0.5x-1.5x user's level.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Random damage equal to 0.5x-1.5x user's level."
+ },
+ {
+  "id": "punishment",
+  "zh": "惩罚",
+  "typeZh": "恶",
+  "category": "Physical",
+  "basePower": 0,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "60 power +20 for each of the target's stat boosts.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "60 power +20 for each of the target's stat boosts."
+ },
+ {
+  "id": "purify",
+  "zh": "净化",
+  "typeZh": "毒",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": true,
+  "target": "normal",
+  "flags": [
+   "heal",
+   "metronome",
+   "protect",
+   "reflectable"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Cures target's status; heals user 1/2 max HP if so.",
+  "archetype": "custom_script",
+  "mode": "auto_lock_range",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Cures target's status; heals user 1/2 max HP if so."
+ },
+ {
+  "id": "pursuit",
+  "zh": "追打",
+  "typeZh": "恶",
+  "category": "Physical",
+  "basePower": 40,
+  "basePP": 20,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "contact",
+   "metronome",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "If a foe is switching out, hits it at 2x power.",
+  "archetype": "melee_strike",
+  "mode": "cone_sector",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "If a foe is switching out, hits it at 2x power."
+ },
+ {
+  "id": "pyroball",
+  "zh": "火焰球",
+  "typeZh": "火",
+  "category": "Physical",
+  "basePower": 120,
+  "basePP": 5,
+  "priority": 0,
+  "accuracy": 90,
+  "target": "normal",
+  "flags": [
+   "bullet",
+   "defrost",
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "secondaries": [
+    {
+     "chance": 10,
+     "status": "brn"
+    }
+   ],
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "10% chance to burn the target. Thaws user.",
+  "archetype": "projectile",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Thaws user."
+ },
+ {
+  "id": "quash",
+  "zh": "延后",
+  "typeZh": "恶",
+  "category": "Status",
+  "basePower": 0,
+  "basePP": 15,
+  "priority": 0,
+  "accuracy": 100,
+  "target": "normal",
+  "flags": [
+   "mirror",
+   "protect"
+  ],
+  "effects": {
+   "isZ": false,
+   "isMax": false
+  },
+  "description": "Forces the target to move last this turn.",
+  "archetype": "custom_script",
+  "mode": "line_skillshot",
+  "hitLayer": "low_air",
+  "targetScope": "single_enemy",
+  "rest": "Forces the target to move last this turn."
+ }
+]

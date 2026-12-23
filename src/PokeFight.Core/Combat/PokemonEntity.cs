@@ -55,6 +55,7 @@ public sealed class PokemonEntity
     };
     public ConditionState Conditions { get; } = new();
     public bool DisguiseBroken { get; internal set; }
+    public bool AffectionEndured { get; internal set; }
     public int EffectiveSpeed { get; internal set; }
     internal bool SolarCharge { get; set; }
     public bool DireHitActive { get; internal set; }

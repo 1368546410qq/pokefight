@@ -24,6 +24,8 @@
           "gmaxMove": { "type": "string" },
           "gmaxForm": { "type": "string" },
           "cannotDynamax": { "type": "boolean" },
+          "tier": { "type": "string" },
+          "doublesTier": { "type": "string" },
           "types": {
             "type": "array",
             "items": { "type": "string" },

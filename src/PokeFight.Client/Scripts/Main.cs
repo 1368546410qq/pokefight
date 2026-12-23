@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Godot;
 using PokeFight.Core.Combat.Movement;
 using PokeFight.Core.Combat;
@@ -20,6 +21,7 @@ public partial class Main : Node3D
     internal bool Stats;
     private Gimmick _trigger;
     private Controls _controls = new();
+    internal Controls AimControls => _controls;
     private RivalBrain _ai = new();
     private DataRegistry _data = null!;
     private BattleHud _hud = null!;
@@ -36,9 +38,27 @@ public partial class Main : Node3D
     private GimmickCheck? _gimmickCheck;
     private EnvironmentCheck? _environmentCheck;
 
+    private static string ResolveContentRoot()
+    {
+        static bool HasData(string? dir) =>
+            !string.IsNullOrWhiteSpace(dir) &&
+            File.Exists(Path.Combine(dir, "data", "generated", "pokedex.json"));
+
+        string? exeDir = Path.GetDirectoryName(OS.GetExecutablePath());
+        if (HasData(exeDir)) return Path.GetFullPath(exeDir!);
+
+        string baseDir = AppContext.BaseDirectory;
+        if (HasData(baseDir)) return Path.GetFullPath(baseDir);
+
+        string? parentDir = Directory.GetParent(baseDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))?.FullName;
+        if (HasData(parentDir)) return Path.GetFullPath(parentDir!);
+
+        return Path.GetFullPath(ProjectSettings.GlobalizePath("res://../../"));
+    }
+
     public override void _Ready()
     {
-        var repo = Path.GetFullPath(ProjectSettings.GlobalizePath("res://../../"));
+        var repo = ResolveContentRoot();
         _data = DataRegistry.Load(Path.Combine(repo, "data"));
         string? pack = OS.GetEnvironment("POKEFIGHT_ASSET_DIR");
         _assets = new AssetManifest(string.IsNullOrWhiteSpace(pack) ? Path.Combine(repo, "external_assets") : pack, _data);
@@ -85,6 +105,9 @@ public partial class Main : Node3D
         Setup(Mode);
         _ai = new();
         _controls = new();
+        _offlineRecorded = false;
+        LastFriendshipGains = null;
+        LastRatingDelta = null;
         Frozen = false;
         ClearStage();
         Field.Update(Point(World.Teams[0].Roster[0]), Point(World.Teams[1].Roster[0]), 0, true);
@@ -144,7 +167,21 @@ public partial class Main : Node3D
             }
         }
         if (Frozen || Finished) return;
-        if (World.Phase == BattlePhase.Active && (DoublesInput(ev) || GimmickInput(ev) || BattleItems(ev))) return;
+        if (World.Phase == BattlePhase.Active)
+        {
+            if (ev is InputEventKey { Pressed: true, Echo: false } aimKey)
+            {
+                if (aimKey.Keycode == Key.T) { _controls.CycleAimAssist(); _hud.ShowToast($"辅助瞄准：{_controls.AssistLabel}"); return; }
+                if (aimKey.Keycode == Key.Quoteleft) { _controls.CycleLockTarget(World, LocalSide); _hud.ShowToast("已切换锁定目标"); return; }
+            }
+            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Middle })
+            {
+                _controls.CycleAimAssist();
+                _hud.ShowToast($"辅助瞄准：{_controls.AssistLabel}");
+                return;
+            }
+            if (DoublesInput(ev) || GimmickInput(ev) || BattleItems(ev)) return;
+        }
         BenchInput(ev);
         if (World.Phase == BattlePhase.Active) _controls.Receive(ev);
     }
@@ -180,7 +217,7 @@ public partial class Main : Node3D
     {
         var player = World.Units[LocalSide];
         var rival = Rival(LocalSide);
-        var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival) : default;
+        var input = World.Phase == BattlePhase.Active ? _controls.Read(Lens, player, rival, World, LocalSide) : default;
         input = input with { PartnerLead = LocalSide != PlayerSeat, PartnerSkill = _orderSkill, Stance = Stance, GimmickTrigger = _trigger, SwitchTo = _switch, PivotTo = _pivot, ItemSlot = _item, ItemTarget = _target };
         _orderSkill = null;
         _trigger = Gimmick.None;
@@ -240,6 +277,12 @@ public partial class Main : Node3D
         {
             if (World.Doubles && World.Units[i].Hp == 0) { Fighters[i].Hide(); continue; }
             Fighters[i].Update(World.Units[i], Rival(i), World.ActiveTicks / 60f, dt, World.Teams[i], World.Side(i & 1), DisplayPoint(i), i == LocalSide && LocalMotion.IsDodging, i, World);
+        }
+        if (World.Phase == BattlePhase.Finished && !Online && !Watching && Lab == null && !_offlineRecorded && _testRole == null)
+        {
+            _offlineRecorded = true;
+            bool won = World.Winner == (LocalSide & 1);
+            LastFriendshipGains = _profile.RecordOfflineMatch(won, World.Teams[LocalSide].Members.Select(m => m.Build.Species.Id));
         }
         if (Finished && !Frozen) _hud.Update(dt);
         _hud.QueueRedraw();
