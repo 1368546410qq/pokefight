@@ -62,6 +62,12 @@ $DestData = Join-Path $TargetDir "data"
 if (Test-Path $DestData) { Remove-Item -Recurse -Force $DestData }
 Copy-Item -Recurse -Force (Join-Path $RepoRoot "data") $DestData
 
+Write-Host "[3.2/4] Publishing PokeFight.Server into server/ ..." -ForegroundColor Green
+$DestServer = Join-Path $TargetDir "server"
+if (Test-Path $DestServer) { Remove-Item -Recurse -Force $DestServer }
+& dotnet publish (Join-Path $RepoRoot "src\PokeFight.Server\PokeFight.Server.csproj") -c Release --no-self-contained -o $DestServer
+if ($LASTEXITCODE -ne 0) { throw "PokeFight.Server publish failed." }
+
 if ($IncludeAssets) {
     $SrcAssets = Join-Path $RepoRoot "external_assets"
     $Manifest = Join-Path $SrcAssets "asset_manifest.json"
@@ -90,21 +96,37 @@ start "" "%~dp0PokeFight.exe" -- --lobby
 "@
 [System.IO.File]::WriteAllText((Join-Path $TargetDir "启动联机大厅.bat"), $LobbyBat, [System.Text.Encoding]::Default)
 
+$ServerBat = @"
+@echo off
+cd /d "%~dp0server"
+echo PokeFight Server starting on TCP 5000 / UDP 5001 ...
+"%~dp0server\PokeFight.Server.exe" --urls http://0.0.0.0:5000 --UdpAddress 0.0.0.0 --UdpPort 5001
+pause
+"@
+[System.IO.File]::WriteAllText((Join-Path $TargetDir "启动本机服务器.bat"), $ServerBat, [System.Text.Encoding]::Default)
+
 $GuideTxt = @"
 === PokeFight 玩家启动说明 ===
 
-1. 单机试玩：直接双击 PokeFight.exe
-2. 联机对战：双击 启动联机大厅.bat（或进游戏后在选队页按 L）
-3. 联机填地址：在大厅输入房主给你的服务器地址（例如 ws://节点域名:TCP端口/ws），输入 6 位房间码加入。
+1. 单机试玩：直接双击 PokeFight.exe（单机选队按 B 可直接编辑队伍！）
+2. 联机开服（一键）：
+   - 方法 A：在大厅顶部直接点「启动本机服」即可本机开服（TCP 5000 / UDP 5001）
+   - 方法 B：双击「启动本机服务器.bat」（如需局域网/公网联机请放行防火墙 TCP 5000 与 UDP 5001）
+   - 若 UDP 被路由器/FRP 拦截，客户端会自动无缝回退到 WebSocket 通道！
+3. 联机大厅：双击「启动联机大厅.bat」（或单机选队页按 L）
+   - 自己填：ws://127.0.0.1:5000/ws
+   - 朋友填：ws://<你的公网/局域网/FRP地址>:<端口>/ws
 4. 常用按键：
    - 移动/冲刺/跳跃/闪避：WASD / Shift / 空格 / 右键(或Alt)
    - 4 个技能：Q / E / R / F（或 1 / 2 / 3 / 4）
+   - 辅助瞄准切换（智能/锁定/手动）：T 或鼠标中键；双打切锁目标：~
+   - 单机编辑队伍 / 技能沙盒 / 联机大厅：B / F6 / L
    - 换人 / 训练家道具：F1~F5 / Z、X、C
    - Mega / 太晶 / Z 招式 / 极巨化：G / H / J / K
    - 双打切控 / 指挥搭档放招 / 切姿态：Tab / Shift+1~4 / B
-   - 静音 / 暂停：M / Esc
+   - 静音 / 减弱震动闪光 / 暂停：M / F7 / Esc
 
-注：请勿移动或删除同目录下的 data 文件夹与 external_assets 文件夹。
+注：请勿移动或删除同目录下的 data、server 与 external_assets 文件夹。
 若双击提示缺少 .NET 运行时，请安装微软官方 .NET 10 Desktop Runtime (x64)。
 "@
 [System.IO.File]::WriteAllText((Join-Path $TargetDir "玩家说明.txt"), $GuideTxt, [System.Text.UTF8Encoding]::new($true))

@@ -15,7 +15,10 @@ public partial class Main
     private WebSocketPeer? _socket;
     private Command? _pendingJoin;
     private ulong _since;
+    private ulong _udpWaitStart;
     private bool _waiting;
+    private bool _useWsTransport;
+    internal bool UsingWsFallback => _useWsTransport;
     private BattleLink? _link;
     private Prediction? _prediction;
     private readonly RemoteMotion[] _remote = [new(), new(), new(), new()];
@@ -58,8 +61,24 @@ public partial class Main
     internal Core.Profiles.FriendshipGain[]? LastFriendshipGains { get; private set; }
     private bool _offlineRecorded;
 
+    internal static string NormalizeServerAddress(string raw)
+    {
+        string s = (raw ?? "").Trim();
+        if (s.Length == 0) return "ws://127.0.0.1:5000/ws";
+        if (s.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) s = "ws://" + s[7..];
+        else if (s.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) s = "wss://" + s[8..];
+        else if (!s.Contains("://", StringComparison.Ordinal)) s = "ws://" + s;
+        if (Uri.TryCreate(s, UriKind.Absolute, out var u))
+        {
+            if (string.IsNullOrEmpty(u.AbsolutePath) || u.AbsolutePath == "/")
+                s = $"{u.Scheme}://{u.Authority}/ws";
+        }
+        return s;
+    }
+
     private void ConnectRoom(string kind)
     {
+        _address = NormalizeServerAddress(_address);
         if (!Uri.TryCreate(_address, UriKind.Absolute, out var uri) || uri.Scheme is not ("ws" or "wss"))
         { Lobby("请输入 ws:// 或 wss:// 服务器地址"); return; }
         if (kind == "join" && _code.Length != 6) { Lobby("请输入六位房间码"); return; }
@@ -72,6 +91,8 @@ public partial class Main
         _socket = new WebSocketPeer { InboundBufferSize = 512 * 1024, OutboundBufferSize = 128 * 1024, MaxQueuedPackets = 180 };
         if (_socket.ConnectToUrl(_address) != Error.Ok) { LeaveOnline("无法连接服务器"); return; }
         _waiting = false;
+        _useWsTransport = false;
+        _udpWaitStart = 0;
         _since = Time.GetTicksMsec();
         LastRatingDelta = null; LastNewRating = null; LastRankTier = null; LastFriendshipGains = null; OnlineTrainers = null;
         var rules = kind == "ranked" ? new RoomRules(_rules.Count == 4 ? 4 : 3, Items: false, FourPlayers: _rules.FourPlayers, Ranked: true, AllowAffection: false) : _rules;
@@ -90,9 +111,14 @@ public partial class Main
             _socket.Dispose(); _socket = null;
         }
         _link?.Dispose(); _link = null; _prediction = null; _result = null;
-        _pendingJoin = null;
+        _pendingJoin = null; _useWsTransport = false; _udpWaitStart = 0;
     }
-    public override void _ExitTree() { DisconnectRoom(); _playback?.Dispose(); }
+    public override void _ExitTree()
+    {
+        DisconnectRoom();
+        _playback?.Dispose();
+        try { if (_localServerProc is { HasExited: false }) _localServerProc.Kill(); } catch (Exception) { }
+    }
     private void LeaveOnline(string reason = "")
     {
         DisconnectRoom(); _selecting = false; _recording = null;
@@ -122,13 +148,36 @@ public partial class Main
     private void PollRoom()
     {
         _socket!.Poll();
-        if (_socket.GetReadyState() == WebSocketPeer.State.Closed) { LeaveOnline("已断开，请检查服务器地址与网络"); return; }
+        if (_socket.GetReadyState() == WebSocketPeer.State.Closed)
+        {
+            bool isLocal = _address.Contains("127.0.0.1", StringComparison.Ordinal) || _address.Contains("localhost", StringComparison.OrdinalIgnoreCase);
+            LeaveOnline(isLocal && !Online && !_waiting
+                ? "无法连接本机服务器，请先点击大厅上方的「启动本机服」或运行 start-server.ps1"
+                : "连接已断开，请检查服务器地址、端口与网络");
+            return;
+        }
         if (!_waiting && Time.GetTicksMsec() - _since > 10000)
         { LeaveOnline("服务器响应超时"); return; }
         if (_socket.GetReadyState() != WebSocketPeer.State.Open) return;
         _link?.Poll();
-        if (_link?.Lost == true) { LeaveOnline("UDP 连接已断开，请检查服务端 UDP 端口"); return; }
-        if (_pendingJoin != null && _link?.Connected == true) { var cmd = _pendingJoin; _pendingJoin = null; Send(cmd); }
+        if (_link?.Lost == true)
+        {
+            if (!Online)
+            {
+                // UDP handshake failed before match started; fall back smoothly to WebSocket!
+                _link.Dispose(); _link = null; _useWsTransport = true;
+            }
+            else { LeaveOnline("UDP 连接已断开，请检查服务端 UDP 端口"); return; }
+        }
+        if (_pendingJoin != null && (_link?.Connected == true || _useWsTransport || (_udpWaitStart > 0 && Time.GetTicksMsec() - _udpWaitStart > 1500)))
+        {
+            if (!_useWsTransport && _link?.Connected != true)
+            {
+                _link?.Dispose(); _link = null; _useWsTransport = true;
+                GD.Print("Online · UDP unreachable, falling back to WebSocket transport");
+            }
+            var cmd = _pendingJoin; _pendingJoin = null; Send(cmd);
+        }
         while (_socket != null && _socket.GetAvailablePacketCount() > 0)
         {
             _since = Time.GetTicksMsec();
@@ -142,7 +191,12 @@ public partial class Main
             if (packet.State!.Tick != World.Tick + packet.Frames!.Length) { LeaveOnline("UDP 快照帧序错误"); return; }
             Receive(packet);
         }
-        if (Online && !Finished) _link!.Send(_prediction!.Predict(ReadPlayer()));
+        if (Online && !Finished)
+        {
+            var pkt = _prediction!.Predict(ReadPlayer());
+            if (!_useWsTransport && _link?.Connected == true) _link.Send(pkt);
+            else Send(new("input", Input: pkt.Input, InputTick: pkt.Tick));
+        }
         if (Online && Finished && _result != null)
         {
             if (_result != MatchState.Read(World)) { LeaveOnline("结算状态不一致"); return; }
@@ -156,7 +210,17 @@ public partial class Main
         {
             case "error": case "left": LeaveOnline(n.Message ?? "已退出房间"); return;
             case "udp":
-                _link = new BattleLink(new Uri(_address).DnsSafeHost, _testPort == 0 ? n.Port : _testPort, n.Ticket!);
+                _udpWaitStart = Time.GetTicksMsec();
+                try
+                {
+                    _link = new BattleLink(new Uri(_address).DnsSafeHost, _testPort == 0 ? n.Port : _testPort, n.Ticket!);
+                }
+                catch (Exception e)
+                {
+                    GD.PushWarning($"UDP init failed, falling back to WS: {e.Message}");
+                    _link = null;
+                    _useWsTransport = true;
+                }
                 return;
             case "result": _result = n.State; return;
             case "profile_update":

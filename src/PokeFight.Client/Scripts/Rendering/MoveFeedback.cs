@@ -106,6 +106,7 @@ internal partial class BattleHud
                 Enqueue(new(look, "lunge", new(e.Point.X * .001f, from.Y, e.Point.Z * .001f), from, .24f, slot));
                 Game.Sound("dash", 1.1f + look.Strength * .12f, -20);
                 Game.Fighters[slot].Light(look.Hue, Game.Reduced ? .22f : .65f);
+                Game.Fighters[slot].TriggerAction("lunge", from - new Vector3(e.Point.X * .001f, from.Y, e.Point.Z * .001f));
                 return;
             case "takeoff": case "vanish": case "guard": case "restore": case "apply_field":
             case "apply_status": case "counter": case "blink": case "land": case "dash":
@@ -137,6 +138,9 @@ internal partial class BattleHud
             }
         if (e.MoveId == "thunder") from = to + Vector3.Up * 7;
         if (e.Action == "launch") to = from;
+        string animKind = move.Base.Category == "Status" ? "status"
+            : move.Realtime.Archetype is "melee_strike" or "dash_attack" ? "melee" : "ranged";
+        Game.Fighters[slot].TriggerAction(animKind, to - from);
         Game.Fighters[slot].Light(look.Hue, Game.Reduced ? .24f : look.Strength);
         string sound = look.Kind switch
         {

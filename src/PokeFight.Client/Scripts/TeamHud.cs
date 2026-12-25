@@ -10,9 +10,10 @@ namespace PokeFight.Client;
 internal partial class BattleHud
 {
     internal static readonly Rect2 MapButton = new(232, 47, 145, 46), TimeButton = new(383, 47, 89, 46);
-    internal static readonly Rect2 RuleButton = new(253, 117, 222, 36), FactorButton = new(487, 117, 282, 36);
-    internal static readonly Rect2 SandboxButton = new(1018, 117, 186, 36);
-    internal static readonly Rect2 OnlineButton = new(784, 117, 222, 36);
+    internal static readonly Rect2 RuleButton = new(212, 117, 198, 36), FactorButton = new(420, 117, 232, 36);
+    internal static readonly Rect2 EditTeamButton = new(662, 117, 168, 36);
+    internal static readonly Rect2 SandboxButton = new(1024, 117, 180, 36);
+    internal static readonly Rect2 OnlineButton = new(840, 117, 174, 36);
     internal static readonly Rect2 Three = new(478, 47, 150, 46), Four = new(790, 47, 184, 46), Six = new(634, 47, 150, 46), Confirm = new(916, 607, 288, 62);
     internal static readonly Rect2 Loadout = new(480, 333, 320, 42);
     private static Rect2 Card(int i, int side = 0) => new(76 + i * 190, side == 0 ? 383 : 160, 178, side == 0 ? 192 : 155);
@@ -155,11 +156,12 @@ internal partial class BattleHud
         Bar(76, 109, 1128, 4, world.PauseTicks / (float)BattleWorld.PreviewTicks, Gold);
         Button(RuleButton, Game.FreeBattle ? "P   大乱斗 · 全开" : "P   竞技 · 四选二", new("283e55"), Game.FreeBattle ? Gold : Frost);
         Button(FactorButton, Game.GmaxCharizard ? "Y   喷火龙 · 超极巨" : "Y   喷火龙 · 普通极巨", new("283e55"), Game.GmaxCharizard ? Gold : Frost);
+        Button(EditTeamButton, "编辑队伍  /  B", new("1c6c68"), Gold);
         Button(SandboxButton, "技能沙盒   /   F6", new("21566b"), Gold);
         Button(OnlineButton, "联机大厅   /   L", new("21566b"), Frost);
         Text("对方阵容    /    AI", 76, 145, 19, Main.Sides[1]);
         Text($"我的阵容    /    已选  {picks.Count}  /  {Game.Mode}", 76, 365, 21, Main.Sides[0]);
-        Button(Loadout, Game.ClimateTeam ? "环境配招   /   T 切回常规" : "常规配招   /   T 切换环境配招", new("283e55"), Frost);
+        Button(Loadout, Game.UseCustomTeam ? "我的队伍   /   T 切换常规预设" : Game.ClimateTeam ? "环境配招   /   T 切回常规" : "常规配招   /   T 切换环境配招", new("283e55"), Game.UseCustomTeam ? Gold : Frost);
         Text(Game.Mode == 4 ? "前两只首发   ·   第三、四只分别替补" : "己方卡片   /   滚轮选太晶属性   ·   中键切换太晶爆发", 831, 363, 15, Gold);
         for (int side = 1; side >= 0; side--)
             for (int i = 0; i < 6; i++)

@@ -6,6 +6,24 @@ uniform float tera_crystal_amount = 0.;
 uniform vec4 tera_tint : source_color = vec4(1.);
 uniform vec4 status_tint : source_color = vec4(1.);
 uniform float facing = 1.;
+// Bottom-anchored procedural "paper-rig" deformation for lively idle, move, cast, hit & faint motion.
+uniform float skew_x = 0.;
+uniform float bend_x = 0.;
+uniform vec2 squash = vec2(1., 1.);
+uniform float tilt_z = 0.;
+
+void vertex() {
+    // Godot QuadMesh spans Y in [-0.5, +0.5]; anchor deformation at feet (-0.5).
+    float h = clamp(VERTEX.y + 0.5, 0.0, 1.0);
+    vec2 p = vec2(VERTEX.x * squash.x, (VERTEX.y + 0.5) * squash.y);
+    p.x += h * skew_x + (h * h) * bend_x;
+    float c = cos(tilt_z);
+    float s = sin(tilt_z);
+    vec2 r = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+    VERTEX.x = r.x;
+    VERTEX.y = r.y - 0.5;
+}
+
 void fragment(){
     vec2 uv = vec2(facing > 0. ? UV.x : 1.-UV.x, UV.y);
     vec4 tex = texture(sprite, uv);

@@ -22,7 +22,13 @@ internal sealed class FighterView
     private readonly Color _color;
     private Texture2D? _last;
     private Vector3 _previous;
-    private float _stride;
+    private float _stride, _velX, _velZ, _lastY;
+    private bool _wasAirborne;
+    private float _skew, _bend, _squashX = 1f, _squashY = 1f, _tilt;
+    private float _attackTimer, _attackDuration, _landSquash, _faintProgress;
+    private string _attackKind = "";
+    private Vector3 _attackDir = Vector3.Right;
+    private float _hitSkewDir;
     public void Hide()
     {
         Transformation.Hide(); PowerView.Hide();
@@ -48,11 +54,25 @@ internal sealed class FighterView
     private Vector3 _away, _anchor;
     private Color _glow;
     private float _pose;
-    private void ResetImpact() => Flash = Power = _hold = _kick = 0;
+    private void ResetImpact()
+    {
+        Flash = Power = _hold = _kick = 0;
+        _skew = _bend = _tilt = _attackTimer = _landSquash = _faintProgress = 0;
+        _squashX = _squashY = 1f;
+        _wasAirborne = false;
+    }
     public void Light(Color tint, float amount)
     {
         _glow = tint;
         Power = Mathf.Max(Power, amount);
+    }
+    public void TriggerAction(string kind, Vector3 direction)
+    {
+        var flat = direction with { Y = 0 };
+        _attackDir = flat.LengthSquared() > 0.001f ? flat.Normalized() : Vector3.Right;
+        _attackKind = kind;
+        _attackDuration = kind switch { "lunge" => 0.28f, "melee" => 0.30f, "ranged" => 0.24f, _ => 0.34f };
+        _attackTimer = _attackDuration;
     }
     public void Impact(Vector3 point, Vector3 direction, float pause, float strength, bool reduced)
     {
@@ -60,6 +80,7 @@ internal sealed class FighterView
         _hold = reduced ? 0 : pause;
         _anchor = point;
         _away = direction.Normalized() * Mathf.Min(.34f, .18f * strength) * (reduced ? .35f : 1);
+        _hitSkewDir = direction.X >= 0 ? 1f : -1f;
         _kick = 1;
     }
     public FighterView(Node3D root, AssetManifest assets, PokemonEntity unit, Color tint)
@@ -111,8 +132,19 @@ internal sealed class FighterView
         bool counter = unit.Skills.CounterTicks > 0, guard = unit.Skills.ShieldTicks > 0;
         Flash = Mathf.Max(0, Flash - dt * 9);
         Power = Mathf.Max(0, Power - dt * 7);
-        _stride = p.DistanceSquaredTo(_previous) > .00001f ? .07f : _stride - dt;
+        if (dt > 0.0001f)
+        {
+            _velX = Mathf.Lerp(_velX, (p.X - _previous.X) / dt, 0.35f);
+            _velZ = Mathf.Lerp(_velZ, (p.Z - _previous.Z) / dt, 0.35f);
+        }
+        float speedFlat = Mathf.Sqrt(_velX * _velX + _velZ * _velZ);
+        _stride = speedFlat > 0.25f || p.DistanceSquaredTo(_previous) > .00001f ? .08f : _stride - dt;
         bool moving = _stride > 0;
+        bool airborne = unit.IsJumping || p.Y - world.GroundHeight(unit) * 0.001f > 0.22f;
+        if (_wasAirborne && !airborne && unit.Hp > 0) _landSquash = 1f;
+        _wasAirborne = airborne;
+        float velY = dt > 0.0001f ? (p.Y - _lastY) / dt : 0f;
+        _lastY = p.Y;
         _previous = p;
         var anim = Flash > .1f ? AnimState.Hit : cast != null ? AnimState.Cast : moving ? AnimState.Move : AnimState.Idle;
         var clip = _clips[(int)anim];
@@ -122,18 +154,150 @@ internal sealed class FighterView
             _material.SetShaderParameter("sprite", image);
             _last = image;
         }
-        float bob = Mathf.Abs(Mathf.Sin(time * (moving ? 13 : 3))) * (moving ? .15f : .042f);
-        float h = unit.Hp <= 0 ? .18f : 1.87f + bob;
+        // === Procedural paper-rig pose calculation (works for ALL 1,416 Pokémon) ===
+        float targetSkew = 0f, targetBend = 0f, targetSqX = 1f, targetSqY = 1f, targetTilt = 0f;
+        float hopBob = 0f;
+        Vector3 actionOffset = Vector3.Zero;
+        float facingSign = rival.Position.X >= unit.Position.X ? 1f : -1f;
+
+        if (unit.Hp <= 0)
+        {
+            _faintProgress = Mathf.Min(1f, _faintProgress + dt * 3.8f);
+            float ease = 1f - (1f - _faintProgress) * (1f - _faintProgress);
+            targetTilt = -facingSign * 1.28f * ease;
+            targetSqY = Mathf.Lerp(1f, 0.72f, ease);
+            targetSqX = Mathf.Lerp(1f, 1.12f, ease);
+        }
+        else
+        {
+            _faintProgress = 0f;
+            // Idle breathing + gentle sway
+            float breath = Mathf.Sin(time * 3.4f + slot * 1.7f);
+            targetSqY = 1f + breath * 0.042f;
+            targetSqX = 1f - breath * 0.032f;
+            targetTilt = Mathf.Sin(time * 1.7f + slot) * 0.035f;
+
+            // Locomotion: hop-stride, waddle, sprint lean
+            if (moving && !airborne)
+            {
+                float freq = unit.IsSprinting ? 17f : 12.5f;
+                float cycle = time * freq + slot * 2.1f;
+                float absWave = Mathf.Abs(Mathf.Sin(cycle));
+                hopBob = absWave * (unit.IsSprinting ? 0.25f : 0.16f);
+                targetTilt = Mathf.Sin(cycle) * (unit.IsSprinting ? 0.12f : 0.08f);
+                float leanStrength = Mathf.Clamp(_velX * 0.042f, -0.24f, 0.24f);
+                targetSkew += leanStrength;
+                targetBend += leanStrength * 0.55f;
+                targetSqY = 0.94f + absWave * 0.12f;
+                targetSqX = 1.05f - absWave * 0.09f;
+            }
+
+            // Dodge dash lean
+            if (unit.IsDodging || predictedDodge)
+            {
+                float dashDir = Mathf.Abs(_velX) > 0.1f ? Mathf.Sign(_velX) : facingSign;
+                targetSkew = dashDir * 0.34f;
+                targetBend = dashDir * 0.18f;
+                targetSqX = 1.18f;
+                targetSqY = 0.86f;
+            }
+
+            // Jump takeoff stretch & landing squash
+            if (airborne)
+            {
+                float stretch = Mathf.Clamp(velY * 0.035f, -0.14f, 0.22f);
+                targetSqY += stretch;
+                targetSqX -= stretch * 0.65f;
+                targetTilt += Mathf.Clamp(_velX * 0.025f, -0.14f, 0.14f);
+            }
+            if (_landSquash > 0f)
+            {
+                _landSquash = Mathf.Max(0f, _landSquash - dt * 5.2f);
+                float s = _landSquash * _landSquash;
+                targetSqY -= 0.22f * s;
+                targetSqX += 0.22f * s;
+            }
+
+            // Cast charge pullback & tension tremor
+            if (cast is { Released: false })
+            {
+                float tCharge = Mathf.Min(1f, cast.Elapsed / (float)Math.Max(1, cast.ChargeTicks));
+                float aimSign = cast.Wheel.X >= 0 ? 1f : -1f;
+                targetSqY -= 0.17f * tCharge;
+                targetSqX += 0.16f * tCharge;
+                targetSkew -= aimSign * 0.20f * tCharge;
+                targetBend -= aimSign * 0.10f * tCharge;
+                if (tCharge > 0.55f)
+                {
+                    float jitter = Mathf.Sin(time * 58f) * 0.035f * (tCharge - 0.55f) * 2.2f;
+                    targetSkew += jitter;
+                }
+            }
+
+            // Attack release spring animation (melee lunge / ranged recoil / status pulse)
+            if (_attackTimer > 0f)
+            {
+                _attackTimer = Mathf.Max(0f, _attackTimer - dt);
+                float u = 1f - _attackTimer / Math.Max(0.01f, _attackDuration);
+                float snap = Mathf.Sin(Mathf.Min(1f, u * 1.4f) * Mathf.Pi);
+                float dirSign = _attackDir.X >= 0 ? 1f : -1f;
+                if (_attackKind is "melee" or "lunge")
+                {
+                    float lungeAmt = _attackKind == "lunge" ? 0.42f : 0.34f;
+                    actionOffset = _attackDir * (snap * lungeAmt);
+                    targetSkew += dirSign * 0.36f * snap;
+                    targetBend += dirSign * 0.24f * snap;
+                    targetSqX += 0.14f * snap;
+                    targetSqY -= 0.08f * snap;
+                }
+                else if (_attackKind == "ranged")
+                {
+                    actionOffset = -_attackDir * (snap * 0.20f);
+                    targetSkew -= dirSign * 0.24f * snap;
+                    targetBend -= dirSign * 0.14f * snap;
+                    targetSqX += 0.10f * snap;
+                    targetSqY += 0.06f * snap;
+                }
+                else
+                {
+                    targetSqY += 0.22f * snap;
+                    targetSqX -= 0.12f * snap;
+                    hopBob += 0.14f * snap;
+                }
+            }
+
+            // Hit knockback deformation
+            if (_kick > 0f)
+            {
+                float k = _kick * _kick;
+                targetSkew += _hitSkewDir * 0.32f * k;
+                targetBend += _hitSkewDir * 0.22f * k;
+                targetSqX += 0.16f * k;
+                targetSqY -= 0.16f * k;
+            }
+        }
+
+        float damp = 1f - Mathf.Exp(-18f * Math.Max(dt, 0.008f));
+        _skew = Mathf.Lerp(_skew, targetSkew, damp);
+        _bend = Mathf.Lerp(_bend, targetBend, damp);
+        _squashX = Mathf.Lerp(_squashX, Mathf.Clamp(targetSqX, 0.65f, 1.45f), damp);
+        _squashY = Mathf.Lerp(_squashY, Mathf.Clamp(targetSqY, 0.60f, 1.42f), damp);
+        _tilt = Mathf.Lerp(_tilt, targetTilt, damp);
+
+        float scale = unit.IsDynamaxed ? 2.6f : 1f;
         float progress = team.Remaining / (float)SwitchManager.TransitionTicks;
         float red = team.Phase switch { SwitchPhase.Recalling => 1 - progress, SwitchPhase.Deploying => progress, _ => 0 };
-        float scale = unit.IsDynamaxed ? 2.6f : 1f;
-        h *= scale * (1 - .78f * red);
-        float squash = _kick * _kick * .11f;
-        _body.Scale = new(h * image.GetWidth() / image.GetHeight() * (1 + squash), h * (1 - squash), 1);
-        _body.Position = p + new Vector3(0, h * .39f + .07f + bob, -h * .315f);
+        float h = (unit.Hp <= 0 ? Mathf.Lerp(1.87f, 1.15f, _faintProgress) : 1.87f) * scale * (1 - .78f * red);
+        _body.Scale = new(h * image.GetWidth() / image.GetHeight(), h, 1);
+        _body.Position = p + actionOffset + new Vector3(0, h * .39f + .07f + hopBob, -h * .315f);
         _reflection.Visible = true;
         _reflection.Scale = new(_body.Scale.X, h * 1.22f, 1);
-        _reflection.Position = p + Vector3.Up * (h * .61f + .07f + bob);
+        _reflection.Position = p + actionOffset + Vector3.Up * (h * .61f + .07f + hopBob);
+
+        _material.SetShaderParameter("skew_x", _skew);
+        _material.SetShaderParameter("bend_x", _bend);
+        _material.SetShaderParameter("squash", new Vector2(_squashX, _squashY));
+        _material.SetShaderParameter("tilt_z", _tilt);
         var footing = p with { Y = world.GroundHeight(unit) * .001f };
         PowerView.Update(unit, p, time, footing);
         Transformation.Update(unit, _material, p, h, time, footing);

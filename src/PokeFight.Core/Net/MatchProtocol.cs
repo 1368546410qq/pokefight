@@ -33,7 +33,7 @@ public sealed record RoomRules(int Count = 3, bool Items = true, bool Night = fa
 }
 
 public sealed record Command(string Kind, string? Team = null, TrainerItem[]? Bag = null, RoomRules? Rules = null,
-    string? Code = null, int[]? Picks = null, bool Confirm = false, FrameInput? Input = null, string? Token = null);
+    string? Code = null, int[]? Picks = null, bool Confirm = false, FrameInput? Input = null, string? Token = null, int InputTick = 0);
 
 public sealed record Notice(string Kind, string? Message = null, string? Code = null, int Side = 0,
     RoomRules? Rules = null, string[]? Opponent = null, int Remaining = 0, bool Ready = false,

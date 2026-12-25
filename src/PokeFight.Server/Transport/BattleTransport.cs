@@ -39,7 +39,7 @@ public sealed class BattleTransport : BackgroundService
             try { lobby.Input(player, BattlePackets.ReadInputs(reader.GetRemainingBytes()), peer.RoundTripTime); }
             catch (InvalidDataException) { peer.Disconnect(); }
         };
-        var address = IPAddress.Parse(config["UdpAddress"] ?? "127.0.0.1");
+        var address = IPAddress.Parse(config["UdpAddress"] ?? "0.0.0.0");
         if (!_net.Start(address, IPAddress.IPv6Any, config.GetValue("UdpPort", 5001))) throw new IOException("UDP bind failed");
         logger.LogInformation("Battle UDP {Address}:{Port}", address, Port);
     }

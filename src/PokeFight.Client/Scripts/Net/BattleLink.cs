@@ -29,7 +29,8 @@ internal sealed class BattleLink : IDisposable
         };
         try
         {
-            if (!_net.Start() || _net.Connect(host, port, ticket) == null) throw new InvalidOperationException("UDP connection failed");
+            string target = string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? "127.0.0.1" : host;
+            if (!_net.Start() || _net.Connect(target, port, ticket) == null) throw new InvalidOperationException("UDP connection failed");
         }
         catch { _net.Stop(); throw; }
     }

@@ -27,9 +27,19 @@ internal static class SocketSession
                     var notice = outgoing;
                     if (notice.Kind == "frames")
                     {
-                        battle.Send(player, notice);
-                        if (notice.State!.Phase != Core.Combat.BattlePhase.Finished) continue;
-                        notice = new("result", State: notice.State);
+                        if (battle.Connected(player))
+                        {
+                            battle.Send(player, notice);
+                            if (notice.State!.Phase != Core.Combat.BattlePhase.Finished) continue;
+                            notice = new("result", State: notice.State);
+                        }
+                        else
+                        {
+                            // Automatic WebSocket fallback when UDP is blocked by NAT/firewall/FRP.
+                            await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(notice, MatchProtocol.Json), WebSocketMessageType.Text, true, stop.Token);
+                            if (notice.State!.Phase != Core.Combat.BattlePhase.Finished) continue;
+                            notice = new("result", State: notice.State);
+                        }
                     }
                     await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(notice, MatchProtocol.Json), WebSocketMessageType.Text, true, stop.Token);
                 }
@@ -54,10 +64,14 @@ internal static class SocketSession
                     used += fragment.Count;
                 } while (!fragment.EndOfMessage);
                 if (window.ElapsedMilliseconds >= 1000) { packets = 0; window.Restart(); }
-                if (++packets > 180) return;
+                if (++packets > 300) return;
                 var cmd = JsonSerializer.Deserialize<Command>(buffer.AsSpan(0, used), MatchProtocol.Json);
-                if (cmd == null || cmd.Kind is not ("join" or "quick" or "ranked" or "create" or "pick") || !battle.Connected(player)) return;
-                lobby.Receive(player, cmd);
+                if (cmd == null || cmd.Kind is not ("join" or "quick" or "ranked" or "create" or "pick" or "input")) return;
+                if (cmd.Kind == "input")
+                {
+                    if (cmd.Input is { } fi) lobby.Input(player, [new ClientInputPacket(cmd.InputTick, fi)], 0);
+                }
+                else lobby.Receive(player, cmd);
             }
         }
         catch (Exception e) when (e is JsonException or OperationCanceledException or WebSocketException) { }

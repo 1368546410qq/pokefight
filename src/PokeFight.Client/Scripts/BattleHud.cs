@@ -264,7 +264,7 @@ internal partial class BattleHud : Control
         if (Game.Watching) Text("空格 暂停   Tab 倍速   Esc 退出", 32, 706, 15, Frost, outline: true);
         else Text($"M 静音   V 景深   T 辅瞄:{Game.AimControls.AssistLabel}   Esc {(Game.Online ? "离开" : "暂停")}", 32, 706, 15, Frost, outline: true);
         if (Game.Watching) Text(Game.ReplayLabel, 640, 18, 13, Gold, true, true);
-        if (Game.Online && !Game.Finished) Text($"UDP   {Game.Rtt} ms", 640, 18, 13, Frost, true, true);
+        if (Game.Online && !Game.Finished) Text(Game.UsingWsFallback ? "WS 通道" : $"UDP   {Game.Rtt} ms", 640, 18, 13, Frost, true, true);
         if (Game.Stats) Text($"{Engine.GetFramesPerSecond():F0} FPS   F8", 508, 52, 16, Frost, true, true);
         if (Game.Frozen && !Game.Watching || Game.Finished)
         {

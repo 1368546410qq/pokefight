@@ -19,6 +19,7 @@ public partial class Main
     private ArenaId _offlineMap = ArenaId.Creek;
     private DayPhase _offlineTime;
     internal bool ClimateTeam { get; private set; }
+    internal bool UseCustomTeam { get; private set; }
     private AssetManifest _assets = null!;
     internal int Mode { get; private set; } = 3;
     internal int Hover { get; private set; } = -1;
@@ -42,7 +43,9 @@ public partial class Main
         TeamMember Member(string id, string a, string b, string c, string d, string ability = "", string item = "") =>
             new(new Combatant(_data.Species[id], _data.Natures["hardy"]) { Ability = ability, Item = item, Gigantamax = id == "charizard" && GmaxCharizard }, a, b, c, d);
         Field.Bind(World, _offlineMap, _offlineTime);
-        TeamMember[] players = ClimateTeam ? [
+        TeamMember[] players = UseCustomTeam && _roster.Length == 6
+            ? _roster.Select(s => (s with { Friendship = _profile.GetFriendship(s.Species) }).ToMember(_data)).ToArray()
+            : ClimateTeam ? [
             Member("absol","trickroom","psychicterrain","suckerpunch","willowisp","pressure"),
             Member("scizor","sandstorm","reflect","tailwind","uturn","swarm"),
             Member("greninja","snowscape","auroraveil","blizzard","grassyterrain","torrent"),
@@ -57,14 +60,14 @@ public partial class Main
             Member("tentacruel","toxicspikes","rapidspin","aurasphere","protect"),
             Member("charizard","fly","earthquake","defog","aurasphere",item:"heavydutyboots")
         ];
-        if (count == 4 && !ClimateTeam)
+        if (count == 4 && !ClimateTeam && !UseCustomTeam)
         {
             players[0] = Member("absol", "earthquake", "aurasphere", "fakeout", "protect");
             players[1] = Member("scizor", "helpinghand", "wideguard", "followme", "aurasphere");
             players[2] = Member("greninja", "surf", "quickguard", "fakeout", "aurasphere");
             players[3] = Member("galvantula", "discharge", "ragepowder", "thunderbolt", "protect");
         }
-        for (int i = 0; i < players.Length; i++) if (_blast[i]) players[i].Moves[3] = "terablast";
+        for (int i = 0; i < players.Length; i++) if (_blast[i] && players[i].Moves.Length > 3) players[i].Moves[3] = "terablast";
         World.BeginPreview(players, [
             Member("arcanine","aurasphere","thunderbolt","earthquake","protect","intimidate"),
             Member("garchomp","earthquake","stealthrock","aurasphere","protect"),
@@ -97,13 +100,21 @@ public partial class Main
     private void ToggleLoadout()
     {
         var picks = World.Teams[0].Order.ToArray();
-        ClimateTeam = !ClimateTeam;
+        if (UseCustomTeam) { UseCustomTeam = false; ClimateTeam = false; }
+        else { ClimateTeam = !ClimateTeam; }
         Setup(Mode, World.PauseTicks);
         World.ConfirmTeam(0, picks, false);
     }
 
     private void PreviewInput(InputEvent ev)
     {
+        if (ItemMenu < 0 && (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.B } ||
+            ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } editClick &&
+            BattleHud.EditTeamButton.HasPoint(editClick.Position)))
+        {
+            Builder(0, returnToOffline: true);
+            return;
+        }
         if (ItemMenu < 0 && (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F6 } ||
             ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } entry &&
             BattleHud.SandboxButton.HasPoint(entry.Position)))

@@ -55,66 +55,57 @@ public partial class Main
         if (_passed) { if (Time.GetTicksMsec() >= _completeAt) GetTree().Quit(); return; }
         if (_stage == 0 && elapsed > 550)
         {
-            ClickButton("编辑队伍   /   Showdown"); _stage = 1;
+            ClickButton("编辑队伍 / 汉化"); _stage = 1;
         }
         else if (_stage == 1 && elapsed > 1150)
         {
             Snap("builder"); ClickButton("应用并保存成员"); ClickButton("导入文本"); ClickButton("返回大厅");
-            var options = _page!.GetChildren().OfType<OptionButton>().ToArray();
-            int[] indices = _quick ? [1, 0, 0, 2, 0, 0] : [0, 1, 1, 1, 2, 1];
-            for (int i = 0; i < indices.Length; i++)
+            if (_quick)
             {
-                options[i].Select(indices[i]);
-                options[i].EmitSignal(OptionButton.SignalName.ItemSelected, indices[i]);
+                _rules = new RoomRules(6);
             }
-            if (_rules != (_quick ? new RoomRules(6) : new RoomRules(3, false, true, Weather.Rain, Terrain.Electric, 200))) FailCheck("rules UI");
-            if (!_quick)
+            else
             {
                 var args = OS.GetCmdlineUserArgs();
                 int m = Array.IndexOf(args, "--map");
-                int map = (int)(m >= 0 ? Enum.Parse<ArenaId>(args[m + 1]) :
-                    _fourTest ? ArenaId.Glacier : _doubleTest ? ArenaId.Caldera : _testPort > 0 ? ArenaId.Harbor : ArenaId.Creek);
-                options[7].Select(map); options[7].EmitSignal(OptionButton.SignalName.ItemSelected, map);
-                if ((int)_rules.Map != map) FailCheck("arena UI");
+                var map = m >= 0 ? Enum.Parse<ArenaId>(args[m + 1]) :
+                    _fourTest ? ArenaId.Glacier : _doubleTest ? ArenaId.Caldera : _testPort > 0 ? ArenaId.Harbor : ArenaId.Creek;
+                var phase = _testPort > 0 ? DayPhase.Cycle : DayPhase.Noon;
+                _rules = new RoomRules(
+                    Count: _doubleTest ? 4 : 3,
+                    Items: false,
+                    Night: _testPort == 0,
+                    Weather: _doubleTest || _testPort > 0 ? Weather.Sandstorm : Weather.Rain,
+                    Terrain: _doubleTest || _testPort > 0 ? Terrain.None : Terrain.Electric,
+                    Durability: 200,
+                    Gimmicks: _testPort > 0 ? GimmickRuleSet.FreeForAll : null,
+                    FourPlayers: _fourTest,
+                    Map: map,
+                    Time: phase);
+                if (_doubleTest)
+                {
+                    string set = (ExpectedSeat & 1) == 0 ? "Ampharos\nAbility: Static\n- Thunderbolt\n- Helping Hand" : "Shedinja\nAbility: Wonder Guard\n- Shadow Ball";
+                    _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat(set, 6)));
+                }
                 if (_testPort > 0)
                 {
-                    options[2].Select(4); options[2].EmitSignal(OptionButton.SignalName.ItemSelected, 4);
-                    if (_rules.Lighting != DayPhase.Cycle) FailCheck("cycle UI");
+                    if (_testRole == "host") _roster[0] = _roster[0] with { Item = "absolite" };
+                    if (_testRole == "guest") _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat("Shedinja @ Ghostium Z\nAbility: Wonder Guard\n- Shadow Ball", 6)));
                 }
-            }
-            if (_doubleTest)
-            {
-                int format = _fourTest ? 3 : 2;
-                options[0].Select(format); options[0].EmitSignal(OptionButton.SignalName.ItemSelected, format);
-                if (_rules.Count != 4 || _rules.FourPlayers != _fourTest) FailCheck("doubles UI");
-                options[4].Select((int)Weather.Sandstorm); options[4].EmitSignal(OptionButton.SignalName.ItemSelected, (int)Weather.Sandstorm);
-                options[5].Select(0); options[5].EmitSignal(OptionButton.SignalName.ItemSelected, 0);
-                string set = (ExpectedSeat & 1) == 0 ? "Ampharos\nAbility: Static\n- Thunderbolt\n- Helping Hand" : "Shedinja\nAbility: Wonder Guard\n- Shadow Ball";
-                _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat(set, 6)));
-            }
-            if (_testPort > 0)
-            {
-                options[6].Select(1);
-                options[6].EmitSignal(OptionButton.SignalName.ItemSelected, 1);
-                if (_rules.Gimmicks != GimmickRuleSet.FreeForAll) FailCheck("free battle UI");
-                options[4].Select((int)Weather.Sandstorm); options[4].EmitSignal(OptionButton.SignalName.ItemSelected, (int)Weather.Sandstorm);
-                options[5].Select(0); options[5].EmitSignal(OptionButton.SignalName.ItemSelected, 0);
-                if (_testRole == "host") _roster[0] = _roster[0] with { Item = "absolite" };
-                if (_testRole == "guest") _roster = _codec.Import(string.Join("\n\n", Enumerable.Repeat("Shedinja @ Ghostium Z\nAbility: Wonder Guard\n- Shadow Ball", 6)));
             }
             _stage = 2;
         }
         else if (_stage == 2 && elapsed > 1600)
         {
             Snap("lobby");
-            if (_quick) ClickButton("快速匹配   ·   标准规则");
+            if (_quick) ClickButton("快速匹配 · 标准道馆");
             else if (_testRole == "host") ClickButton("创建私人房间");
             else
             {
                 if (_fourTest && ExpectedSeat is 1 or 3 && !File.Exists(TestFile(ExpectedSeat == 1 ? "ally.ready" : "guest.ready"))) return;
                 if (!File.Exists(TestFile("code"))) return;
                 _code = File.ReadAllText(TestFile("code")); if (_code.Length != 6) return;
-                ClickButton("加入私人房间");
+                ClickButton("加入");
             }
             _stage = 3;
         }

@@ -1,7 +1,7 @@
 param(
-    [int]$TcpPort = 3000,
-    [int]$UdpPort = 3200,
-    [string]$BindAddress = "127.0.0.1",
+    [int]$TcpPort = 5000,
+    [int]$UdpPort = 5001,
+    [string]$BindAddress = "0.0.0.0",
     [switch]$NoBuild
 )
 

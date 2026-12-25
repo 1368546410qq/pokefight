@@ -1,5 +1,13 @@
 # PokeFight 开发进度
 
+## 2026-12-25 · Milestone 7.1 纸片骨骼程序动作、单机编辑队伍、全可搜索编队与联机双通道修复
+
+- **全图鉴程序骨骼动画与训练家立绘修复**：[hd2d_sprite.gdshader](src/PokeFight.Client/Shaders/hd2d_sprite.gdshader) 增加脚底锚定的顶点级形变参数（`skew_x` / `bend_x` / `squash` / `tilt_z`）；[FighterView.cs](src/PokeFight.Client/Scripts/Rendering/FighterView.cs) 与 [MoveFeedback.cs](src/PokeFight.Client/Scripts/Rendering/MoveFeedback.cs) 为全部 1,416 形态驱动呼吸待机、弹跳摇摆走跑/冲刺前倾、起跳拉伸/落地挤压、闪避倾斜、蓄力后仰颤抖、近战前扑/远程后坐/变化拔高、受击回弹与倒下倾覆，并自动同步水面/冰面反射。[AssetManifest.cs](src/PokeFight.Client/Scripts/Assets/AssetManifest.cs) 补上 `"trainers"` 索引以正常加载 53 位训练家立绘。
+- **单机模式支持编辑队伍**：[TeamSetup.cs](src/PokeFight.Client/Scripts/TeamSetup.cs) 与 [TeamHud.cs](src/PokeFight.Client/Scripts/TeamHud.cs) 新增单机选队 `B` 键 / `编辑队伍 / B` 按钮直达队伍编辑器，返回即自动切换为自定义队伍（并接入本地亲密度），非测试模式启动时若已保存 `user://team.txt` 默认直接出战自定义队伍；保留 `T` 切换常规/环境预设以兼容回归。
+- **编队全可搜索选择器 + 左侧列表保持滚动位置**：[TeamBuilder.cs](src/PokeFight.Client/Scripts/UI/TeamBuilder.cs) 重构为左侧图鉴列表与右侧编辑面板解耦（点击任意宝可梦原位刷新、零跳回顶部、保留搜索词），并将特性、携带道具（含图标及 ★ Mega/Z 标记置顶）、性格、太晶属性与 4 招式槽全部升级为即时中英文/属性/说明搜索弹窗，支持方向键/回车/双击/Esc。
+- **联机通道修复与一键开服**：[BattleTransport.cs](src/PokeFight.Server/Transport/BattleTransport.cs) 默认绑定 `0.0.0.0`，[start-server.ps1](tools/packaging/start-server.ps1) 对齐默认 `TCP 5000 / UDP 5001`；[SocketSession.cs](src/PokeFight.Server/Transport/SocketSession.cs)、[MatchProtocol.cs](src/PokeFight.Core/Net/MatchProtocol.cs)、[OnlineBattle.cs](src/PokeFight.Client/Scripts/Net/OnlineBattle.cs) 与 [BattleLink.cs](src/PokeFight.Client/Scripts/Net/BattleLink.cs) 增加 **UDP 优先 + WebSocket 自动回退**（UDP 握手失败或 1.5s 不通自动切 WS，解决防火墙/NAT/FRP 无法联机问题），并在 [Lobby.cs](src/PokeFight.Client/Scripts/UI/Lobby.cs) 顶部增加统一服务器地址条、`检测` 健康状态与 **`启动本机服`** 一键开服按钮；[pack-client.ps1](tools/packaging/pack-client.ps1) 同步将 `PokeFight.Server` 发布进 `dist\PokeFight_Client\server\`。
+- **验收**：`dotnet build PokeFight.sln`（Debug / Release）0 警告、0 错误；`dotnet test PokeFight.sln`（Debug / Release）各 **383 / 383** 通过；Godot 无界面 `--team-test`（3,796 帧）通过；真实双客户端 `OnlineSmoke.ps1` 私人房间与快速匹配均 `ONLINE PASS`；重导并打包 `dist\PokeFight_Client.zip`（含 `data/`、`server/`、`external_assets/`）。
+
 ## 2026-12-23 · Milestone 7 (v3.0) 特效说明与打击感、近战突进、辅助瞄准、全量汉化、训练家账号亲密度、PS 分级排位与 Champions UI
 
 **新增需求与蓝图见 [需求文档3_Milestone7.md](docs/需求文档3_Milestone7.md) 与 [系统技术架构与分模块开发蓝图.md](docs/系统技术架构与分模块开发蓝图.md)。** 战斗中按 `T` 或鼠标中键切换辅助瞄准（智能 / 锁定 / 手动），双打按 `~` 切换锁定目标。

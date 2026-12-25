@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$Godot,
     [switch]$Graphics,
     [switch]$Quick,
@@ -70,7 +70,7 @@ try {
         if (!$stats -or $stats -match 'dropped .*\b0\b' -or @(Get-ChildItem "$folder/*.pfr").Count -ne 2) {throw 'Missing packet loss or replays'}
     }
 } finally {
-    if ($relay -and !$relay.HasExited) { $relay.Kill($true) }
-    foreach ($job in $jobs) { if (!$job.HasExited) { $job.Kill($true) } }
+    if ($relay -and !$relay.HasExited) { $relay.Kill() }
+    foreach ($job in $jobs) { if (!$job.HasExited) { $job.Kill() } }
     Get-Content "$folder/*.err" -ErrorAction SilentlyContinue | Select-Object -Last 20
 }

@@ -172,4 +172,15 @@ public class OnlineTests
             Assert.Equal(msg.State, MatchState.Read(world));
         }
     }
+
+    [Fact]
+    public void WebSocketFallbackInputCommandRoundTripsWithTick()
+    {
+        var cmd = new Command("input", Input: new FrameInput(X: 500, Z: -250, Skill: 1), InputTick: 42);
+        var wire = Wire(cmd);
+        Assert.Equal("input", wire.Kind);
+        Assert.Equal(42, wire.InputTick);
+        Assert.Equal(500, wire.Input!.Value.X);
+        Assert.Equal(1, wire.Input!.Value.Skill);
+    }
 }

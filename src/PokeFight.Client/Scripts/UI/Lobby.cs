@@ -27,6 +27,10 @@ public partial class Main
     private readonly TrainerItem[] _onlineBag = [TrainerItem.FullRestore, TrainerItem.FullHeal, TrainerItem.Revive];
     private readonly AudioStreamPlayer _music = new() { VolumeDb = -17 }, _cry = new() { VolumeDb = -10 };
     private bool _muted;
+    private string _serverStatus = "";
+    private Color _serverStatusTint = ChampionsTheme.TextMuted;
+    private System.Diagnostics.Process? _localServerProc;
+    private Label? _serverStatusLabel;
     private static string TeamFile => ProjectSettings.GlobalizePath("user://team.txt");
 
     private void InitLobby()
@@ -37,9 +41,101 @@ public partial class Main
         _roster = _codec.Import(Showdown.Starter);
         var args = OS.GetCmdlineUserArgs();
         if (Array.IndexOf(args, "--online-test") >= 0) { InitOnlineCheck(args); return; }
-        try { if (File.Exists(TeamFile)) _roster = _codec.Import(File.ReadAllText(TeamFile)); }
+        bool isAutoTest = args.Any(a => a.EndsWith("-test", StringComparison.Ordinal));
+        try
+        {
+            if (File.Exists(TeamFile))
+            {
+                _roster = _codec.Import(File.ReadAllText(TeamFile));
+                if (!isAutoTest)
+                {
+                    UseCustomTeam = true;
+                    ResetBattle();
+                }
+            }
+        }
         catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException) { GD.PushWarning(e.Message); }
         if (Array.IndexOf(args, "--lobby") >= 0) Lobby();
+    }
+
+    private void UpdateServerStatusUi(string text, bool ok)
+    {
+        _serverStatus = text;
+        _serverStatusTint = ok ? ChampionsTheme.Green : ChampionsTheme.Crimson;
+        if (_serverStatusLabel != null && IsInstanceValid(_serverStatusLabel))
+        {
+            _serverStatusLabel.Text = text;
+            _serverStatusLabel.AddThemeColorOverride("font_color", _serverStatusTint);
+        }
+    }
+
+    private async System.Threading.Tasks.Task CheckServerHealthAsync()
+    {
+        _address = NormalizeServerAddress(_address);
+        string baseUrl = ProfileService.HttpBaseFromWs(_address);
+        try
+        {
+            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+            string json = await http.GetStringAsync(baseUrl + "/health");
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            int udp = doc.RootElement.TryGetProperty("udpPort", out var p) ? p.GetInt32() : 5001;
+            CallDeferred(nameof(ApplyServerHealthResult), $"● 在线 (UDP:{udp})", true);
+        }
+        catch (Exception)
+        {
+            CallDeferred(nameof(ApplyServerHealthResult), "● 未连接（请启动服务器）", false);
+        }
+    }
+
+    private void ApplyServerHealthResult(string text, bool ok) => UpdateServerStatusUi(text, ok);
+
+    private void StartLocalServer()
+    {
+        if (_localServerProc is { HasExited: false })
+        {
+            UpdateServerStatusUi("● 本机服已运行，正在检测…", true);
+            _ = CheckServerHealthAsync();
+            return;
+        }
+        string root = ResolveContentRoot();
+        string bundledExe = Path.Combine(root, "server", "PokeFight.Server.exe");
+        string bundledDll = Path.Combine(root, "server", "PokeFight.Server.dll");
+        string devReleaseDll = Path.Combine(root, "src", "PokeFight.Server", "bin", "Release", "net10.0", "PokeFight.Server.dll");
+        string devDebugDll = Path.Combine(root, "src", "PokeFight.Server", "bin", "Debug", "net10.0", "PokeFight.Server.dll");
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false, CreateNoWindow = true };
+            if (File.Exists(bundledExe))
+            {
+                psi.FileName = bundledExe;
+                psi.WorkingDirectory = Path.GetDirectoryName(bundledExe)!;
+                psi.Arguments = "--urls http://0.0.0.0:5000 --UdpAddress 0.0.0.0 --UdpPort 5001";
+            }
+            else if (File.Exists(bundledDll) || File.Exists(devReleaseDll) || File.Exists(devDebugDll))
+            {
+                string dll = File.Exists(bundledDll) ? bundledDll : File.Exists(devReleaseDll) ? devReleaseDll : devDebugDll;
+                psi.FileName = "dotnet";
+                psi.WorkingDirectory = Path.GetDirectoryName(dll)!;
+                psi.Arguments = $"\"{dll}\" --urls http://0.0.0.0:5000 --UdpAddress 0.0.0.0 --UdpPort 5001";
+            }
+            else
+            {
+                UpdateServerStatusUi("● 未找到服务端程序", false);
+                return;
+            }
+            _localServerProc = System.Diagnostics.Process.Start(psi);
+            _address = "ws://127.0.0.1:5000/ws";
+            UpdateServerStatusUi("● 正在启动本机服…", true);
+            _ = System.Threading.Tasks.Task.Run(async () =>
+            {
+                await System.Threading.Tasks.Task.Delay(1800);
+                await CheckServerHealthAsync();
+            });
+        }
+        catch (Exception e)
+        {
+            UpdateServerStatusUi($"● 启动失败：{e.Message}", false);
+        }
     }
 
     private void ToggleSound()
@@ -151,16 +247,22 @@ public partial class Main
         mute = ActionButton(SoundLabel(), 894, 17, 74, () => { ToggleSound(); mute!.Text = SoundLabel(); }, false, 40);
         ActionButton("训练家", 978, 17, 80, () => TrainerModal("profile"), false, 40);
 
-        // Trainer Mini Card Row
-        PanelAt(50, 88, 1180, 62);
-        Picture(TrainerSpriteOf(_profile.TrainerSprite), 62, 93, 52, 52);
-        Caption($"{_profile.DisplayName}  ·  {TrainerCatalog.NameOf(_profile.TrainerSprite)}", 124, 96, 260, 18, Colors.White);
-        Caption(_profile.IsLoggedIn ? $"云端账号 {_profile.Username}  ·  {_profile.Wins}胜/{_profile.Losses}负" : "本地训练家档案（点击右侧登录/注册以同步排位与亲密度）", 124, 122, 460, 12, _profile.IsLoggedIn ? ChampionsTheme.Green : Soft);
+        // Trainer Mini Card Row + Compact Server Control Strip
+        PanelAt(50, 84, 1180, 72);
+        Picture(TrainerSpriteOf(_profile.TrainerSprite), 62, 92, 54, 54);
+        Caption($"{_profile.DisplayName}  ·  {TrainerCatalog.NameOf(_profile.TrainerSprite)}", 124, 92, 260, 18, Colors.White);
         var rankTint = ChampionsTheme.RankColor(_profile.RankTier);
-        Place(new Panel(), 660, 99, 176, 40).AddThemeStyleboxOverride("panel", ChampionsTheme.Card(ChampionsTheme.CardAltBg, rankTint, 10, 1));
-        Caption($"{_profile.RankTier}  ·  {_profile.Rating} 分", 666, 106, 164, 14, rankTint, true);
-        ActionButton(_profile.IsLoggedIn ? "名片 / 形象" : "登录 / 注册", 856, 98, 168, () => TrainerModal(_profile.IsLoggedIn ? "profile" : "auth"), !_profile.IsLoggedIn, 40);
-        ActionButton("编辑队伍 / 汉化", 1038, 98, 176, () => Builder(0), true, 40);
+        Caption($"{_profile.RankTier} · {_profile.Rating}分  |  " + (_profile.IsLoggedIn ? $"云端 {_profile.Username}" : "本地档案"), 124, 122, 340, 12, _profile.IsLoggedIn ? ChampionsTheme.Green : rankTint);
+        ActionButton(_profile.IsLoggedIn ? "名片" : "登录/注册", 464, 100, 102, () => TrainerModal(_profile.IsLoggedIn ? "profile" : "auth"), !_profile.IsLoggedIn, 38);
+        ActionButton("编辑队伍 / 汉化", 574, 100, 146, () => Builder(0, returnToOffline: false), true, 38);
+
+        // Server connection bar right inside the top card
+        Caption("联机服务器", 734, 88, 90, 11, Soft);
+        var addrEdit = Place(new LineEdit { Text = _address, PlaceholderText = "ws://服务器地址:5000/ws" }, 734, 108, 250, 34);
+        addrEdit.TextChanged += t => _address = t.Trim();
+        _serverStatusLabel = Caption(_serverStatus == "" ? "● 点「检测」或「启动本机服」" : _serverStatus, 824, 88, 220, 11, _serverStatus == "" ? Soft : _serverStatusTint);
+        ActionButton("检测", 992, 108, 66, () => { _address = NormalizeServerAddress(addrEdit.Text); addrEdit.Text = _address; _ = CheckServerHealthAsync(); }, false, 34);
+        ActionButton("启动本机服", 1066, 108, 148, () => StartLocalServer(), false, 34);
 
         // === Main 3-Column Pokémon Champions Mode Cards ===
         // 1. Ranked Card
@@ -180,9 +282,9 @@ public partial class Main
         Place(new ColorRect { Color = ChampionsTheme.Cyan }, 428, 166, 360, 4);
         Caption("⚡ 休闲对战", 450, 182, 220, 22, ChampionsTheme.Cyan);
         Caption("CASUAL  ·  无分级分值限制", 450, 214, 280, 13, Soft);
-        Caption("服务器地址", 450, 244, 200, 12, Soft);
-        Place(new LineEdit { Text = _address, PlaceholderText = "ws://主机地址:5000/ws" }, 450, 268, 316, 36).TextChanged += t => _address = t.Trim();
-        SelectBox(["6 选 3 单打", "6 选 6 单打", "单人双打 6选4", "四人真 2v2"], _rules.FourPlayers ? 3 : _rules.Count == 4 ? 2 : _rules.Count == 3 ? 0 : 1, 450, 314, 316, i => { _rules = _rules with { Count = i == 0 ? 3 : i == 1 ? 6 : 4, FourPlayers = i == 3 }; Lobby(); });
+        Caption("支持 UDP 优先 + WS 自动回退（防火墙也能连）", 450, 248, 316, 12, ChampionsTheme.Green);
+        Caption("选择匹配赛制", 450, 280, 200, 12, Soft);
+        SelectBox(["6 选 3 单打", "6 选 6 单打", "单人双打 6选4", "四人真 2v2"], _rules.FourPlayers ? 3 : _rules.Count == 4 ? 2 : _rules.Count == 3 ? 0 : 1, 450, 308, 316, i => { _rules = _rules with { Count = i == 0 ? 3 : i == 1 ? 6 : 4, FourPlayers = i == 3 }; Lobby(); });
         ActionButton("快速匹配 · 标准道馆", 450, 372, 316, () => ConnectRoom("quick"), true, 46);
 
         // 3. Private Room Card
