@@ -99,8 +99,8 @@ start "" "%~dp0PokeFight.exe" -- --lobby
 $ServerBat = @"
 @echo off
 cd /d "%~dp0server"
-echo PokeFight Server starting on TCP 5000 / UDP 5001 ...
-"%~dp0server\PokeFight.Server.exe" --urls http://0.0.0.0:5000 --UdpAddress 0.0.0.0 --UdpPort 5001
+echo PokeFight Server starting (Local TCP 3000 / UDP 3200 | Public TCP 55865 / UDP 11193) ...
+"%~dp0server\PokeFight.Server.exe" --urls http://0.0.0.0:3000 --UdpAddress 0.0.0.0 --UdpPort 3200 --PublicUdpPort 11193
 pause
 "@
 [System.IO.File]::WriteAllText((Join-Path $TargetDir "启动本机服务器.bat"), $ServerBat, [System.Text.Encoding]::Default)
@@ -110,12 +110,12 @@ $GuideTxt = @"
 
 1. 单机试玩：直接双击 PokeFight.exe（单机选队按 B 可直接编辑队伍！）
 2. 联机开服（一键）：
-   - 方法 A：在大厅顶部直接点「启动本机服」即可本机开服（TCP 5000 / UDP 5001）
-   - 方法 B：双击「启动本机服务器.bat」（如需局域网/公网联机请放行防火墙 TCP 5000 与 UDP 5001）
+   - 方法 A：在大厅顶部直接点「启动本机服」即可本机开服（本地 TCP 3000 / UDP 3200，公网映射 TCP 55865 / UDP 11193）
+   - 方法 B：双击「启动本机服务器.bat」
    - 若 UDP 被路由器/FRP 拦截，客户端会自动无缝回退到 WebSocket 通道！
 3. 联机大厅：双击「启动联机大厅.bat」（或单机选队页按 L）
-   - 自己填：ws://127.0.0.1:5000/ws
-   - 朋友填：ws://<你的公网/局域网/FRP地址>:<端口>/ws
+   - 自己填：ws://127.0.0.1:3000/ws
+   - 朋友填：ws://<SakuraFrp节点域名>:55865/ws
 4. 常用按键：
    - 移动/冲刺/跳跃/闪避：WASD / Shift / 空格 / 右键(或Alt)
    - 4 个技能：Q / E / R / F（或 1 / 2 / 3 / 4）
@@ -135,7 +135,8 @@ if ($Zip) {
     $ZipPath = "$TargetDir.zip"
     Write-Host "[4/4] Creating zip archive: $ZipPath ..." -ForegroundColor Green
     if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
-    Compress-Archive -Path $TargetDir -DestinationPath $ZipPath -CompressionLevel Optimal
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($TargetDir, $ZipPath, [System.IO.Compression.CompressionLevel]::Optimal, $true)
     $sizeMB = [Math]::Round((Get-Item $ZipPath).Length / 1MB, 1)
     Write-Host "Done! Archive ready: $ZipPath ($sizeMB MB)" -ForegroundColor Cyan
 } else {

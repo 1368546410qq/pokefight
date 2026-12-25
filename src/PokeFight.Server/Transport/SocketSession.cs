@@ -17,7 +17,7 @@ internal static class SocketSession
         var output = Channel.CreateBounded<Notice>(90);
         var player = new Player(message => { if (!output.Writer.TryWrite(message)) stop.Cancel(); });
         var ticket = battle.Register(player);
-        player.Send(new("udp", Port: battle.Port, Ticket: ticket));
+        player.Send(new("udp", Port: battle.AdvertisedPort(context.Request.Host.Host), Ticket: ticket));
         async Task Write()
         {
             try

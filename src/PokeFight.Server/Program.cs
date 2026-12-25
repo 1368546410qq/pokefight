@@ -12,7 +12,7 @@ builder.Services.AddSingleton<BattleTransport>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BattleTransport>());
 var app = builder.Build();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(10), KeepAliveTimeout = TimeSpan.FromSeconds(10) });
-app.MapGet("/health", (BattleTransport battle) => Results.Ok(new { tickRate = 60, updateRate = 30, udpPort = battle.Port }));
+app.MapGet("/health", (BattleTransport battle) => Results.Ok(new { tickRate = 60, updateRate = 30, udpPort = battle.Port, publicUdpPort = battle.PublicPort }));
 
 app.MapPost("/api/auth/register", (AuthRequest req, AccountStore accounts) =>
 {

@@ -183,4 +183,13 @@ public class OnlineTests
         Assert.Equal(500, wire.Input!.Value.X);
         Assert.Equal(1, wire.Input!.Value.Skill);
     }
+
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("localhost", true)]
+    [InlineData("::1", true)]
+    [InlineData("frp-example.sakura.cn", false)]
+    [InlineData("114.51.4.1", false)]
+    public void BattleTransportClassifiesLocalVsRemoteHosts(string host, bool expectedLocal) =>
+        Assert.Equal(expectedLocal, PokeFight.Server.Transport.BattleTransport.IsLocalHost(host));
 }

@@ -22,7 +22,7 @@ public partial class Main
     private Theme _theme = null!;
     private Showdown _codec = null!;
     private TeamSet[] _roster = [];
-    private string _address = "ws://127.0.0.1:5000/ws", _code = "";
+    private string _address = "ws://127.0.0.1:3000/ws", _code = "";
     private RoomRules _rules = new();
     private readonly TrainerItem[] _onlineBag = [TrainerItem.FullRestore, TrainerItem.FullHeal, TrainerItem.Revive];
     private readonly AudioStreamPlayer _music = new() { VolumeDb = -17 }, _cry = new() { VolumeDb = -10 };
@@ -78,8 +78,10 @@ public partial class Main
             using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(3) };
             string json = await http.GetStringAsync(baseUrl + "/health");
             using var doc = System.Text.Json.JsonDocument.Parse(json);
-            int udp = doc.RootElement.TryGetProperty("udpPort", out var p) ? p.GetInt32() : 5001;
-            CallDeferred(nameof(ApplyServerHealthResult), $"● 在线 (UDP:{udp})", true);
+            int udp = doc.RootElement.TryGetProperty("udpPort", out var p) ? p.GetInt32() : 3200;
+            int pubUdp = doc.RootElement.TryGetProperty("publicUdpPort", out var pp) ? pp.GetInt32() : 0;
+            string udpInfo = pubUdp > 0 && pubUdp != udp ? $"UDP:{udp}→{pubUdp}" : $"UDP:{udp}";
+            CallDeferred(nameof(ApplyServerHealthResult), $"● 在线 ({udpInfo})", true);
         }
         catch (Exception)
         {
@@ -109,14 +111,14 @@ public partial class Main
             {
                 psi.FileName = bundledExe;
                 psi.WorkingDirectory = Path.GetDirectoryName(bundledExe)!;
-                psi.Arguments = "--urls http://0.0.0.0:5000 --UdpAddress 0.0.0.0 --UdpPort 5001";
+                psi.Arguments = "--urls http://0.0.0.0:3000 --UdpAddress 0.0.0.0 --UdpPort 3200 --PublicUdpPort 11193";
             }
             else if (File.Exists(bundledDll) || File.Exists(devReleaseDll) || File.Exists(devDebugDll))
             {
                 string dll = File.Exists(bundledDll) ? bundledDll : File.Exists(devReleaseDll) ? devReleaseDll : devDebugDll;
                 psi.FileName = "dotnet";
                 psi.WorkingDirectory = Path.GetDirectoryName(dll)!;
-                psi.Arguments = $"\"{dll}\" --urls http://0.0.0.0:5000 --UdpAddress 0.0.0.0 --UdpPort 5001";
+                psi.Arguments = $"\"{dll}\" --urls http://0.0.0.0:3000 --UdpAddress 0.0.0.0 --UdpPort 3200 --PublicUdpPort 11193";
             }
             else
             {
@@ -124,7 +126,7 @@ public partial class Main
                 return;
             }
             _localServerProc = System.Diagnostics.Process.Start(psi);
-            _address = "ws://127.0.0.1:5000/ws";
+            _address = "ws://127.0.0.1:3000/ws";
             UpdateServerStatusUi("● 正在启动本机服…", true);
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
@@ -258,7 +260,7 @@ public partial class Main
 
         // Server connection bar right inside the top card
         Caption("联机服务器", 734, 88, 90, 11, Soft);
-        var addrEdit = Place(new LineEdit { Text = _address, PlaceholderText = "ws://服务器地址:5000/ws" }, 734, 108, 250, 34);
+        var addrEdit = Place(new LineEdit { Text = _address, PlaceholderText = "ws://服务器地址:55865/ws" }, 734, 108, 250, 34);
         addrEdit.TextChanged += t => _address = t.Trim();
         _serverStatusLabel = Caption(_serverStatus == "" ? "● 点「检测」或「启动本机服」" : _serverStatus, 824, 88, 220, 11, _serverStatus == "" ? Soft : _serverStatusTint);
         ActionButton("检测", 992, 108, 66, () => { _address = NormalizeServerAddress(addrEdit.Text); addrEdit.Text = _address; _ = CheckServerHealthAsync(); }, false, 34);

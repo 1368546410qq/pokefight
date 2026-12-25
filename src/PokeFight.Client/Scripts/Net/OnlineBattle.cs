@@ -64,7 +64,7 @@ public partial class Main
     internal static string NormalizeServerAddress(string raw)
     {
         string s = (raw ?? "").Trim();
-        if (s.Length == 0) return "ws://127.0.0.1:5000/ws";
+        if (s.Length == 0) return "ws://127.0.0.1:3000/ws";
         if (s.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) s = "ws://" + s[7..];
         else if (s.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) s = "wss://" + s[8..];
         else if (!s.Contains("://", StringComparison.Ordinal)) s = "ws://" + s;
